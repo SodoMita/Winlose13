@@ -35,8 +35,8 @@ Lucide icons.
 
 ## Run
 
-Running needs labwc. `foot` (terminal), `swaylock` (lock screen) and `grim` (screen capture)
-are optional. The terminal uses Cascadia Mono if it is installed.
+Running needs labwc. `foot` (terminal), `swaylock` (lock screen), `grim` (screenshots), `slurp`
+(screenshots of a region) and `wl-clipboard` (copying screenshots) are optional. The terminal uses Cascadia Mono if it is installed.
 
 ```sh
 session/winlose-session                          # from the source tree
@@ -52,19 +52,60 @@ Super is the Windows key.
 
 | Keys | Action |
 | --- | --- |
-| Super | Start |
-| Super+S | Search |
-| Super+E, Super+I, Super+Enter | Files, Settings, Terminal |
+| Super, Ctrl+Esc | Start |
+| Super+S, Super+Q | Search |
+| Super+E, Super+I | Files, Settings |
+| Super+Enter, Ctrl+Alt+T | Terminal |
 | Ctrl+Shift+Esc | Task Manager |
+| Super+Pause | About this PC |
+| Super+R | Run |
+| Super+X | Quick link menu, then the underlined letter |
+| Super+V | Clipboard history (kept until you sign out) |
+| Ctrl+Alt+Del | Lock, sign out, Task Manager, power |
 | Super+A, Super+N, Super+W | Quick settings, notifications and calendar, widgets |
-| Super+Tab, Alt+Tab | Task view, switch windows |
-| Super+Left, Super+Right, Super+Up, Super+Down | Snap, maximise, restore or minimise |
-| Super+Z | Snap layouts |
-| Super+D or Super+M | Show the desktop |
-| Alt+F4 | Close the window |
+| Super+1 … Super+0 | Open or switch to a taskbar app (1st to 10th); with Shift, open a new window |
 | Super+L | Lock (needs `swaylock` or `gtklock`) |
-| Print | Screenshot |
-| F11 | Full screen in the built-in apps |
+| Print, Super+Print | Screenshot, saved to Pictures/Screenshots |
+| Super+Shift+S | Screenshot of a region |
+
+**Windows**
+
+| Keys | Action |
+| --- | --- |
+| Super+Tab | Task view: arrows or Tab, then Enter; Delete closes a window |
+| Alt+Tab, Alt+Shift+Tab | Switch windows |
+| Super+Up, Super+Down | Maximise; restore or minimise. After Left or Right: quarter the screen |
+| Super+Left, Super+Right | Snap to a side |
+| Super+Z | Snap layouts: the layout's number, then the zone's |
+| Super+Shift+Up, Super+Shift+Down | Stretch to full height, and back |
+| Super+Shift+Left, Super+Shift+Right | Move to the other screen |
+| Super+D, Super+M, Super+Shift+M | Show the desktop, minimise all, restore them |
+| Super+Home | Minimise the other windows, or bring them back |
+| Super+Ctrl+Left, Super+Ctrl+Right, Super+Ctrl+D | Switch virtual desktop (there are four) |
+| Alt+Space, Alt+F4 | Window menu, close |
+| Super+Plus, Super+Minus, Super+Esc | Magnifier: zoom in, zoom out, off |
+
+**Start and search.** Type to search. Arrows and Tab move, Enter opens, Menu or Shift+F10 shows
+the context menu, Esc goes back a step and then closes. In search results, Ctrl+Tab and
+Ctrl+Shift+Tab change the tab, and Right and Left move into and out of the preview's actions.
+
+**Desktop icons** (click the desktop first): arrows, Home, End or a first letter select; Enter
+opens, Alt+Enter shows properties, Delete moves to the Trash, Ctrl+A selects all, F5 refreshes,
+Menu or Shift+F10 shows the context menu.
+
+**Built-in apps.** F11 is full screen, Ctrl+W closes, Menu or Shift+F10 shows the context menu.
+
+| App | Keys |
+| --- | --- |
+| Files | Ctrl+X, C, V, A; Delete, Shift+Delete (for good); F2 rename; F5 refresh; Enter, Alt+Enter (properties); Alt+Left, Right, Up and Backspace; Ctrl+L, Alt+D or F4 (go to a folder); Ctrl+F, Ctrl+E or F3 (search); Ctrl+N (new window), Ctrl+Shift+N (new folder), Ctrl+Shift+C (copy path), Ctrl+H (hidden files), Ctrl+Shift+2 and 6 (icons, details); Shift+arrows select; type a name to jump to it |
+| Notepad | Ctrl+N, O, S, Shift+S; Ctrl+Z, Y, X, C, V, A; Ctrl+F find, F3 and Shift+F3, Ctrl+H replace, Ctrl+G go to line, F5 time and date; Ctrl+Plus, Minus, 0 zoom; Alt+F, E, V menus |
+| Task Manager | Arrows; Delete ends a task, Shift+Delete forces it; Ctrl+F filters, then Enter or Down moves to the results |
+| Settings | Ctrl+F, then Enter opens the first match |
+| Photos | Left, Right; Plus, Minus, 0 (fit); R rotates |
+| Calculator | Digits and operators, Enter, Esc (clear), Delete (clear entry), Backspace, Ctrl+C, Ctrl+V |
+
+If you use your own labwc settings in `~/.config/winlose13/labwc`, copy the `<keyboard>` section of
+`session/labwc/rc.xml` into them to get these keys.
 
 **In the browser preview** your own computer keeps most Super shortcuts. Open the preview in its
 own tab and click the full-screen button at the top (move the pointer to the top edge to bring the

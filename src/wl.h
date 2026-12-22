@@ -105,6 +105,8 @@ extern void (*wl_layout_hook)(void); // the active layout changed
 void wl_set_cursor(const char *name);
 void wl_copy(const char *text);
 char *wl_paste(void);                        // caller frees
+// Text to paste without asking the compositor (the shell's clipboard history), or NULL.
+extern char *(*wl_paste_hook)(void);
 int wl_outputs(struct wl_output **out, int max);
 const char *wl_output_describe(int index, int *w, int *h, int *hz, int *scale);
 extern void (*wl_output_added_hook)(struct wl_output *output);

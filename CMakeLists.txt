@@ -59,7 +59,8 @@ set(GEN ${CMAKE_CURRENT_BINARY_DIR}/gen)
 file(MAKE_DIRECTORY ${GEN})
 set(PROTOCOL_SOURCES)
 foreach(name IN ITEMS xdg-shell xdg-decoration-unstable-v1 wlr-layer-shell-unstable-v1
-        wlr-foreign-toplevel-management-unstable-v1 virtual-keyboard-unstable-v1)
+        wlr-foreign-toplevel-management-unstable-v1 virtual-keyboard-unstable-v1
+        wlr-data-control-unstable-v1)
     set(xml ${CMAKE_CURRENT_SOURCE_DIR}/protocols/${name}.xml)
     set(header ${GEN}/${name}-client-protocol.h)
     set(code ${GEN}/${name}-protocol.c)

@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 
 #include "shell.h"
@@ -37,6 +38,7 @@ static bool banding;
 static Vector2 band_start, band_end;
 static int press_item = -1;
 static int menu_item = -1;
+static int key_item = -1, rows = 1; // where the arrow keys are; icons per column
 
 enum { ID_ICON = 100, ID_DESK };
 
@@ -181,7 +183,7 @@ static void bg_draw(Win *w)
     ui_reset(&b->ui);
     ui_hit(&b->ui, (Rectangle){ 0, 0, (float)w->width, (float)w->height }, ID_DESK, 0);
     if (!is_primary(b)) return;
-    int rows = (w->height - TASKBAR_ZONE - 16) / CELL_H;
+    rows = (w->height - TASKBAR_ZONE - 16) / CELL_H;
     if (rows < 1) rows = 1;
     for (int i = 0; i < nitems; i++) items[i].cell = (Rectangle){ 0 };
 
@@ -311,7 +313,7 @@ static void context_menu(float x, float y, int i)
         }
         m[n++] = (MenuItem){ .separator = true };
         m[n++] = (MenuItem){ "Properties", "info", NULL, M_PROPERTIES };
-        menu_show(x, y, m, n, menu_action);
+        popup_desktop_menu(x, y, m, n, menu_action);
     } else {
         MenuItem m[] = {
             { "Refresh", "refresh", NULL, M_REFRESH },
@@ -324,8 +326,76 @@ static void context_menu(float x, float y, int i)
             { "Display settings", "monitor", NULL, M_DISPLAY },
             { "Personalize", "palette", NULL, M_PERSONALIZE },
         };
-        menu_show(x, y, m, sizeof m / sizeof m[0], menu_action);
+        popup_desktop_menu(x, y, m, sizeof m / sizeof m[0], menu_action);
     }
+}
+
+static void select_only(int i)
+{
+    for (int k = 0; k < nitems; k++) items[k].selected = k == i;
+    key_item = i;
+}
+
+static void open_properties(int i)
+{
+    menu_item = i;
+    menu_action(M_PROPERTIES);
+}
+
+// Explorer's desktop keys; icons run down columns.
+static void desktop_key(const Event *e)
+{
+    if (popup_kind() == POP_MENU) { // the desktop's own menu
+        popup_key(e);
+        return;
+    }
+    bool ctrl = e->mods & MOD_CTRL, shift = e->mods & MOD_SHIFT, alt = e->mods & MOD_ALT;
+    int at = key_item >= 0 && key_item < nitems && items[key_item].selected ? key_item : -1;
+    for (int k = 0; at < 0 && k < nitems; k++)
+        if (items[k].selected) at = k;
+    int to = -1;
+    switch (e->sym) {
+    case XKB_KEY_Up: to = at - 1; break;
+    case XKB_KEY_Down: to = at + 1; break;
+    case XKB_KEY_Left: to = at - rows; break;
+    case XKB_KEY_Right: to = at + rows; break;
+    case XKB_KEY_Home: select_only(0); break;
+    case XKB_KEY_End: select_only(nitems - 1); break;
+    case XKB_KEY_Return:
+    case XKB_KEY_KP_Enter:
+        if (alt && at >= 0) open_properties(at);
+        for (int k = 0; !alt && k < nitems; k++)
+            if (items[k].selected) open_item(k);
+        break;
+    case XKB_KEY_Delete:
+        if (!shift && at >= 0) menu_action(M_TRASH_ITEM);
+        break;
+    case XKB_KEY_F5: desktop_refresh(); break;
+    case XKB_KEY_Escape: select_only(-1); break;
+    case XKB_KEY_Menu:
+    case XKB_KEY_F10:
+        if (e->sym == XKB_KEY_F10 && !shift) return;
+        if (at < 0) context_menu(120, 40, -1);
+        else context_menu(items[at].cell.x + items[at].cell.width / 2, items[at].cell.y + items[at].cell.height / 2, at);
+        popup_menu_by_key();
+        return;
+    default:
+        if (ctrl && e->sym == XKB_KEY_a)
+            for (int k = 0; k < nitems; k++) items[k].selected = true;
+        else if (e->text[0] && e->text[0] != ' ') { // the next icon starting with that letter
+            for (int k = 1; k <= nitems; k++) {
+                int i = (at + k + nitems) % nitems;
+                if (!strncasecmp(items[i].label, e->text, strlen(e->text))) {
+                    select_only(i);
+                    break;
+                }
+            }
+        }
+        break;
+    }
+    if (e->sym == XKB_KEY_Up || e->sym == XKB_KEY_Down || e->sym == XKB_KEY_Left || e->sym == XKB_KEY_Right)
+        select_only(at < 0 ? 0 : to >= 0 && to < nitems ? to : at);
+    desktop_redraw();
 }
 
 static void bg_event(Win *w, const Event *e)
@@ -350,6 +420,10 @@ static void bg_event(Win *w, const Event *e)
         return;
     }
     if (e->type == EV_PRESS && popup_kind() != POP_NONE) popup_close();
+    if (e->type == EV_KEY) {
+        if (nitems) desktop_key(e);
+        return;
+    }
 
     Hit h;
     UiResult r = ui_input(&b->ui, e, &h);
@@ -359,6 +433,7 @@ static void bg_event(Win *w, const Event *e)
     if (r == UI_PRESS) {
         press_item = item;
         if (item >= 0) {
+            key_item = item;
             if (ctrl) items[item].selected = !items[item].selected;
             else if (!items[item].selected) {
                 for (int i = 0; i < nitems; i++) items[i].selected = false;
@@ -404,6 +479,7 @@ void desktop_add_output(struct wl_output *output)
         .anchor = ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP | ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM |
                   ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT | ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT,
         .exclusive_zone = -1,
+        .keyboard = ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_ON_DEMAND, // after a click, like Windows
         .output = output,
     };
     Win *w = win_layer(&d);

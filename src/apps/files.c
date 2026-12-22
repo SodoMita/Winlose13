@@ -51,7 +51,8 @@ static int nback, nfwd;
 static bool list_view, show_hidden, search_focus;
 static TextField search;
 static float scroll, scroll_max, side_scroll, side_max;
-static int anchor = -1, cols = 1, sort_key; // 0 name, 1 date, 2 size
+static int anchor = -1, cursor = -1; // the fixed and the moving end of a Shift selection
+static int cols = 1, sort_key;       // 0 name, 1 date, 2 size
 static time_t dir_mtime;
 static int rescans;          // pending refreshes after async copies
 static char typed[64];
@@ -193,7 +194,7 @@ static void show_folder(const char *path)
     str_copy(cwd, sizeof cwd, path);
     nentries = 0;
     scroll = 0;
-    anchor = -1;
+    anchor = cursor = -1;
     tf_set(&search, "");
     search_focus = false;
     char title[300];
@@ -274,14 +275,14 @@ static Entry *first_selected(void)
 static void select_only(int index)
 {
     for (int i = 0; i < nentries; i++) entries[i].selected = i == index;
-    anchor = index;
+    anchor = cursor = index;
 }
 
 static void select_name(const char *name)
 {
     for (int i = 0; i < nentries; i++) entries[i].selected = !strcmp(entries[i].name, name);
     for (int i = 0; i < nshown; i++)
-        if (entries[shown[i]].selected) anchor = shown[i];
+        if (entries[shown[i]].selected) anchor = cursor = shown[i];
 }
 
 /* ---------------------------------------------------------------- actions */
@@ -489,7 +490,10 @@ static void rename_to(const char *name)
 static void start_rename(void)
 {
     Entry *e = first_selected();
-    if (e && !in_trash()) app_prompt("Rename", e->name, "Rename", rename_to);
+    if (!e || in_trash()) return;
+    app_prompt("Rename", e->name, "Rename", rename_to);
+    const char *ext = strrchr(e->name, '.'); // like Explorer, keep a file's extension
+    if (!e->is_dir && ext && ext != e->name) app_prompt_select((int)(ext - e->name));
 }
 
 static void new_folder(void)
@@ -1016,7 +1020,7 @@ static void press(Ui *u, const Hit *h, const Event *e)
         int i = h->arg;
         if (e->mods & MOD_CTRL) {
             entries[i].selected = !entries[i].selected;
-            anchor = i;
+            anchor = cursor = i;
         } else if ((e->mods & MOD_SHIFT) && anchor >= 0) {
             int a = -1, b = -1;
             for (int k = 0; k < nshown; k++) {
@@ -1026,12 +1030,13 @@ static void press(Ui *u, const Hit *h, const Event *e)
             if (a < 0) a = b;
             for (int k = 0; k < nshown; k++)
                 entries[shown[k]].selected = k >= (a < b ? a : b) && k <= (a < b ? b : a);
+            cursor = i;
         } else if (!entries[i].selected) {
             select_only(i);
         }
     } else if (h->id == ID_CONTENT) {
         for (int i = 0; i < nentries; i++) entries[i].selected = false;
-        anchor = -1;
+        anchor = cursor = -1;
     }
 }
 
@@ -1144,16 +1149,22 @@ static void context(Ui *u, const Hit *h, const Event *e)
     }
 }
 
-static void move_selection(int by)
+static void move_selection(int by, bool extend)
 {
     if (!nshown) return;
-    int k = -1;
-    for (int i = 0; i < nshown; i++)
-        if (shown[i] == anchor) k = i;
-    k = k < 0 ? 0 : k + by;
+    int k = -1, a = -1;
+    for (int i = 0; i < nshown; i++) {
+        if (shown[i] == cursor) k = i;
+        if (shown[i] == anchor) a = i;
+    }
+    k = k < 0 ? (by >= 100000 ? nshown - 1 : 0) : k + by; // End with nothing selected
     if (k < 0) k = 0;
     if (k >= nshown) k = nshown - 1;
-    select_only(shown[k]);
+    if (extend && a >= 0) {
+        for (int i = 0; i < nshown; i++) entries[shown[i]].selected = i >= (a < k ? a : k) && i <= (a < k ? k : a);
+        cursor = shown[k];
+    } else
+        select_only(shown[k]);
     float rh = list_view ? 32 : 108;
     float y = (list_view ? k : k / cols) * rh;
     if (y < scroll) scroll = y;
@@ -1161,9 +1172,51 @@ static void move_selection(int by)
     if (y + rh > scroll + view) scroll = y + rh - view;
 }
 
+static void new_window(void)
+{
+    char q[1600], cmd[1700];
+    shell_quote(q, sizeof q, cwd);
+    snprintf(cmd, sizeof cmd, "exec winlose-app files %s", q);
+    spawn(cmd);
+}
+
+static void copy_paths(void)
+{
+    char text[8192] = "";
+    for (int i = 0; i < nentries; i++)
+        if (entries[i].selected) {
+            size_t len = strlen(text);
+            snprintf(text + len, sizeof text - len, "%s%s", len ? "\n" : "", entries[i].path);
+        }
+    wl_copy(text[0] ? text : cwd);
+}
+
+// Menu or Shift+F10: the context menu of the selection, or of the folder.
+static bool keyboard_menu(Ui *u)
+{
+    if (search_focus) return false;
+    int i = cursor >= 0 && cursor < nentries && entries[cursor].selected ? cursor : -1;
+    for (int k = 0; i < 0 && k < nshown; k++)
+        if (entries[shown[k]].selected) i = shown[k];
+    const Hit *at = i >= 0 ? ui_hit_of(u, ID_ITEM, i) : NULL;
+    if (!at) at = ui_hit_of(u, ID_CONTENT, 0);
+    if (!at || at->r.width <= 0) return false;
+    Hit h = *at;
+    bool item = h.id == ID_ITEM;
+    Event ev = { .type = EV_RELEASE, .button = MOUSE_BTN_RIGHT,
+                 .x = item ? h.r.x + h.r.width / 2 : h.r.x + 24, .y = item ? h.r.y + h.r.height / 2 : h.r.y + 24 };
+    context(u, &h, &ev);
+    return true;
+}
+
+static void go_to_folder(void)
+{
+    if (!in_trash()) app_prompt("Go to folder", cwd, "Go", go);
+}
+
 static bool key(const Event *e)
 {
-    bool ctrl = e->mods & MOD_CTRL, alt = e->mods & MOD_ALT;
+    bool ctrl = e->mods & MOD_CTRL, alt = e->mods & MOD_ALT, shift = e->mods & MOD_SHIFT;
     if (search_focus) {
         if (e->sym == XKB_KEY_Escape) {
             tf_set(&search, "");
@@ -1185,17 +1238,25 @@ static bool key(const Event *e)
     }
     if (ctrl) {
         switch (e->sym) {
-        case XKB_KEY_c: clip_set(false); return true;
+        case XKB_KEY_c:
+            if (shift) copy_paths();
+            else clip_set(false);
+            return true;
         case XKB_KEY_x: clip_set(true); return true;
         case XKB_KEY_v: paste(); return true;
         case XKB_KEY_a: select_all(); return true;
         case XKB_KEY_h: show_hidden = !show_hidden; scan(); return true;
-        case XKB_KEY_l:
-            if (!in_trash()) app_prompt("Go to folder", cwd, "Go", go);
-            return true;
+        case XKB_KEY_l: go_to_folder(); return true;
+        case XKB_KEY_e:
         case XKB_KEY_f: search_focus = true; return true;
         case XKB_KEY_n:
-            if (!in_trash()) new_folder();
+            if (!shift) new_window();
+            else if (!in_trash()) new_folder();
+            return true;
+        case XKB_KEY_2:
+        case XKB_KEY_6: // Explorer's large icons and details
+            if (!shift) return false;
+            menu_action(e->sym == XKB_KEY_6 ? M_DETAILS : M_ICONS);
             return true;
         default: return false;
         }
@@ -1205,6 +1266,7 @@ static bool key(const Event *e)
         else if (e->sym == XKB_KEY_Right) history(fwd, &nfwd, back, &nback);
         else if (e->sym == XKB_KEY_Up) go_up();
         else if (e->sym == XKB_KEY_Return) properties();
+        else if (e->sym == XKB_KEY_d) go_to_folder();
         else return false;
         return true;
     }
@@ -1213,14 +1275,16 @@ static bool key(const Event *e)
     case XKB_KEY_KP_Enter: open_selected(); return true;
     case XKB_KEY_BackSpace: history(back, &nback, fwd, &nfwd); return true;
     case XKB_KEY_F2: start_rename(); return true;
+    case XKB_KEY_F3: search_focus = true; return true;
+    case XKB_KEY_F4: go_to_folder(); return true;
     case XKB_KEY_F5: scan(); return true;
-    case XKB_KEY_Delete: delete_selected(e->mods & MOD_SHIFT); return true;
-    case XKB_KEY_Left: move_selection(-1); return true;
-    case XKB_KEY_Right: move_selection(1); return true;
-    case XKB_KEY_Up: move_selection(-cols); return true;
-    case XKB_KEY_Down: move_selection(cols); return true;
-    case XKB_KEY_Home: move_selection(-100000); return true;
-    case XKB_KEY_End: move_selection(100000); return true;
+    case XKB_KEY_Delete: delete_selected(shift); return true;
+    case XKB_KEY_Left: move_selection(-1, shift); return true;
+    case XKB_KEY_Right: move_selection(1, shift); return true;
+    case XKB_KEY_Up: move_selection(-cols, shift); return true;
+    case XKB_KEY_Down: move_selection(cols, shift); return true;
+    case XKB_KEY_Home: move_selection(-100000, shift); return true;
+    case XKB_KEY_End: move_selection(100000, shift); return true;
     case XKB_KEY_Escape:
         for (int i = 0; i < nentries; i++) entries[i].selected = false;
         return true;
@@ -1233,8 +1297,8 @@ static bool key(const Event *e)
         snprintf(typed + len, sizeof typed - len, "%s", e->text);
         for (int k = 0; k < nshown; k++)
             if (!strncasecmp(entries[shown[k]].name, typed, strlen(typed))) {
-                anchor = shown[k];
-                move_selection(0);
+                anchor = cursor = shown[k];
+                move_selection(0, false);
                 break;
             }
         return true;
@@ -1281,4 +1345,5 @@ static void init(int argc, char **argv)
 const AppDef files_app = {
     .name = "files", .title = "Files", .width = 900, .height = 560, .init = init, .draw = draw, .press = press,
     .click = click, .context = context, .key = key, .scroll = scroll_view, .tick = tick,
+    .keyboard_menu = keyboard_menu,
 };

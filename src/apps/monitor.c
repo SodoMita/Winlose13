@@ -148,14 +148,17 @@ static void sample(void)
     }
     closedir(d);
     qsort(procs, nprocs, sizeof *procs, compare);
+    bool alive = false;
+    for (int i = 0; i < nprocs; i++) alive |= procs[i].pid == selected_pid;
+    if (!alive) selected_pid = -1;
     filter();
 }
 
 static void kill_selected(int sig)
 {
     if (selected_pid <= 1) return;
-    if (kill(selected_pid, sig)) app_alert("Couldn't end task", strerror(errno));
-    else selected_pid = -1;
+    // It stays selected until it is gone, so Shift+Delete can force one that ignored Delete.
+    if (kill(selected_pid, sig) && errno != ESRCH) app_alert("Couldn't end task", strerror(errno));
 }
 
 static void force_kill(void) { kill_selected(SIGKILL); }
@@ -537,6 +540,30 @@ static void context(Ui *u, const Hit *h, const Event *e)
     app_menu(e->x, e->y, m, 2, menu_action);
 }
 
+static void move_selection(int by)
+{
+    if (tab || !nshown) return;
+    int k = -1;
+    for (int i = 0; i < nshown; i++)
+        if (procs[shown[i]].pid == selected_pid) k = i;
+    k = k < 0 ? (by >= 100000 ? nshown - 1 : 0) : k + by; // End with nothing selected
+    k = k < 0 ? 0 : k >= nshown ? nshown - 1 : k;
+    selected_pid = procs[shown[k]].pid;
+    float view = app_win->height - list_top(), y = k * ROW_H;
+    if (y < scroll) scroll = y;
+    if (y + ROW_H > scroll + view) scroll = y + ROW_H - view;
+}
+
+static bool keyboard_menu(Ui *u)
+{
+    const Hit *at = !tab && !search_focus ? ui_hit_of(u, ID_ROW, selected_pid) : NULL;
+    if (!at || at->r.width <= 0) return false;
+    Hit h = *at;
+    Event ev = { .type = EV_RELEASE, .button = MOUSE_BTN_RIGHT, .x = h.r.x + 160, .y = h.r.y + h.r.height };
+    context(u, &h, &ev);
+    return true;
+}
+
 static bool key(const Event *e)
 {
     if (search_focus) {
@@ -546,12 +573,25 @@ static bool key(const Event *e)
             filter();
             return true;
         }
+        if (e->sym == XKB_KEY_Return || e->sym == XKB_KEY_KP_Enter || e->sym == XKB_KEY_Down) {
+            search_focus = false; // into the results, as in Files
+            if (!tab && nshown) selected_pid = procs[shown[0]].pid;
+            return true;
+        }
         if (tf_key(&search, e)) {
             scroll = 0;
             filter();
             return true;
         }
         return false;
+    }
+    switch (e->sym) {
+    case XKB_KEY_Up: move_selection(-1); return true;
+    case XKB_KEY_Down: move_selection(1); return true;
+    case XKB_KEY_Page_Up: move_selection(-12); return true;
+    case XKB_KEY_Page_Down: move_selection(12); return true;
+    case XKB_KEY_Home: move_selection(-100000); return true;
+    case XKB_KEY_End: move_selection(100000); return true;
     }
     if (e->sym == XKB_KEY_Delete) {
         if (e->mods & MOD_SHIFT) force_kill();
@@ -594,4 +634,5 @@ static void init(int argc, char **argv)
 const AppDef monitor_app = {
     .name = "monitor", .title = "Task Manager", .width = 860, .height = 600, .init = init, .draw = draw,
     .press = press, .click = click, .context = context, .key = key, .scroll = scroll_list, .tick = tick,
+    .keyboard_menu = keyboard_menu,
 };

@@ -8,12 +8,13 @@
 #include "wl.h"
 
 typedef struct {
-    Rectangle r;
+    Rectangle r;    // what the pointer reaches (clipped; empty when scrolled away)
     int id, arg;
+    Rectangle full; // unclipped, for keyboard navigation
 } Hit;
 
 typedef struct {
-    Hit hits[700];
+    Hit hits[1200];
     int nhit;
     int hover_id, hover_arg;
     int press_id, press_arg;
@@ -45,6 +46,7 @@ typedef struct {
     char text[1024];
     int cursor;
     bool select_all;
+    int sel_len; // bytes selected from the start, as when renaming "name.txt"
 } TextField;
 
 void tf_set(TextField *f, const char *s);
@@ -54,6 +56,7 @@ void tf_draw(Rectangle r, TextField *f, const char *placeholder, bool focused, f
 typedef struct {
     const char *label, *glyph, *hint;
     int id;
+    char key; // accelerator: this letter chooses the row
     bool separator, disabled, danger;
     void (*icon)(int id, float x, float y, float size); // instead of a glyph
 } MenuItem;
@@ -61,5 +64,8 @@ typedef struct {
 float menu_height(const MenuItem *items, int n);
 float menu_width(const MenuItem *items, int n);
 void menu_draw(Ui *u, Rectangle r, const MenuItem *items, int n, int hit_id);
+// Arrows, Enter and accelerators in a menu drawn with menu_draw(), which
+// highlights the row under u->hover_id/arg. Returns the chosen id, or 0.
+int menu_key(Ui *u, const Event *e, const MenuItem *items, int n, int hit_id, bool *used);
 
 #endif

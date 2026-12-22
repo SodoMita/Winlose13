@@ -17,6 +17,7 @@ const char *user_name(void);
 const char *xdg_data_home(void);
 const char *xdg_config_home(void);
 const char *xdg_cache_home(void);
+const char *xdg_state_home(void);
 const char *user_dir(const char *key);   // "DESKTOP", "DOCUMENTS", "DOWNLOAD", "PICTURES", "MUSIC", "VIDEOS"
 const char *asset_dir(void);
 const char *exe_dir(void);

@@ -14,6 +14,9 @@ Win *app_win;
 static Ui ui;
 static bool quit;
 
+// Set while a key is handled: a menu it opens starts with its first item lit.
+static bool from_key;
+
 static struct {
     bool active;
     MenuItem items[20];
@@ -54,7 +57,52 @@ void app_menu(float x, float y, const MenuItem *items, int n, void (*action)(int
     menu.y = y;
     menu.action = action;
     menu.active = true;
+    for (int i = 0; from_key && i < n; i++) {
+        if (items[i].separator || items[i].disabled) continue;
+        ui.hover_id = ID_MENU;
+        ui.hover_arg = items[i].id;
+        break;
+    }
     app_redraw();
+}
+
+static void dialog_finish(int choice);
+static void request_close(void);
+
+static void menu_choose(int id)
+{
+    void (*action)(int) = menu.action;
+    menu.active = false;
+    if (action) action(id);
+}
+
+static void key_event(Win *w, const Event *e)
+{
+    if (e->sym == XKB_KEY_F11) {
+        win_set_fullscreen(w, !w->fullscreen);
+        return;
+    }
+    if (dialog.active) {
+        if (e->sym == XKB_KEY_Escape) dialog_finish(ID_CANCEL);
+        else if (e->sym == XKB_KEY_Return || e->sym == XKB_KEY_KP_Enter) dialog_finish(ID_OK);
+        else if (dialog.prompt) tf_key(&dialog.field, e);
+        app_redraw();
+        return;
+    }
+    bool context = e->sym == XKB_KEY_Menu || (e->sym == XKB_KEY_F10 && (e->mods & MOD_SHIFT));
+    if (menu.active) {
+        if (e->sym == XKB_KEY_Escape || context) menu.active = false;
+        else if (!def->menu_nav || !def->menu_nav(e)) {
+            bool used;
+            int id = menu_key(&ui, e, menu.items, menu.n, ID_MENU, &used);
+            if (id) menu_choose(id);
+        }
+        app_redraw();
+        return;
+    }
+    if (context && def->keyboard_menu && def->keyboard_menu(&ui)) app_redraw();
+    else if (def->key && def->key(e)) app_redraw();
+    else if ((e->mods & MOD_CTRL) && e->sym == XKB_KEY_w) request_close();
 }
 
 static void dialog_open(const char *title, const char *message, const char *ok, bool danger)
@@ -76,6 +124,13 @@ void app_prompt(const char *title, const char *initial, const char *ok, void (*d
     dialog.done_text = done;
     tf_set(&dialog.field, initial);
     dialog.field.select_all = initial[0] != 0;
+}
+
+void app_prompt_select(int bytes)
+{
+    if (!dialog.prompt || bytes <= 0) return;
+    dialog.field.select_all = false;
+    dialog.field.sel_len = dialog.field.cursor = bytes;
 }
 
 void app_confirm(const char *title, const char *message, const char *ok, bool danger, void (*done)(void))
@@ -246,24 +301,9 @@ static void event(Win *w, const Event *e)
         return;
     }
     if (e->type == EV_KEY) {
-        if (e->sym == XKB_KEY_F11) {
-            win_set_fullscreen(w, !w->fullscreen);
-            return;
-        }
-        if (dialog.active) {
-            if (e->sym == XKB_KEY_Escape) dialog_finish(ID_CANCEL);
-            else if (e->sym == XKB_KEY_Return || e->sym == XKB_KEY_KP_Enter) dialog_finish(ID_OK);
-            else if (dialog.prompt) tf_key(&dialog.field, e);
-            app_redraw();
-            return;
-        }
-        if (menu.active) {
-            if (e->sym == XKB_KEY_Escape) menu.active = false;
-            app_redraw();
-            return;
-        }
-        if (def->key && def->key(e)) app_redraw();
-        else if ((e->mods & MOD_CTRL) && e->sym == XKB_KEY_w) request_close();
+        from_key = true;
+        key_event(w, e);
+        from_key = false;
         return;
     }
     if (e->type == EV_SCROLL) {
@@ -280,9 +320,7 @@ static void event(Win *w, const Event *e)
     app_redraw();
     if (menu.active) {
         if (r == UI_CLICK && h.id == ID_MENU) {
-            void (*action)(int) = menu.action;
-            menu.active = false;
-            if (action) action(h.arg);
+            menu_choose(h.arg);
         } else if ((r == UI_PRESS || r == UI_CONTEXT) && !CheckCollisionPointRec((Vector2){ e->x, e->y }, menu.r)) {
             menu.active = false;
             ui.pressing = false;

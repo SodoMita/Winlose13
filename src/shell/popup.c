@@ -2,6 +2,7 @@
 // Context menus are drawn on top of whichever flyout is open.
 #include <math.h>
 #include <string.h>
+#include <xkbcommon/xkbcommon-keysyms.h>
 
 #include "shell.h"
 
@@ -13,8 +14,15 @@ static PopupKind current;
 static Ui ui;
 static double opened_at;
 
+// Keyboard focus: the ring the arrow keys move, on one of the flyout's areas.
+static struct {
+    bool on;
+    int id, arg;
+} focus;
+
 static struct {
     bool active;
+    bool by_key;
     MenuItem items[MAX_MENU];
     char labels[MAX_MENU][96], hints[MAX_MENU][32];
     int n;
@@ -38,6 +46,9 @@ static const PopupClass *class_of(PopupKind k)
     case POP_MENU: return &menu_popup;
     case POP_TASKVIEW: return &taskview_popup;
     case POP_SNAP: return &snap_popup;
+    case POP_RUN: return &run_popup;
+    case POP_CLIPBOARD: return &clipboard_popup;
+    case POP_SECURITY: return &security_popup;
     default: return NULL;
     }
 }
@@ -45,6 +56,167 @@ static const PopupClass *class_of(PopupKind k)
 PopupKind popup_kind(void) { return current; }
 
 void popup_redraw(void) { win_redraw(surface); }
+
+void popup_focus_hide(void) { focus.on = false; }
+
+void popup_focus_set(int id, int arg)
+{
+    focus.on = true;
+    focus.id = id;
+    focus.arg = arg;
+}
+
+bool popup_focus(int *id, int *arg)
+{
+    if (!focus.on) return false;
+    if (id) *id = focus.id;
+    if (arg) *arg = focus.arg;
+    return true;
+}
+
+/* ---------------------------------------------------------------- keyboard */
+
+// Areas the keyboard can reach: ids from 100 up (the panel, menus and the
+// like have smaller ones).
+static bool focusable(const Hit *h) { return h->id >= 100; }
+
+static const Hit *focused(void) { return focus.on ? ui_hit_of(&ui, focus.id, focus.arg) : NULL; }
+
+static Rectangle area(const Hit *h) { return h->full.width > 0 ? h->full : h->r; }
+
+static void focus_on(const PopupClass *c, const Hit *h)
+{
+    focus.on = true;
+    focus.id = h->id;
+    focus.arg = h->arg;
+    if (c->reveal) c->reveal(h);
+}
+
+static bool focus_first(const PopupClass *c)
+{
+    const Hit *best = NULL;
+    for (int i = 0; i < ui.nhit; i++) {
+        const Hit *h = &ui.hits[i];
+        if (!focusable(h)) continue;
+        if (!best) best = h;
+        if (h->id == c->first_focus) {
+            best = h;
+            break;
+        }
+    }
+    if (best) focus_on(c, best);
+    return best != NULL;
+}
+
+static int group_of(const PopupClass *c, int id) { return c->group ? c->group(id) : id; }
+
+static bool same_stop(const PopupClass *c, const Hit *a, const Hit *b)
+{
+    return !c->tab_each && group_of(c, a->id) == group_of(c, b->id);
+}
+
+// The nearest area in the direction of an arrow key.
+static bool focus_move(const PopupClass *c, int dx, int dy)
+{
+    const Hit *from = focused();
+    if (!from) return focus_first(c);
+    Rectangle a = area(from);
+    float acx = a.x + a.width / 2, acy = a.y + a.height / 2;
+    bool from_outside = group_of(c, from->id) < 0;
+    const Hit *best = NULL, *below = NULL, *fallback = NULL;
+    float best_score = 1e30f, below_score = 1e30f, fallback_score = 1e30f, best_gap = 0, below_gap = 0;
+    for (int i = 0; i < ui.nhit; i++) {
+        const Hit *h = &ui.hits[i];
+        if (!focusable(h) || (h->id == from->id && h->arg == from->arg)) continue;
+        Rectangle b = area(h);
+        float bcx = b.x + b.width / 2, bcy = b.y + b.height / 2;
+        if ((dx ? (bcx - acx) * dx : (bcy - acy) * dy) <= 1) continue;
+        float score, gap = 0, off = 0;
+        if (dy) { // the next row, then the closest column
+            gap = roundf(fmaxf(0, dy > 0 ? b.y - (a.y + a.height) : a.y - (b.y + b.height)));
+            off = fmaxf(0, fmaxf(b.x - (a.x + a.width), a.x - (b.x + b.width)));
+            score = gap * 1000 + off * 4 + fabsf(bcx - acx) * 0.1f;
+        } else { // left and right stay in the row
+            if (b.y >= a.y + a.height || b.y + b.height <= a.y) continue;
+            score = fmaxf(0, dx > 0 ? b.x - (a.x + a.width) : a.x - (b.x + b.width)) + fabsf(bcy - acy) * 0.1f;
+        }
+        // Rows scrolled out of view still come before the footer below them,
+        // and the footer goes up to what shows above it.
+        bool outside = group_of(c, h->id) < 0;
+        bool later = dy && ((!from_outside && outside && dy > 0) || (from_outside && !outside && h->r.height <= 0));
+        if (later) {
+            if (score < fallback_score) fallback_score = score, fallback = h;
+            continue;
+        }
+        if (score < best_score) best_score = score, best = h, best_gap = gap;
+        if (dy && off <= 0 && score < below_score) below_score = score, below = h, below_gap = gap;
+    }
+    // Straight down (or up) wins over a button off to the side just before it.
+    if (below && below_gap <= best_gap + 80) best = below;
+    if (!best) best = fallback;
+    if (best) focus_on(c, best);
+    else if (dy < 0 && c->field_above) focus.on = false; // back to the search box
+    return true;
+}
+
+// Tab goes to the next group (a run of one), Shift+Tab to the previous one.
+// With nothing focused yet, Shift+Tab starts from the end.
+static bool focus_tab(const PopupClass *c, int dir)
+{
+    const Hit *from = focused();
+    if (!from && dir > 0) return focus_first(c);
+    int n = ui.nhit, at = from ? (int)(from - ui.hits) : n;
+    for (int k = 1; k <= n; k++) {
+        int i = ((at + dir * k) % n + n) % n;
+        const Hit *h = &ui.hits[i];
+        if (!focusable(h) || (from && same_stop(c, h, from))) continue;
+        if (dir < 0) // to the first of the group
+            for (int j = i - 1; j >= 0; j--) {
+                if (!focusable(&ui.hits[j])) continue;
+                if (!same_stop(c, &ui.hits[j], h)) break;
+                h = &ui.hits[j];
+            }
+        focus_on(c, h);
+        break;
+    }
+    return true;
+}
+
+// Enter on the focused area: a click in its middle (or a right click).
+static bool focus_activate(const PopupClass *c, bool context)
+{
+    const Hit *h = focused();
+    if (!h) return false;
+    Hit hit = *h;
+    if (hit.r.width <= 0) hit.r = hit.full;
+    Event e = { .type = EV_RELEASE, .button = context ? MOUSE_BTN_RIGHT : MOUSE_BTN_LEFT, .clicks = 1,
+                .x = hit.r.x + hit.r.width / 2, .y = hit.r.y + hit.r.height / 2 };
+    if (context) {
+        if (c->context) c->context(&ui, &hit, &e);
+        popup_menu_by_key();
+    } else if (c->click)
+        c->click(&ui, &hit, &e);
+    return true;
+}
+
+static bool nav_key(const PopupClass *c, const Event *e)
+{
+    bool shift = e->mods & MOD_SHIFT;
+    switch (e->sym) {
+    case XKB_KEY_Up: return focus_move(c, 0, -1);
+    case XKB_KEY_Down: return focus_move(c, 0, 1);
+    case XKB_KEY_Left: return focus_move(c, -1, 0);
+    case XKB_KEY_Right: return focus_move(c, 1, 0);
+    case XKB_KEY_Tab: return focus_tab(c, shift ? -1 : 1);
+    case XKB_KEY_ISO_Left_Tab: return focus_tab(c, -1);
+    case XKB_KEY_Return:
+    case XKB_KEY_KP_Enter:
+    case XKB_KEY_space: return focus_activate(c, false);
+    case XKB_KEY_Menu: return focus_activate(c, true);
+    case XKB_KEY_F10: return shift && focus_activate(c, true);
+    default: return false;
+    }
+}
 
 static float ease(double since, double duration)
 {
@@ -64,6 +236,11 @@ static void popup_draw(Win *w)
     gfx_set_origin(0, 0);
     gfx_alpha = t;
     c->draw(w, &ui, t);
+    const Hit *ring = focused();
+    if (ring && ring->r.width > 0 && !menu.active) {
+        Rectangle r = { ring->r.x - 1, ring->r.y - 1, ring->r.width + 2, ring->r.height + 2 };
+        gfx_box(r, 7, BLANK, 2, c->on_dark ? WHITE : T.text);
+    }
     gfx_alpha = 1;
     if (menu.active) {
         float mt = ease(menu.opened, 0.10);
@@ -107,13 +284,24 @@ static void popup_event(Win *w, const Event *e)
         return;
     }
     if (!c || e->type == EV_CONFIGURE) return;
+    // A menu opened by key stays lit although its new surface reports the still pointer.
+    if (menu.active && menu.by_key && e->type == EV_ENTER) return;
 
     if (e->type == EV_KEY) {
         if (menu.active) {
             if (e->sym == XKB_KEY_Escape) menu_dismiss();
+            else {
+                bool used;
+                int id = menu_key(&ui, e, menu.items, menu.n, ID_MENU, &used);
+                if (id) menu_choose(id);
+                else popup_redraw();
+            }
             return;
         }
+        // Typing goes back to the search box.
+        if (focus.on && e->text[0] && e->sym != XKB_KEY_space) focus.on = false;
         if (c->key && c->key(e)) popup_redraw();
+        else if (nav_key(c, e)) popup_redraw();
         else if (e->sym == XKB_KEY_Escape) popup_close();
         return;
     }
@@ -123,6 +311,11 @@ static void popup_event(Win *w, const Event *e)
             popup_redraw();
         }
         return;
+    }
+
+    if (e->type == EV_PRESS && focus.on) {
+        focus.on = false;
+        popup_redraw();
     }
 
     Hit h;
@@ -161,17 +354,35 @@ static void popup_event(Win *w, const Event *e)
     case UI_CHANGED: popup_redraw(); break;
     default: break;
     }
+    if (e->type == EV_RELEASE && current != POP_NONE && c == class_of(current) && c->release) {
+        c->release(&ui, e);
+        popup_redraw();
+    }
 }
 
-static bool ensure_surface(void)
+// The desktop's menu leaves the keyboard with the desktop, which passes keys
+// on: labwc would not give it back afterwards.
+static bool keyless;
+
+// The Ctrl+Alt+Del screen covers the taskbar too; other flyouts sit above it.
+static bool ensure_surface(bool full)
 {
+    static bool surface_full, surface_keyless;
+    if (surface && (surface_full != full || surface_keyless != keyless)) {
+        win_destroy(surface);
+        surface = NULL;
+    }
     if (surface) return true;
+    surface_full = full;
+    surface_keyless = keyless;
     LayerDesc d = {
+        .exclusive_zone = full ? -1 : 0,
         .ns = "winlose-popup",
         .layer = ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY,
         .anchor = ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP | ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM |
                   ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT | ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT,
-        .keyboard = ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE,
+        .keyboard = keyless ? ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE
+                            : ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE,
     };
     surface = win_layer(&d);
     if (!surface) return false;
@@ -187,8 +398,9 @@ void popup_open(PopupKind kind)
         return;
     }
     menu.active = false;
-    if (!ensure_surface()) return;
+    if (!ensure_surface(kind == POP_SECURITY)) return;
     current = kind;
+    focus.on = false;
     memset(&ui, 0, sizeof ui);
     opened_at = now_s();
     start_set_search_mode(kind == POP_SEARCH);
@@ -238,6 +450,29 @@ void menu_show(float x, float y, const MenuItem *items, int n, MenuAction action
     menu.y = y;
     menu.action = action;
     menu.active = true;
+    menu.by_key = false;
     menu.opened = now_s();
+    popup_redraw();
+}
+
+void popup_desktop_menu(float x, float y, const MenuItem *items, int n, MenuAction action)
+{
+    popup_close();
+    keyless = true;
+    menu_show(x, y, items, n, action);
+    keyless = false;
+}
+
+void popup_key(const Event *e)
+{
+    if (surface) popup_event(surface, e);
+}
+
+void popup_menu_by_key(void)
+{
+    if (!menu.active) return;
+    bool used;
+    menu_key(&ui, &(Event){ .type = EV_KEY, .sym = XKB_KEY_Down }, menu.items, menu.n, ID_MENU, &used);
+    menu.by_key = true;
     popup_redraw();
 }

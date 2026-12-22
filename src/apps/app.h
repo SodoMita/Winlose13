@@ -27,6 +27,8 @@ typedef struct {
     void (*scroll)(const Event *e);
     void (*tick)(void);                     // about twice a second
     bool (*close)(void);                    // return false to stay open
+    bool (*keyboard_menu)(Ui *u);           // Menu or Shift+F10: the context menu of the selection
+    bool (*menu_nav)(const Event *e);       // keys while a menu is open, such as Left/Right between menus
 } AppDef;
 
 extern const AppDef files_app, settings_app, notepad_app, calc_app, monitor_app, photos_app;
@@ -37,6 +39,7 @@ void app_set_title(const char *title);
 void app_quit(void);
 void app_menu(float x, float y, const MenuItem *items, int n, void (*action)(int id));
 void app_prompt(const char *title, const char *initial, const char *ok, void (*done)(const char *text));
+void app_prompt_select(int bytes); // select only that much of the prompt's text
 void app_confirm(const char *title, const char *message, const char *ok, bool danger, void (*done)(void));
 void app_confirm3(const char *title, const char *message, const char *ok, const char *alt, void (*done)(void),
                   void (*other)(void));

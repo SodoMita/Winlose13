@@ -21,6 +21,8 @@ static void defaults(void)
         .clock24 = true,
     };
     str_copy(cfg.wallpaper, sizeof cfg.wallpaper, "auto");
+    str_copy(cfg.start_pinned, sizeof cfg.start_pinned, "auto");
+    str_copy(cfg.start_view, sizeof cfg.start_view, "category");
     str_copy(cfg.pinned, sizeof cfg.pinned,
              "winlose-files,winlose-browser,winlose-terminal,winlose-notepad,winlose-calc,winlose-monitor,winlose-settings");
 }
@@ -35,7 +37,7 @@ static bool parse_bool(const char *v) { return !strcmp(v, "true") || !strcmp(v, 
 void config_load(void)
 {
     defaults();
-    char path[700], line[1200];
+    char path[700], line[2200];
     config_path(path, sizeof path);
     FILE *f = fopen(path, "r");
     if (!f) return;
@@ -57,6 +59,8 @@ void config_load(void)
         else if (!strcmp(k, "dnd")) cfg.dnd = parse_bool(v);
         else if (!strcmp(k, "night_light")) cfg.night_light = parse_bool(v);
         else if (!strcmp(k, "pinned")) str_copy(cfg.pinned, sizeof cfg.pinned, v);
+        else if (!strcmp(k, "start_pinned")) str_copy(cfg.start_pinned, sizeof cfg.start_pinned, v);
+        else if (!strcmp(k, "start_view")) str_copy(cfg.start_view, sizeof cfg.start_view, v);
     }
     fclose(f);
 }
@@ -83,6 +87,8 @@ void config_save(void)
     fprintf(f, "dnd=%s\n", cfg.dnd ? "true" : "false");
     fprintf(f, "night_light=%s\n", cfg.night_light ? "true" : "false");
     fprintf(f, "pinned=%s\n", cfg.pinned);
+    fprintf(f, "start_pinned=%s\n", cfg.start_pinned);
+    fprintf(f, "start_view=%s\n", cfg.start_view);
     fclose(f);
     rename(tmp, path);
 }

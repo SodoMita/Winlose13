@@ -44,7 +44,7 @@ static int portrait;
 
 static struct zwp_virtual_keyboard_manager_v1 *manager;
 static struct zwp_virtual_keyboard_v1 *keyboard;
-static uint32_t mod_mask;
+static uint32_t super_mask, ctrl_mask, alt_mask, shift_mask;
 static struct {
     uint32_t evdev;
     xkb_layout_index_t group;
@@ -106,11 +106,11 @@ static bool ensure_keyboard(void)
         return false;
     }
     char *text = xkb_keymap_get_as_string(map, XKB_KEYMAP_FORMAT_TEXT_V1);
-    const char *mods[] = { XKB_MOD_NAME_LOGO, XKB_MOD_NAME_CTRL, XKB_MOD_NAME_ALT };
-    mod_mask = 0;
-    for (int i = 0; i < 3; i++) {
+    const char *mods[] = { XKB_MOD_NAME_LOGO, XKB_MOD_NAME_CTRL, XKB_MOD_NAME_ALT, XKB_MOD_NAME_SHIFT };
+    uint32_t *masks[] = { &super_mask, &ctrl_mask, &alt_mask, &shift_mask };
+    for (int i = 0; i < 4; i++) {
         xkb_mod_index_t idx = xkb_keymap_mod_get_index(map, mods[i]);
-        if (idx != XKB_MOD_INVALID) mod_mask |= 1u << idx;
+        *masks[i] = idx != XKB_MOD_INVALID ? 1u << idx : 0;
     }
     size_t size = strlen(text) + 1;
     int fd = memfd_create("winlose-keymap", MFD_CLOEXEC);
@@ -128,13 +128,14 @@ static bool ensure_keyboard(void)
     return ok;
 }
 
-static void send_chord(char letter)
+void keys_type(char letter, bool ctrl, bool shift, bool super, bool alt)
 {
-    if (!ensure_keyboard()) return;
+    if (letter < 'a' || letter > 'v' || !ensure_keyboard()) return;
     uint32_t t = (uint32_t)now_ms();
     uint32_t back = (uint32_t)wl_layout_group();
     uint32_t key = letters[letter - 'a'].evdev;
-    zwp_virtual_keyboard_v1_modifiers(keyboard, mod_mask, 0, 0, letters[letter - 'a'].group);
+    uint32_t mods = (ctrl ? ctrl_mask : 0) | (shift ? shift_mask : 0) | (super ? super_mask : 0) | (alt ? alt_mask : 0);
+    zwp_virtual_keyboard_v1_modifiers(keyboard, mods, 0, 0, letters[letter - 'a'].group);
     zwp_virtual_keyboard_v1_key(keyboard, t, key, WL_KEYBOARD_KEY_STATE_PRESSED);
     zwp_virtual_keyboard_v1_key(keyboard, t + 1, key, WL_KEYBOARD_KEY_STATE_RELEASED);
     zwp_virtual_keyboard_v1_modifiers(keyboard, 0, 0, 0, back);
@@ -157,7 +158,7 @@ bool snap_pending(void) { return pending_zone >= 0; }
 void snap_tick(void)
 {
     if (pending_zone < 0 || now_s() < pending_at) return;
-    if (toplevel_by_uid(target_uid)) send_chord(zones[pending_zone].key);
+    if (toplevel_by_uid(target_uid)) keys_type(zones[pending_zone].key, true, false, true, true);
     pending_zone = -1;
 }
 
@@ -166,11 +167,13 @@ void snap_tick(void)
 enum { ID_ZONE = 700, ID_MAX };
 
 static int uid;
+static int picked = -1; // the layout chosen with its number
 
 static void open_snap(void)
 {
     Toplevel *t = toplevel_last_focused();
     uid = t ? t->uid : 0;
+    picked = -1;
     ensure_keyboard();
 }
 
@@ -181,13 +184,22 @@ static void layout_box(Ui *u, int l, float tw, float th)
         for (int k = 0; k < 5 && layouts[portrait][l][k] >= 0; k++) {
             const Zone *z = &zones[layouts[portrait][l][k]];
             int arg = l * 8 + k;
-            bool hot = ui_hot(u, ID_ZONE, arg);
+            bool hot = ui_hot(u, ID_ZONE, arg) || picked == l;
             CLAY_AUTO_ID({ .layout.sizing = { FIXED(z->w * tw - 4), FIXED(z->h * th - 4) },
                            .floating = { .attachTo = CLAY_ATTACH_TO_PARENT,
                                          .offset = { z->x * tw + 2, z->y * th + 2 } },
                            .custom = lay_decor((Decor){ .radius = 6, .border = 1, .hit = ID_ZONE, .arg = arg,
                                                         .fill = hot ? T.accent : T.card_hover,
-                                                        .line = hot ? T.accent : T.stroke_strong }) }) {}
+                                                        .line = hot ? T.accent : T.stroke_strong }) }) {
+                // The number to press: the layout's, then the zone's.
+                if (picked < 0 ? k == 0 : picked == l) {
+                    char num[4];
+                    snprintf(num, sizeof num, "%d", picked < 0 ? l + 1 : k + 1);
+                    CLAY_AUTO_ID({ .layout = { .sizing = { GROW, GROW }, .childAlignment = { CENTER_X, CENTER_Y } } }) {
+                        lay_text(FW_SEMIBOLD, 13, hot ? T.on_accent : T.text2, num);
+                    }
+                }
+            }
         }
     }
 }
@@ -249,4 +261,25 @@ static void click_snap(Ui *u, const Hit *h, const Event *e)
     }
 }
 
-const PopupClass snap_popup = { .open = open_snap, .draw = draw_snap, .click = click_snap };
+static bool key_snap(const Event *e)
+{
+    int n = e->sym >= XKB_KEY_1 && e->sym <= XKB_KEY_9 ? (int)(e->sym - XKB_KEY_1)
+          : e->sym >= XKB_KEY_KP_1 && e->sym <= XKB_KEY_KP_9 ? (int)(e->sym - XKB_KEY_KP_1) : -1;
+    if (n < 0 || !toplevel_by_uid(uid)) return false;
+    if (picked < 0) {
+        if (n < NLAYOUT) picked = n;
+        return true;
+    }
+    int count = 0;
+    while (count < 5 && layouts[portrait][picked][count] >= 0) count++;
+    if (n < count) {
+        int zone = layouts[portrait][picked][n], target = uid;
+        popup_close();
+        snap_apply(zone, target);
+    }
+    return true;
+}
+
+const PopupClass snap_popup = {
+    .open = open_snap, .draw = draw_snap, .click = click_snap, .key = key_snap, .first_focus = ID_ZONE,
+};

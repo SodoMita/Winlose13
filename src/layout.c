@@ -40,6 +40,8 @@ static void init(void)
     Clay_Initialize(Clay_CreateArenaWithCapacityAndMemory(n, malloc(n)), (Clay_Dimensions){ 1, 1 },
                     (Clay_ErrorHandler){ on_error, NULL });
     Clay_SetMeasureTextFunction(measure, NULL);
+    // Keep elements scrolled far out of view: the keyboard navigates to them.
+    Clay_SetCullingEnabled(false);
 }
 
 /* ---------------------------------------------------------------- frame */
@@ -124,10 +126,16 @@ void lay_end(void)
             const Decor *d = c->renderData.custom.customData;
             if (d && d->out) *d->out = r;
         }
-        // Rows scrolled out of a list are neither painted nor clickable.
+        // Rows scrolled out of a list are neither painted nor clickable, but
+        // the keyboard can still go to them.
         if (clips && c->commandType != CLAY_RENDER_COMMAND_TYPE_SCISSOR_START &&
-            c->commandType != CLAY_RENDER_COMMAND_TYPE_SCISSOR_END && !visible(r))
+            c->commandType != CLAY_RENDER_COMMAND_TYPE_SCISSOR_END && !visible(r)) {
+            if (c->commandType == CLAY_RENDER_COMMAND_TYPE_CUSTOM) {
+                const Decor *d = c->renderData.custom.customData;
+                if (d && d->hit && current) ui_hit(current, r, d->hit, d->arg);
+            }
             continue;
+        }
         switch (c->commandType) {
         case CLAY_RENDER_COMMAND_TYPE_RECTANGLE:
             gfx_rect(r, c->renderData.rectangle.cornerRadius.topLeft,

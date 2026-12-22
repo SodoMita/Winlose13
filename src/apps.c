@@ -122,6 +122,7 @@ static void parse_file(const char *path, const char *id)
     if (!f) return;
     App a = { 0 };
     str_copy(a.id, sizeof a.id, id);
+    str_copy(a.path, sizeof a.path, path);
     char line[1024], type[32] = "", tryexec[256] = "", only[256] = "", notin[256] = "";
     bool in_entry = false, hidden = false;
     while (fgets(line, sizeof line, f)) {
@@ -146,6 +147,11 @@ static void parse_file(const char *path, const char *id)
         else if (!strcmp(k, "Hidden")) hidden = !strcmp(v, "true");
         else if (!strcmp(k, "OnlyShowIn")) str_copy(only, sizeof only, v);
         else if (!strcmp(k, "NotShowIn")) str_copy(notin, sizeof notin, v);
+        else if (!strcmp(k, "Categories")) str_copy(a.categories, sizeof a.categories, v);
+        else if (!strcmp(k, "GenericName") || !strcmp(k, "Keywords")) {
+            size_t len = strlen(a.keywords);
+            snprintf(a.keywords + len, sizeof a.keywords - len, "%s%s", len ? ";" : "", v);
+        }
     }
     fclose(f);
     if (only[0] && !in_list(only, "Winlose13") && !in_list(only, "wlroots")) a.nodisplay = true;

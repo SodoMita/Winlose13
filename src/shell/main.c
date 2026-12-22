@@ -25,6 +25,7 @@ static void registry_hook(struct wl_registry *reg, uint32_t name, const char *if
 {
     toplevel_bind(reg, name, iface, ver);
     snap_bind(reg, name, iface, ver);
+    clipboard_bind(reg, name, iface, ver);
 }
 
 static void on_signal(int sig) { quit = 1; }
@@ -127,7 +128,8 @@ void shell_command(const char *line)
     static const struct { const char *name; PopupKind kind; } flyouts[] = {
         { "start", POP_START }, { "search", POP_SEARCH }, { "quick", POP_QUICK }, { "center", POP_CENTER },
         { "notifications", POP_CENTER }, { "calendar", POP_CENTER }, { "widgets", POP_WIDGETS },
-        { "taskview", POP_TASKVIEW }, { "overview", POP_TASKVIEW },
+        { "taskview", POP_TASKVIEW }, { "overview", POP_TASKVIEW }, { "run", POP_RUN },
+        { "clipboard", POP_CLIPBOARD }, { "security", POP_SECURITY },
     };
     for (size_t i = 0; i < sizeof flyouts / sizeof *flyouts; i++)
         if (!strcmp(cmd, flyouts[i].name)) {
@@ -143,7 +145,16 @@ void shell_command(const char *line)
     else if (!strcmp(cmd, "show-desktop")) {
         popup_close();
         toplevel_show_desktop();
-    } else if (!strcmp(cmd, "lock") || !strcmp(cmd, "sleep") || !strcmp(cmd, "restart") || !strcmp(cmd, "shutdown") ||
+    } else if (!strcmp(cmd, "minimize-all")) {
+        popup_close();
+        toplevel_minimize_all();
+    } else if (!strcmp(cmd, "restore-all")) toplevel_restore_all();
+    else if (!strcmp(cmd, "minimize-others")) toplevel_minimize_others();
+    else if (!strcmp(cmd, "minimize")) toplevel_minimize_active();
+    else if (!strcmp(cmd, "quicklink")) taskbar_quicklink();
+    else if (!strcmp(cmd, "taskbar") && arg) taskbar_activate(atoi(arg));
+    else if (!strcmp(cmd, "new") && arg) taskbar_new_window(atoi(arg));
+    else if (!strcmp(cmd, "lock") || !strcmp(cmd, "sleep") || !strcmp(cmd, "restart") || !strcmp(cmd, "shutdown") ||
                !strcmp(cmd, "signout"))
         shell_power(cmd);
     else if (!strcmp(cmd, "reload")) {
@@ -245,6 +256,7 @@ int main(int argc, char **argv)
     floating_now = cfg.floating_taskbar;
     taskbar_init();
     notifyd_init();
+    clipboard_init();
     if (!server_start()) fprintf(stderr, "winlose-shell: cannot listen for commands\n");
 
     if (first_run) {
@@ -256,15 +268,19 @@ int main(int argc, char **argv)
     double sampled = now_s(), refreshed = now_s();
     int minute = current_minute();
     while (!quit) {
-        struct pollfd fds[2];
+        struct pollfd fds[3];
         int nfds = 0;
         if (server >= 0) fds[nfds++] = (struct pollfd){ .fd = server, .events = POLLIN };
         int dbus = notifyd_fd();
         if (dbus >= 0) fds[nfds++] = (struct pollfd){ .fd = dbus, .events = POLLIN };
-        if (!wl_iterate(fds, nfds, snap_pending() ? 30 : 250)) break;
+        int clip = clipboard_fd();
+        if (clip >= 0) fds[nfds++] = (struct pollfd){ .fd = clip, .events = POLLIN };
+        if (!wl_iterate(fds, nfds, snap_pending() || clipboard_pending() ? 30 : 250)) break;
         if (server >= 0 && (fds[0].revents & POLLIN)) server_accept();
         notifyd_pump();
+        clipboard_pump();
         snap_tick();
+        clipboard_tick();
         toasts_tick();
         if (screen_stale) { // resolution, scale or rotation changed
             screen_stale = false;

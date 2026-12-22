@@ -463,8 +463,12 @@ void wl_copy(const char *text)
     wl_data_device_set_selection(data_device, data_source, last_serial);
 }
 
+char *(*wl_paste_hook)(void);
+
 char *wl_paste(void)
 {
+    char *own = wl_paste_hook ? wl_paste_hook() : NULL;
+    if (own) return own;
     if (data_source || !selection_offer) return clip_text ? strdup(clip_text) : NULL;
     int fd[2];
     if (pipe2(fd, O_CLOEXEC)) return NULL;

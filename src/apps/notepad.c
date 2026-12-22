@@ -1,9 +1,10 @@
-// Plain-text editor with word wrap, selection, undo/redo and zoom.
+// Plain-text editor with word wrap, selection, undo/redo, find/replace and zoom.
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "app.h"
@@ -13,10 +14,12 @@
 #define PAD 16
 #define MAX_FILE (4 * 1024 * 1024)
 #define UNDO_MAX 200
+#define BAR_W 360
 
-enum { ID_FILE = 10, ID_EDIT, ID_VIEW, ID_TEXT, ID_NEW };
+enum { ID_FILE = 10, ID_EDIT, ID_VIEW, ID_TEXT, ID_NEW,
+       ID_BAR, ID_WHAT, ID_WITH, ID_PREV, ID_NEXT, ID_CASE, ID_SHUT, ID_SWAP, ID_SWAP_ALL };
 enum { M_NEW = 1, M_OPEN, M_SAVE, M_SAVE_AS, M_EXIT, M_UNDO, M_REDO, M_CUT, M_COPY, M_PASTE, M_DELETE, M_ALL,
-       M_WRAP, M_ZOOM_IN, M_ZOOM_OUT, M_ZOOM_RESET };
+       M_WRAP, M_ZOOM_IN, M_ZOOM_OUT, M_ZOOM_RESET, M_FIND, M_FIND_NEXT, M_FIND_PREV, M_REPLACE, M_GOTO, M_TIME };
 
 typedef struct { int start, end; } Line;
 typedef struct { char *text; int len, cursor; } Snapshot;
@@ -35,6 +38,15 @@ static Snapshot undo_stack[UNDO_MAX], redo_stack[UNDO_MAX];
 static int nundo, nredo;
 static int edit_kind;
 static double edit_at;
+static const Ui *view_ui;  // for menus opened from the keyboard
+static int menu_open;      // the menu bar entry whose menu shows, 0 for another menu
+
+// Find and replace.
+static struct {
+    bool open, replace, match_case, missed;
+    int focus; // 0 the text, 1 the search box, 2 the replacement box
+    TextField what, with;
+} finder;
 
 /* ---------------------------------------------------------------- metrics */
 
@@ -293,6 +305,141 @@ static int word_right(int p)
     return p;
 }
 
+/* ---------------------------------------------------------------- find */
+
+// Lower case, for Latin, Greek and Cyrillic letters.
+static int fold(int c)
+{
+    if ((c >= 'A' && c <= 'Z') || (c >= 0xC0 && c <= 0xDE && c != 0xD7) || (c >= 0x391 && c <= 0x3AB && c != 0x3A2) ||
+        (c >= 0x410 && c <= 0x42F))
+        return c + 32;
+    return c >= 0x400 && c <= 0x40F ? c + 80 : c;
+}
+
+// Where the match ends if the search text starts at i, else -1.
+static int match_at(int i)
+{
+    const char *q = finder.what.text;
+    for (int j = 0; q[j];) {
+        if (i >= len) return -1;
+        int a_n, b_n;
+        int a = GetCodepointNext(buf + i, &a_n), b = GetCodepointNext(q + j, &b_n);
+        if (finder.match_case ? a != b : fold(a) != fold(b)) return -1;
+        i += a_n;
+        j += b_n;
+    }
+    return i;
+}
+
+static bool select_if_match(int i)
+{
+    int end = match_at(i);
+    if (end <= i) return false;
+    anchor = i;
+    cursor = end;
+    follow = true;
+    edit_kind = 0;
+    goal_x = -1;
+    return true;
+}
+
+// The next match (dir 1) or the previous one (-1), wrapping around.
+static void find_step(int dir)
+{
+    finder.missed = false;
+    if (!finder.what.text[0]) return;
+    int from = has_selection() ? (dir > 0 ? sel_end() : sel_start()) : cursor;
+    if (dir > 0) {
+        for (int i = from; i < len; i = utf8_next(buf, i))
+            if (select_if_match(i)) return;
+        for (int i = 0; i < from && i < len; i = utf8_next(buf, i))
+            if (select_if_match(i)) return;
+    } else {
+        for (int i = from; i > 0;)
+            if (select_if_match(i = utf8_prev(buf, i))) return;
+        for (int i = len; i > from;)
+            if ((i = utf8_prev(buf, i)) >= from && select_if_match(i)) return;
+    }
+    finder.missed = true;
+}
+
+static void open_finder(bool replace)
+{
+    finder.open = true;
+    finder.replace = replace;
+    finder.focus = 1;
+    finder.missed = false;
+    int n = has_selection() ? sel_end() - sel_start() : 0;
+    if (n && n < (int)sizeof finder.what.text && !memchr(buf + sel_start(), '\n', n)) {
+        char *s = strndup(buf + sel_start(), n);
+        tf_set(&finder.what, s);
+        free(s);
+    }
+    finder.what.select_all = finder.what.text[0] != 0;
+}
+
+static void replace_one(void)
+{
+    if (has_selection() && match_at(sel_start()) == sel_end()) insert(finder.with.text, (int)strlen(finder.with.text), 0);
+    find_step(1);
+}
+
+static void replace_all(void)
+{
+    if (!finder.what.text[0]) return;
+    int n = (int)strlen(finder.with.text), found = 0, last = 0;
+    for (int i = 0; i < len;) {
+        int end = match_at(i);
+        if (end <= i) {
+            i = utf8_next(buf, i);
+            continue;
+        }
+        if (len - (end - i) + n > MAX_FILE) break;
+        if (!found++) before_edit(0);
+        reserve(len - (end - i) + n);
+        memmove(buf + i + n, buf + end, len - end + 1);
+        memcpy(buf + i, finder.with.text, n);
+        len += n - (end - i);
+        last = i += n;
+    }
+    finder.missed = !found;
+    if (!found) return;
+    cursor = last;
+    anchor = -1;
+    changed();
+}
+
+static void go_to_line(const char *s)
+{
+    int target = atoi(s), line = 1, p = 0;
+    while (line < target && p < len)
+        if (buf[p++] == '\n') line++;
+    cursor = p;
+    anchor = -1;
+    follow = true;
+    edit_kind = 0;
+    goal_x = -1;
+}
+
+static void ask_line(void)
+{
+    int line = 1;
+    for (int i = 0; i < cursor; i++) line += buf[i] == '\n';
+    char now[16];
+    snprintf(now, sizeof now, "%d", line);
+    app_prompt("Go to line", now, "Go to", go_to_line);
+}
+
+static void insert_time(void)
+{
+    char s[64];
+    time_t now = time(NULL);
+    struct tm tm;
+    localtime_r(&now, &tm);
+    strftime(s, sizeof s, cfg.clock24 ? "%H:%M %d.%m.%Y" : "%I:%M %p %d.%m.%Y", &tm);
+    insert(s, (int)strlen(s), 0);
+}
+
 /* ---------------------------------------------------------------- files */
 
 static void set_text(const char *data, int n)
@@ -442,6 +589,15 @@ static void command(int id)
     case M_ZOOM_IN: set_zoom(zoom + 0.1f); break;
     case M_ZOOM_OUT: set_zoom(zoom - 0.1f); break;
     case M_ZOOM_RESET: set_zoom(1); break;
+    case M_FIND: open_finder(false); break;
+    case M_REPLACE: open_finder(true); break;
+    case M_FIND_NEXT:
+    case M_FIND_PREV:
+        if (finder.what.text[0]) find_step(id == M_FIND_NEXT ? 1 : -1);
+        else open_finder(false);
+        break;
+    case M_GOTO: ask_line(); break;
+    case M_TIME: insert_time(); break;
     }
     app_redraw();
 }
@@ -572,8 +728,38 @@ static void status_bar(float W)
     }
 }
 
+static void find_bar(float W)
+{
+    float bw = fminf(BAR_W, W - 24), inner = bw - 16;
+    float bh = 16 + 30 + (finder.replace ? 38 : 0) + (finder.missed ? 22 : 0);
+    Decor panel = { .radius = 8, .shadow = 12, .shadow_dy = 4, .hit = ID_BAR, .border = 1, .line = T.stroke,
+                    .fill = T.dark ? gfx_rgb(0x2C2C2C) : gfx_rgb(0xF9F9F9) };
+    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(bw), FIXED(bh) },
+                               .padding = CLAY_PADDING_ALL(8), .childGap = 8 },
+                   .floating = AT(roundf(W - bw - 16), MENU_H + 6), .custom = lay_decor(panel) }) {
+        CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(30) }, .childGap = 2 } }) {
+            lay_field(inner - 4 * 32, 30, ID_WHAT, (LayField){ .field = &finder.what, .placeholder = "Find",
+                                                             .focused = finder.focus == 1, .size = 13, .pad = 8 });
+            lay_icon_button(30, 30, ID_PREV, 0, "chevron-up", 12, true);
+            lay_icon_button(30, 30, ID_NEXT, 0, "chevron-down", 12, true);
+            lay_button(30, 30, ID_CASE, 0, "Aa", NULL, finder.match_case);
+            lay_icon_button(30, 30, ID_SHUT, 0, "close", 11, true);
+        }
+        if (finder.replace)
+            CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(30) }, .childGap = 6 } }) {
+                lay_field(inner - 80 - 90 - 12, 30, ID_WITH, (LayField){ .field = &finder.with, .placeholder = "Replace",
+                                                                        .focused = finder.focus == 2, .size = 13,
+                                                                        .pad = 8 });
+                lay_button(80, 30, ID_SWAP, 0, "Replace", NULL, false);
+                lay_button(90, 30, ID_SWAP_ALL, 0, "Replace all", NULL, false);
+            }
+        if (finder.missed) lay_text(FW_REGULAR, 12, T.text2, "No results");
+    }
+}
+
 static void draw(Win *w, Ui *u)
 {
+    view_ui = u;
     float W = (float)w->width, H = (float)w->height;
     Rectangle area = { 0, MENU_H, W, H - MENU_H - STATUS_H };
     text_rect = (Rectangle){ area.x + PAD, area.y + 10, area.width - 2 * PAD, area.height - 14 };
@@ -595,6 +781,7 @@ static void draw(Win *w, Ui *u)
             status_bar(W);
         }
     }
+    if (finder.open) find_bar(W);
     lay_end();
     ui_scrollbar(area, nlines * line_h() + 14, scroll);
     wl_set_cursor(u->hover_id == ID_TEXT ? "text" : "default");
@@ -613,6 +800,7 @@ static int point_to_pos(float x, float y)
 static void press(Ui *u, const Hit *h, const Event *e)
 {
     if (h->id != ID_TEXT) return;
+    finder.focus = 0;
     int p = point_to_pos(e->x, e->y);
     if (e->clicks == 2) { // word
         int a = p, b = p;
@@ -645,17 +833,20 @@ static void drag(const Hit *h, const Event *e)
     follow = true;
 }
 
-static void click(Ui *u, const Hit *h, const Event *e)
+static void open_menu(int id)
 {
-    float x = h->r.x, y = h->r.y + h->r.height + 2;
-    if (h->id == ID_FILE) {
+    const Hit *at = view_ui ? ui_hit_of(view_ui, id, 0) : NULL;
+    if (!at) return;
+    float x = at->r.x, y = at->r.y + at->r.height + 2;
+    menu_open = id;
+    if (id == ID_FILE) {
         MenuItem m[] = {
             { "New window", "plus", "Ctrl+N", M_NEW },   { "Open…", "folder", "Ctrl+O", M_OPEN },
-            { "Save", "check", "Ctrl+S", M_SAVE },       { "Save as…", "document", NULL, M_SAVE_AS },
+            { "Save", "check", "Ctrl+S", M_SAVE },       { "Save as…", "document", "Ctrl+Shift+S", M_SAVE_AS },
             { .separator = true },                       { "Close", "close", "Ctrl+W", M_EXIT },
         };
         app_menu(x, y, m, 6, command);
-    } else if (h->id == ID_EDIT) {
+    } else if (id == ID_EDIT) {
         MenuItem m[] = {
             { "Undo", "chevron-left", "Ctrl+Z", M_UNDO, .disabled = !nundo },
             { "Redo", "chevron-right", "Ctrl+Y", M_REDO, .disabled = !nredo },
@@ -665,10 +856,17 @@ static void click(Ui *u, const Hit *h, const Event *e)
             { "Paste", "paste", "Ctrl+V", M_PASTE },
             { "Delete", "trash", "Del", M_DELETE, .disabled = !has_selection() },
             { .separator = true },
+            { "Find", "search", "Ctrl+F", M_FIND },
+            { "Find next", "chevron-down", "F3", M_FIND_NEXT },
+            { "Find previous", "chevron-up", "Shift+F3", M_FIND_PREV },
+            { "Replace", "rename", "Ctrl+H", M_REPLACE },
+            { "Go to line", "arrow-up", "Ctrl+G", M_GOTO },
+            { .separator = true },
             { "Select all", "check", "Ctrl+A", M_ALL },
+            { "Time/Date", "clock", "F5", M_TIME },
         };
-        app_menu(x, y, m, 9, command);
-    } else if (h->id == ID_VIEW) {
+        app_menu(x, y, m, 16, command);
+    } else if (id == ID_VIEW) {
         MenuItem m[] = {
             { "Word wrap", wrap ? "check" : NULL, NULL, M_WRAP },
             { .separator = true },
@@ -677,8 +875,31 @@ static void click(Ui *u, const Hit *h, const Event *e)
             { "Reset zoom", "refresh", "Ctrl+0", M_ZOOM_RESET },
         };
         app_menu(x, y, m, 5, command);
-    } else if (h->id == ID_NEW)
-        new_window();
+    }
+}
+
+static void click(Ui *u, const Hit *h, const Event *e)
+{
+    switch (h->id) {
+    case ID_FILE:
+    case ID_EDIT:
+    case ID_VIEW: open_menu(h->id); break;
+    case ID_NEW: new_window(); break;
+    case ID_WHAT: finder.focus = 1; break;
+    case ID_WITH: finder.focus = 2; break;
+    case ID_PREV: find_step(-1); break;
+    case ID_NEXT: find_step(1); break;
+    case ID_CASE:
+        finder.match_case = !finder.match_case;
+        finder.missed = false;
+        break;
+    case ID_SHUT:
+        finder.open = false;
+        finder.focus = 0;
+        break;
+    case ID_SWAP: replace_one(); break;
+    case ID_SWAP_ALL: replace_all(); break;
+    }
 }
 
 static void context(Ui *u, const Hit *h, const Event *e)
@@ -691,7 +912,37 @@ static void context(Ui *u, const Hit *h, const Event *e)
         { .separator = true },
         { "Select all", "check", "Ctrl+A", M_ALL },
     };
+    menu_open = 0;
     app_menu(e->x, e->y, m, 5, command);
+}
+
+// Menu or Shift+F10: the context menu at the text cursor.
+static bool keyboard_menu(Ui *u)
+{
+    layout(layout_width);
+    int l = line_of(cursor);
+    Hit h = { .id = ID_TEXT };
+    Event e = { .x = text_rect.x + span_width(lines[l].start, cursor) - scroll_x,
+                .y = text_rect.y + (l + 1) * line_h() - scroll };
+    context(u, &h, &e);
+    return true;
+}
+
+// Left and Right walk the menu bar; Alt and a letter switch menus.
+static int menu_for(const Event *e)
+{
+    if (!(e->mods & MOD_ALT)) return 0;
+    return e->sym == XKB_KEY_f ? ID_FILE : e->sym == XKB_KEY_e ? ID_EDIT : e->sym == XKB_KEY_v ? ID_VIEW : 0;
+}
+
+static bool menu_nav(const Event *e)
+{
+    int next = menu_for(e);
+    if (menu_open && (e->sym == XKB_KEY_Left || e->sym == XKB_KEY_Right))
+        next = ID_FILE + (menu_open - ID_FILE + (e->sym == XKB_KEY_Left ? 2 : 1)) % 3;
+    if (!next) return false;
+    open_menu(next);
+    return true;
 }
 
 static void move_to(int p, bool extend, bool keep_goal)
@@ -716,10 +967,54 @@ static void move_lines(int by, bool extend)
     else move_to(pos_at(to, goal_x), extend, true);
 }
 
+// Keys for the find bar; false passes them on to the editor.
+static bool finder_key(const Event *e)
+{
+    bool ctrl = e->mods & MOD_CTRL, shift = e->mods & MOD_SHIFT;
+    switch (e->sym) {
+    case XKB_KEY_Escape:
+        finder.open = false;
+        finder.focus = 0;
+        return true;
+    case XKB_KEY_Tab:
+    case XKB_KEY_ISO_Left_Tab:
+        if (!finder.focus || !finder.replace) return finder.focus != 0;
+        finder.focus = 3 - finder.focus;
+        return true;
+    case XKB_KEY_Return:
+    case XKB_KEY_KP_Enter:
+        if (!finder.focus || ctrl) return false;
+        if (finder.focus == 2) replace_one();
+        else find_step(shift ? -1 : 1);
+        return true;
+    }
+    if (!finder.focus) return false;
+    if (tf_key(finder.focus == 2 ? &finder.with : &finder.what, e)) {
+        finder.missed = false;
+        return true;
+    }
+    // Keep other keys from reaching the text behind the box, and Ctrl+X from
+    // cutting the match; undo and the like still work.
+    return !ctrl || e->sym == XKB_KEY_x;
+}
+
 static bool key(const Event *e)
 {
     bool ctrl = e->mods & MOD_CTRL, shift = e->mods & MOD_SHIFT;
     layout(layout_width);
+    if (menu_for(e)) {
+        open_menu(menu_for(e));
+        return true;
+    }
+    if (e->sym == XKB_KEY_F3) {
+        command(shift ? M_FIND_PREV : M_FIND_NEXT);
+        return true;
+    }
+    if (e->sym == XKB_KEY_F5) {
+        command(M_TIME);
+        return true;
+    }
+    if (finder.open && !(ctrl && (e->sym == XKB_KEY_f || e->sym == XKB_KEY_h)) && finder_key(e)) return true;
     if (ctrl) {
         switch (e->sym) {
         case XKB_KEY_s: command(shift ? M_SAVE_AS : M_SAVE); return true;
@@ -732,6 +1027,9 @@ static bool key(const Event *e)
         case XKB_KEY_c: command(M_COPY); return true;
         case XKB_KEY_v: command(M_PASTE); return true;
         case XKB_KEY_a: command(M_ALL); return true;
+        case XKB_KEY_f: command(M_FIND); return true;
+        case XKB_KEY_h: command(M_REPLACE); return true;
+        case XKB_KEY_g: command(M_GOTO); return true;
         case XKB_KEY_equal:
         case XKB_KEY_plus: command(M_ZOOM_IN); return true;
         case XKB_KEY_minus: command(M_ZOOM_OUT); return true;
@@ -824,4 +1122,5 @@ static void init(int argc, char **argv)
 const AppDef notepad_app = {
     .name = "notepad", .title = "Notepad", .width = 760, .height = 520, .init = init, .draw = draw, .click = click,
     .press = press, .drag = drag, .context = context, .key = key, .scroll = scroll_text, .close = close_request,
+    .keyboard_menu = keyboard_menu, .menu_nav = menu_nav,
 };

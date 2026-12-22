@@ -40,6 +40,16 @@
     <topMaximize>yes</topMaximize>
   </snapping>
 
+  <desktops number="4">
+    <popupTime>800</popupTime>
+  </desktops>
+
+  <magnifier>
+    <width>-1</width>
+    <height>-1</height>
+    <increment>1.0</increment>
+  </magnifier>
+
   <!-- Snap layouts. The names and keys match zones[] in src/shell/snap.c. -->
   <regions>
     <region name="snap-a" x="0%"  y="0%"  width="50%"  height="100%" />
@@ -67,7 +77,8 @@
   </regions>
 
   <keyboard>
-    <default />
+    <!-- No <default />: labwc's built-in bindings take Alt+arrows away from
+         apps (back, forward and up in Files and in browsers). -->
     <repeatRate>30</repeatRate>
     <repeatDelay>400</repeatDelay>
 
@@ -78,37 +89,192 @@
     <keybind key="Super_R" onRelease="yes"><action name="Execute" command="winlose-shell start" /></keybind>
     <keybind key="W-Super_L" onRelease="yes"><action name="Execute" command="winlose-shell start" /></keybind>
     <keybind key="W-Super_R" onRelease="yes"><action name="Execute" command="winlose-shell start" /></keybind>
+    <keybind key="C-Escape"><action name="Execute" command="winlose-shell start" /></keybind>
 
+    <!-- Flyouts -->
     <keybind key="W-s"><action name="Execute" command="winlose-shell search" /></keybind>
+    <keybind key="W-q"><action name="Execute" command="winlose-shell search" /></keybind>
     <keybind key="W-a"><action name="Execute" command="winlose-shell quick" /></keybind>
     <keybind key="W-n"><action name="Execute" command="winlose-shell center" /></keybind>
     <keybind key="W-w"><action name="Execute" command="winlose-shell widgets" /></keybind>
     <keybind key="W-Tab"><action name="Execute" command="winlose-shell overview" /></keybind>
     <keybind key="W-z"><action name="Execute" command="winlose-shell snap" /></keybind>
-    <keybind key="W-d"><action name="Execute" command="winlose-shell show-desktop" /></keybind>
-    <keybind key="W-m"><action name="Execute" command="winlose-shell show-desktop" /></keybind>
+    <keybind key="W-r"><action name="Execute" command="winlose-shell run" /></keybind>
+    <keybind key="W-x"><action name="Execute" command="winlose-shell quicklink" /></keybind>
+    <keybind key="W-v"><action name="Execute" command="winlose-shell clipboard" /></keybind>
+    <keybind key="C-A-Delete"><action name="Execute" command="winlose-shell security" /></keybind>
     <keybind key="W-l"><action name="Execute" command="winlose-shell lock" /></keybind>
+
+    <!-- Apps -->
     <keybind key="W-e"><action name="Execute" command="winlose-app files" /></keybind>
     <keybind key="W-i"><action name="Execute" command="winlose-app settings" /></keybind>
+    <keybind key="W-Pause"><action name="Execute" command="winlose-app settings about" /></keybind>
     <keybind key="W-Return"><action name="Execute" command="winlose-terminal" /></keybind>
+    <keybind key="C-A-t"><action name="Execute" command="winlose-terminal" /></keybind>
     <keybind key="C-S-Escape"><action name="Execute" command="winlose-app monitor" /></keybind>
-    <keybind key="Print"><action name="Execute" command="winlose-screenshot" /></keybind>
 
-    <!-- Win+Up maximises; Win+Down restores, or minimises a normal window. -->
+    <!-- Win+1…9, 0: open or switch to the taskbar apps in order; with Shift, a new window. -->
+    <keybind key="W-1"><action name="Execute" command="winlose-shell taskbar 1" /></keybind>
+    <keybind key="W-2"><action name="Execute" command="winlose-shell taskbar 2" /></keybind>
+    <keybind key="W-3"><action name="Execute" command="winlose-shell taskbar 3" /></keybind>
+    <keybind key="W-4"><action name="Execute" command="winlose-shell taskbar 4" /></keybind>
+    <keybind key="W-5"><action name="Execute" command="winlose-shell taskbar 5" /></keybind>
+    <keybind key="W-6"><action name="Execute" command="winlose-shell taskbar 6" /></keybind>
+    <keybind key="W-7"><action name="Execute" command="winlose-shell taskbar 7" /></keybind>
+    <keybind key="W-8"><action name="Execute" command="winlose-shell taskbar 8" /></keybind>
+    <keybind key="W-9"><action name="Execute" command="winlose-shell taskbar 9" /></keybind>
+    <keybind key="W-0"><action name="Execute" command="winlose-shell taskbar 10" /></keybind>
+    <keybind key="W-S-1"><action name="Execute" command="winlose-shell new 1" /></keybind>
+    <keybind key="W-S-2"><action name="Execute" command="winlose-shell new 2" /></keybind>
+    <keybind key="W-S-3"><action name="Execute" command="winlose-shell new 3" /></keybind>
+    <keybind key="W-S-4"><action name="Execute" command="winlose-shell new 4" /></keybind>
+    <keybind key="W-S-5"><action name="Execute" command="winlose-shell new 5" /></keybind>
+    <keybind key="W-S-6"><action name="Execute" command="winlose-shell new 6" /></keybind>
+    <keybind key="W-S-7"><action name="Execute" command="winlose-shell new 7" /></keybind>
+    <keybind key="W-S-8"><action name="Execute" command="winlose-shell new 8" /></keybind>
+    <keybind key="W-S-9"><action name="Execute" command="winlose-shell new 9" /></keybind>
+    <keybind key="W-S-0"><action name="Execute" command="winlose-shell new 10" /></keybind>
+
+    <!-- Screenshots: Print saves the screen, Win+Shift+S a selected part of it. -->
+    <keybind key="Print"><action name="Execute" command="winlose-screenshot" /></keybind>
+    <keybind key="W-Print"><action name="Execute" command="winlose-screenshot" /></keybind>
+    <keybind key="W-S-s"><action name="Execute" command="winlose-screenshot region" /></keybind>
+
+    <!-- Windows -->
+    <keybind key="A-Tab"><action name="NextWindow" /></keybind>
+    <keybind key="A-S-Tab"><action name="PreviousWindow" /></keybind>
+    <keybind key="A-F4"><action name="Close" /></keybind>
+    <keybind key="A-space"><action name="ShowMenu" menu="client-menu" atCursor="no" /></keybind>
+    <keybind key="W-d"><action name="Execute" command="winlose-shell show-desktop" /></keybind>
+    <keybind key="W-m"><action name="Execute" command="winlose-shell minimize-all" /></keybind>
+    <keybind key="W-S-m"><action name="Execute" command="winlose-shell restore-all" /></keybind>
+    <keybind key="W-Home"><action name="Execute" command="winlose-shell minimize-others" /></keybind>
+
+    <!-- Win+arrows snap as on Windows: halves with Left/Right, then quarters with
+         Up/Down. snap-a/b are the halves of the Win+Z layouts, snap-g…j the quarters.
+         labwc 0.8.3 (Debian 13) cannot nest If, so each step stands alone, and no step matches
+         the state an earlier one leaves behind. -->
     <keybind key="W-Up">
       <action name="If">
         <query maximized="both" />
+        <query maximized="none" tiled="left" />
+        <query maximized="none" tiled_region="snap-a" />
+        <query maximized="none" tiled="right" />
+        <query maximized="none" tiled_region="snap-b" />
+        <query maximized="none" tiled_region="snap-j" />
+        <query maximized="none" tiled_region="snap-h" />
+        <then></then>
         <else><action name="Maximize" /></else>
+      </action>
+      <action name="If">
+        <query maximized="none" tiled="left" />
+        <query maximized="none" tiled_region="snap-a" />
+        <then><action name="SnapToRegion" region="snap-i" /></then>
+      </action>
+      <action name="If">
+        <query maximized="none" tiled="right" />
+        <query maximized="none" tiled_region="snap-b" />
+        <then><action name="SnapToRegion" region="snap-g" /></then>
+      </action>
+      <action name="If">
+        <query maximized="none" tiled_region="snap-j" />
+        <then><action name="SnapToEdge" direction="left" /></then>
+      </action>
+      <action name="If">
+        <query maximized="none" tiled_region="snap-h" />
+        <then><action name="SnapToEdge" direction="right" /></then>
       </action>
     </keybind>
     <keybind key="W-Down">
       <action name="If">
         <query maximized="both" />
+        <query maximized="vertical" />
+        <query maximized="horizontal" />
+        <query maximized="none" tiled="left" />
+        <query maximized="none" tiled_region="snap-a" />
+        <query maximized="none" tiled="right" />
+        <query maximized="none" tiled_region="snap-b" />
+        <query maximized="none" tiled_region="snap-i" />
+        <query maximized="none" tiled_region="snap-g" />
+        <then></then>
+        <else><action name="Execute" command="winlose-shell minimize" /></else>
+      </action>
+      <action name="If">
+        <query maximized="none" tiled="left" />
+        <query maximized="none" tiled_region="snap-a" />
+        <then><action name="SnapToRegion" region="snap-j" /></then>
+      </action>
+      <action name="If">
+        <query maximized="none" tiled="right" />
+        <query maximized="none" tiled_region="snap-b" />
+        <then><action name="SnapToRegion" region="snap-h" /></then>
+      </action>
+      <action name="If">
+        <query maximized="none" tiled_region="snap-i" />
+        <then><action name="SnapToEdge" direction="left" /></then>
+      </action>
+      <action name="If">
+        <query maximized="none" tiled_region="snap-g" />
+        <then><action name="SnapToEdge" direction="right" /></then>
+      </action>
+      <action name="If">
+        <query maximized="both" />
+        <query maximized="vertical" />
+        <query maximized="horizontal" />
         <then><action name="UnMaximize" /></then>
-        <else><action name="Iconify" /></else>
       </action>
     </keybind>
+    <keybind key="W-Left">
+      <action name="If">
+        <query tiled_region="snap-g" />
+        <query tiled_region="snap-h" />
+        <then></then>
+        <else><action name="SnapToEdge" direction="left" /></else>
+      </action>
+      <action name="If">
+        <query tiled_region="snap-g" />
+        <then><action name="SnapToRegion" region="snap-i" /></then>
+      </action>
+      <action name="If">
+        <query tiled_region="snap-h" />
+        <then><action name="SnapToRegion" region="snap-j" /></then>
+      </action>
+    </keybind>
+    <keybind key="W-Right">
+      <action name="If">
+        <query tiled_region="snap-i" />
+        <query tiled_region="snap-j" />
+        <then></then>
+        <else><action name="SnapToEdge" direction="right" /></else>
+      </action>
+      <action name="If">
+        <query tiled_region="snap-i" />
+        <then><action name="SnapToRegion" region="snap-g" /></then>
+      </action>
+      <action name="If">
+        <query tiled_region="snap-j" />
+        <then><action name="SnapToRegion" region="snap-h" /></then>
+      </action>
+    </keybind>
+    <keybind key="W-S-Up"><action name="Maximize" direction="vertical" /></keybind>
+    <keybind key="W-S-Down"><action name="UnMaximize" direction="vertical" /></keybind>
+    <keybind key="W-S-Left"><action name="MoveToOutput" direction="left" wrap="yes" /></keybind>
+    <keybind key="W-S-Right"><action name="MoveToOutput" direction="right" wrap="yes" /></keybind>
 
+    <!-- Virtual desktops -->
+    <keybind key="W-C-Left"><action name="GoToDesktop" to="left" wrap="no" /></keybind>
+    <keybind key="W-C-Right"><action name="GoToDesktop" to="right" wrap="no" /></keybind>
+    <keybind key="W-C-d"><action name="GoToDesktop" to="right" wrap="yes" /></keybind>
+
+    <!-- Magnifier. Win+Esc zooms all the way out. -->
+    <keybind key="W-equal"><action name="ZoomIn" /></keybind>
+    <keybind key="W-plus"><action name="ZoomIn" /></keybind>
+    <keybind key="W-KP_Add"><action name="ZoomIn" /></keybind>
+    <keybind key="W-minus"><action name="ZoomOut" /></keybind>
+    <keybind key="W-KP_Subtract"><action name="ZoomOut" /></keybind>
+    <keybind key="W-Escape"><action name="ZoomOut" /><action name="ZoomOut" /><action name="ZoomOut" /><action name="ZoomOut" /><action name="ZoomOut" /><action name="ZoomOut" /><action name="ZoomOut" /><action name="ZoomOut" /><action name="ZoomOut" /><action name="ZoomOut" /></keybind>
+
+    <!-- Snap layouts (Win+Z), typed by the shell. -->
     <keybind key="W-C-A-a"><action name="SnapToRegion" region="snap-a" /></keybind>
     <keybind key="W-C-A-b"><action name="SnapToRegion" region="snap-b" /></keybind>
     <keybind key="W-C-A-c"><action name="SnapToRegion" region="snap-c" /></keybind>

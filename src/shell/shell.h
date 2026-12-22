@@ -34,6 +34,10 @@ Toplevel *toplevel_by_uid(int uid);
 Toplevel *toplevel_last_focused(void);
 bool toplevel_fullscreen_focused(void);
 void toplevel_show_desktop(void);
+void toplevel_minimize_active(void);
+void toplevel_minimize_all(void);
+void toplevel_minimize_others(void);
+void toplevel_restore_all(void);
 
 /* ---- wallpaper ---- */
 void wallpaper_load(int screen_w, int screen_h, int scale);
@@ -55,11 +59,16 @@ void desktop_tick(void);    // notices changes in ~/Desktop
 void taskbar_init(void);
 void taskbar_redraw(void);
 void taskbar_recreate(void);
-float taskbar_anchor_x(const char *which); // screen x of "start", "tray", "widgets", "clock"
+void taskbar_activate(int n);             // Win+n: the n-th taskbar app, from 1
+void taskbar_new_window(int n);           // Win+Shift+n
+void taskbar_quicklink(void);             // the Win+X menu
+bool taskbar_pinned(const App *a);
+void taskbar_pin(const App *a, bool pin);
 
 /* ---- popups ---- */
 typedef enum {
-    POP_NONE, POP_START, POP_SEARCH, POP_QUICK, POP_CENTER, POP_WIDGETS, POP_MENU, POP_TASKVIEW, POP_SNAP
+    POP_NONE, POP_START, POP_SEARCH, POP_QUICK, POP_CENTER, POP_WIDGETS, POP_MENU, POP_TASKVIEW, POP_SNAP, POP_RUN,
+    POP_CLIPBOARD, POP_SECURITY
 } PopupKind;
 
 typedef struct {
@@ -70,10 +79,19 @@ typedef struct {
     void (*scroll)(const Event *e);
     void (*drag)(const Hit *h, const Event *e);
     void (*context)(Ui *u, const Hit *h, const Event *e);
+    void (*release)(Ui *u, const Event *e); // the left button came up (for dragging)
+    void (*reveal)(const Hit *h);           // scroll keyboard focus into view
+    int first_focus;                        // the id the first arrow key goes to
+    // Tab moves between groups (ids by default). Negative groups sit outside
+    // the scrolled content, such as a footer.
+    int (*group)(int id);
+    bool field_above; // Up from the top row goes back to a search box
+    bool tab_each;    // Tab stops on every area, not once per group
+    bool on_dark;     // the flyout is dark whatever the theme: a white focus ring
 } PopupClass;
 
 extern const PopupClass start_popup, quick_popup, center_popup, widgets_popup, menu_popup, taskview_popup,
-    snap_popup;
+    snap_popup, run_popup, clipboard_popup, security_popup;
 
 #define ID_PANEL 1          // background of a popup panel: clicks inside keep it open
 
@@ -88,10 +106,16 @@ void popup_open(PopupKind kind);
 void popup_toggle(PopupKind kind);
 void popup_close(void);
 void popup_redraw(void);
+void popup_focus_hide(void);              // drop the keyboard focus ring
+bool popup_focus(int *id, int *arg);      // what it is on, if shown
+void popup_focus_set(int id, int arg);
 
 /* ---- menus ---- */
 typedef void (*MenuAction)(int id);
 void menu_show(float x, float y, const MenuItem *items, int n, MenuAction action);
+void popup_desktop_menu(float x, float y, const MenuItem *items, int n, MenuAction action); // takes no keyboard
+void popup_key(const Event *e); // keys for that menu, from the desktop
+void popup_menu_by_key(void); // a key opened the menu: light its first item
 
 /* ---- start menu ---- */
 void start_set_search_mode(bool search);
@@ -137,6 +161,15 @@ void snap_bind(struct wl_registry *reg, uint32_t name, const char *iface, uint32
 void snap_apply(int region, int toplevel_uid);
 void snap_tick(void);
 bool snap_pending(void);
+void keys_type(char letter, bool ctrl, bool shift, bool super, bool alt); // through a virtual keyboard
+
+/* ---- clipboard history (Win+V) ---- */
+void clipboard_bind(struct wl_registry *reg, uint32_t name, const char *iface, uint32_t ver);
+void clipboard_init(void);
+int clipboard_fd(void); // a selection being read, or -1
+void clipboard_pump(void);
+void clipboard_tick(void);
+bool clipboard_pending(void);
 
 /* ---- misc ---- */
 void shell_reload(void);

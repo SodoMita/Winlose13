@@ -28,7 +28,7 @@ static Entry entries[MAX_ENTRIES];
 static int nentries;
 static int nshown; // entries on the bar; the rest are behind the overflow button
 static int menu_entry = -1;
-static char menu_key[128];
+static char menu_app[128];
 static Rectangle islands[3];
 static int nislands;
 
@@ -43,6 +43,20 @@ static const App *pinned_app(const char *id)
         if (a) return a;
     }
     return NULL;
+}
+
+bool taskbar_pinned(const App *a)
+{
+    return config_is_pinned(a->id) || (config_is_pinned("winlose-browser") && pinned_app("winlose-browser") == a);
+}
+
+void taskbar_pin(const App *a, bool pin)
+{
+    if (pin == taskbar_pinned(a)) return;
+    config_set_pinned(a->id, pin);
+    if (!pin && pinned_app("winlose-browser") == a) config_set_pinned("winlose-browser", false);
+    config_save();
+    taskbar_redraw();
 }
 
 static Entry *entry_for(const char *key)
@@ -528,9 +542,25 @@ static void activate_entry(Entry *en)
 }
 
 enum { M_PIN = 1, M_UNPIN, M_NEW, M_CLOSE, M_FILES, M_TERMINAL, M_TASKMGR, M_SETTINGS, M_SLEEP, M_RESTART,
-       M_SHUTDOWN, M_SIGNOUT, M_LOCK, M_SHOWDESK, M_OVERFLOW = 100 };
+       M_SHUTDOWN, M_SIGNOUT, M_LOCK, M_SHOWDESK, M_SYSTEM, M_SEARCH, M_RUN, M_POWER, M_OVERFLOW = 100 };
 
 static char hidden_keys[16][128]; // entries listed in the overflow menu
+
+static float quick_x; // where the Win+X menu opens
+
+static void menu_action(int id);
+
+// "Shut down or sign out" in the Win+X menu.
+static void power_submenu(void)
+{
+    MenuItem m[] = {
+        { "Sign out", "logout", NULL, M_SIGNOUT, 'i', .disabled = !shell_power_available("signout") },
+        { "Sleep", "sleep", NULL, M_SLEEP, 's', .disabled = !shell_power_available("sleep") },
+        { "Shut down", "power", NULL, M_SHUTDOWN, 'u', .disabled = !shell_power_available("shutdown") },
+        { "Restart", "restart", NULL, M_RESTART, 'r', .disabled = !shell_power_available("restart") },
+    };
+    menu_show(quick_x, 100000, m, sizeof m / sizeof m[0], menu_action);
+}
 
 static void menu_action(int id)
 {
@@ -541,13 +571,13 @@ static void menu_action(int id)
         taskbar_redraw();
         return;
     }
-    Entry *en = entry_for(menu_key);
+    Entry *en = entry_for(menu_app);
     switch (id) {
-    case M_PIN: config_set_pinned(menu_key, true); config_save(); break;
+    case M_PIN: config_set_pinned(menu_app, true); config_save(); break;
     case M_UNPIN:
-        config_set_pinned(menu_key, false);
+        config_set_pinned(menu_app, false);
         for (size_t i = 0; i < sizeof browser_ids / sizeof *browser_ids; i++)
-            if (!strcmp(browser_ids[i], menu_key)) config_set_pinned("winlose-browser", false);
+            if (!strcmp(browser_ids[i], menu_app)) config_set_pinned("winlose-browser", false);
         config_save();
         break;
     case M_NEW:
@@ -570,6 +600,10 @@ static void menu_action(int id)
     case M_SHUTDOWN: shell_power("shutdown"); break;
     case M_SIGNOUT: shell_power("signout"); break;
     case M_SHOWDESK: toplevel_show_desktop(); break;
+    case M_SYSTEM: spawn("exec winlose-app settings about"); break;
+    case M_SEARCH: popup_open(POP_SEARCH); break;
+    case M_RUN: popup_open(POP_RUN); break;
+    case M_POWER: power_submenu(); break;
     }
     taskbar_redraw();
 }
@@ -578,7 +612,7 @@ static void app_menu(int i)
 {
     Entry *en = &entries[i];
     menu_entry = i;
-    str_copy(menu_key, sizeof menu_key, en->key);
+    str_copy(menu_app, sizeof menu_app, en->key);
     MenuItem m[8];
     int n = 0;
     m[n++] = (MenuItem){ en->app ? en->app->name : en->key, NULL, NULL, 0, .disabled = true };
@@ -613,22 +647,47 @@ static void overflow_menu(float x)
     menu_show(x - 100, 100000, m, n, menu_action);
 }
 
-static void start_menu_x(float x)
+// Win+X, or a right click on Start.
+static void quicklink_at(float x)
 {
+    quick_x = x;
     MenuItem m[] = {
-        { "Files", "folder", "Super+E", M_FILES },
-        { "Terminal", "terminal", "Super+Enter", M_TERMINAL },
-        { "Task Manager", "cpu", "Ctrl+Shift+Esc", M_TASKMGR },
-        { "Settings", "gear", "Super+I", M_SETTINGS },
-        { "Show desktop", "monitor", "Super+D", M_SHOWDESK },
+        { "System", "info", NULL, M_SYSTEM, 'y' },
+        { "Terminal", "terminal", NULL, M_TERMINAL, 'i' },
+        { "Task Manager", "cpu", NULL, M_TASKMGR, 't' },
+        { "Settings", "gear", NULL, M_SETTINGS, 'n' },
+        { "Files", "folder", NULL, M_FILES, 'e' },
+        { "Search", "search", NULL, M_SEARCH, 's' },
+        { "Run", "external", NULL, M_RUN, 'r' },
         { .separator = true },
-        { "Lock", "lock", "Super+L", M_LOCK, .disabled = !shell_power_available("lock") },
-        { "Sleep", "sleep", NULL, M_SLEEP, .disabled = !shell_power_available("sleep") },
-        { "Restart", "restart", NULL, M_RESTART, .disabled = !shell_power_available("restart") },
-        { "Shut down", "power", NULL, M_SHUTDOWN, .disabled = !shell_power_available("shutdown") },
-        { "Sign out", "logout", NULL, M_SIGNOUT },
+        { "Shut down or sign out", "power", "›", M_POWER, 'u' },
+        { "Desktop", "monitor", NULL, M_SHOWDESK, 'd' },
     };
     menu_show(x, 100000, m, sizeof m / sizeof m[0], menu_action);
+}
+
+void taskbar_quicklink(void)
+{
+    popup_close();
+    const Hit *h = bar ? ui_hit_of(&ui, TB_START, 0) : NULL;
+    quicklink_at(h ? h->r.x : 8);
+}
+
+void taskbar_activate(int n)
+{
+    collect();
+    if (n < 1 || n > nentries) return;
+    popup_close();
+    activate_entry(&entries[n - 1]);
+    taskbar_redraw();
+}
+
+void taskbar_new_window(int n)
+{
+    collect();
+    if (n < 1 || n > nentries || !entries[n - 1].app) return;
+    popup_close();
+    apps_launch(entries[n - 1].app);
 }
 
 static void bar_event(Win *w, const Event *e)
@@ -652,7 +711,7 @@ static void bar_event(Win *w, const Event *e)
     if (r == UI_CONTEXT) {
         popup_close();
         if (h.id == TB_APP && h.arg < nentries) app_menu(h.arg);
-        else if (h.id == TB_START) start_menu_x(h.r.x);
+        else if (h.id == TB_START) quicklink_at(h.r.x);
         else if (h.id == TB_PANEL) {
             MenuItem m[] = {
                 { "Task Manager", "cpu", NULL, M_TASKMGR },

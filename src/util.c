@@ -155,6 +155,12 @@ const char *xdg_cache_home(void)
     return xdg_dir(d, sizeof d, "XDG_CACHE_HOME", ".cache");
 }
 
+const char *xdg_state_home(void)
+{
+    static char d[512];
+    return xdg_dir(d, sizeof d, "XDG_STATE_HOME", ".local/state");
+}
+
 const char *user_dir(const char *key)
 {
     static struct { const char *key, *fallback; char path[512]; } dirs[] = {

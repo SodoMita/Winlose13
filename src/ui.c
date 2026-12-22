@@ -1,3 +1,4 @@
+#include <ctype.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,8 +17,8 @@ void ui_hit(Ui *u, Rectangle r, int id, int arg)
     Rectangle c = gfx_clip();
     float x0 = fmaxf(r.x, c.x), y0 = fmaxf(r.y, c.y);
     float x1 = fminf(r.x + r.width, c.x + c.width), y1 = fminf(r.y + r.height, c.y + c.height);
-    if (x1 <= x0 || y1 <= y0) return;
-    u->hits[u->nhit++] = (Hit){ { x0, y0, x1 - x0, y1 - y0 }, id, arg };
+    Rectangle seen = x1 > x0 && y1 > y0 ? (Rectangle){ x0, y0, x1 - x0, y1 - y0 } : (Rectangle){ 0 };
+    u->hits[u->nhit++] = (Hit){ seen, id, arg, r };
 }
 
 bool ui_hot(const Ui *u, int id, int arg) { return u->hover_id == id && u->hover_arg == arg; }
@@ -177,6 +178,17 @@ void tf_set(TextField *f, const char *s)
     str_copy(f->text, sizeof f->text, s);
     f->cursor = (int)strlen(f->text);
     f->select_all = false;
+    f->sel_len = 0;
+}
+
+// Deletes the selected start of the text; false if nothing is selected there.
+static bool tf_cut_sel(TextField *f)
+{
+    int len = (int)strlen(f->text);
+    if (f->sel_len <= 0 || f->sel_len > len) return f->sel_len = 0, false;
+    memmove(f->text, f->text + f->sel_len, len - f->sel_len + 1);
+    f->cursor = f->sel_len = 0;
+    return true;
 }
 
 static void tf_insert(TextField *f, const char *s)
@@ -186,6 +198,7 @@ static void tf_insert(TextField *f, const char *s)
         f->cursor = 0;
         f->select_all = false;
     }
+    tf_cut_sel(f);
     size_t len = strlen(f->text), add = strlen(s);
     if (len + add >= sizeof f->text) return;
     memmove(f->text + f->cursor + add, f->text + f->cursor, len - f->cursor + 1);
@@ -200,10 +213,13 @@ bool tf_key(TextField *f, const Event *e)
     if (e->mods & MOD_CTRL) {
         if (e->sym == XKB_KEY_a) {
             f->select_all = len > 0;
+            f->sel_len = 0;
             return true;
         }
-        if (e->sym == XKB_KEY_c && f->select_all) {
-            wl_copy(f->text);
+        if (e->sym == XKB_KEY_c && (f->select_all || f->sel_len)) {
+            char part[sizeof f->text];
+            snprintf(part, sizeof part, "%.*s", f->select_all ? len : f->sel_len, f->text);
+            wl_copy(part);
             return true;
         }
         if (e->sym == XKB_KEY_v) {
@@ -216,6 +232,7 @@ bool tf_key(TextField *f, const Event *e)
             return true;
         }
         if (e->sym == XKB_KEY_BackSpace) {
+            if (tf_cut_sel(f)) return true;
             int i = f->cursor;
             while (i > 0 && f->text[i - 1] == ' ') i--;
             while (i > 0 && f->text[i - 1] != ' ') i = utf8_prev(f->text, i);
@@ -233,6 +250,7 @@ bool tf_key(TextField *f, const Event *e)
             tf_set(f, "");
             return true;
         }
+        if (tf_cut_sel(f)) return true;
         if (e->sym == XKB_KEY_BackSpace && f->cursor > 0) {
             int p = utf8_prev(f->text, f->cursor);
             memmove(f->text + p, f->text + f->cursor, len - f->cursor + 1);
@@ -242,21 +260,25 @@ bool tf_key(TextField *f, const Event *e)
             memmove(f->text + f->cursor, f->text + n, len - n + 1);
         }
         return true;
-    case XKB_KEY_Left:
-        f->cursor = utf8_prev(f->text, f->cursor);
+    case XKB_KEY_Left: // collapses a selected start to its beginning, Right to its end
+        f->cursor = f->sel_len ? 0 : utf8_prev(f->text, f->cursor);
+        f->sel_len = 0;
         f->select_all = false;
         return true;
     case XKB_KEY_Right:
-        f->cursor = utf8_next(f->text, f->cursor);
+        f->cursor = f->sel_len ? f->sel_len : utf8_next(f->text, f->cursor);
+        f->sel_len = 0;
         f->select_all = false;
         return true;
     case XKB_KEY_Home:
         f->cursor = 0;
         f->select_all = false;
+        f->sel_len = 0;
         return true;
     case XKB_KEY_End:
         f->cursor = len;
         f->select_all = false;
+        f->sel_len = 0;
         return true;
     default:
         if (e->text[0]) {
@@ -283,8 +305,10 @@ void tf_draw(Rectangle r, TextField *f, const char *placeholder, bool focused, f
         snprintf(before, sizeof before, "%.*s", f->cursor, f->text);
         float cw = gfx_text_w(FW_REGULAR, size, before);
         float off = cw > maxw - 2 ? cw - maxw + 2 : 0;
-        if (f->select_all)
-            gfx_fill((Rectangle){ tx - off, ty - 2, gfx_text_w(FW_REGULAR, size, f->text), size + 4 }, T.accent_soft);
+        if (f->select_all || f->sel_len) {
+            snprintf(before, sizeof before, "%.*s", f->select_all ? (int)strlen(f->text) : f->sel_len, f->text);
+            gfx_fill((Rectangle){ tx - off, ty - 2, gfx_text_w(FW_REGULAR, size, before), size + 4 }, T.accent_soft);
+        }
         gfx_text(FW_REGULAR, size, tx - off, ty, T.text, f->text);
         if (focused) gfx_fill((Rectangle){ tx - off + cw, ty, 1.2f, size + 1 }, T.text);
     }
@@ -327,6 +351,22 @@ static void paint_menu_icon(Rectangle r, const void *data)
     i->icon(i->id, r.x, r.y, r.width);
 }
 
+// The label with its accelerator letter underlined, as in the Win+X menu.
+static void paint_key_label(Rectangle r, const void *data)
+{
+    const MenuItem *m = data;
+    Color fg = m->disabled ? T.text3 : m->danger ? T.danger : T.text;
+    float x = r.x, y = r.y;
+    gfx_text(FW_REGULAR, 13, x, y, fg, m->label);
+    const char *at = strchr(m->label, tolower((unsigned char)m->key));
+    if (!at) at = strchr(m->label, toupper((unsigned char)m->key));
+    if (!at) return;
+    char before[96], one[2] = { *at, 0 };
+    snprintf(before, sizeof before, "%.*s", (int)(at - m->label), m->label);
+    float from = x + gfx_text_w(FW_REGULAR, 13, before);
+    gfx_fill((Rectangle){ from, y + 14.5f, gfx_text_w(FW_REGULAR, 13, one), 1 }, fg);
+}
+
 static void menu_row(Ui *u, const MenuItem *m, float height, int hit_id)
 {
     bool hot = !m->disabled && ui_hot(u, hit_id, m->id);
@@ -343,9 +383,52 @@ static void menu_row(Ui *u, const MenuItem *m, float height, int hit_id)
             } else if (m->glyph)
                 lay_glyph(m->glyph, 16, fg);
         }
-        lay_label(FW_REGULAR, 13, fg, m->label);
+        if (m->key) {
+            MenuItem copy = *m;
+            copy.label = lay_str(m->label);
+            lay_paint(GROW, FIXED(13), paint_key_label, &copy, sizeof copy);
+        } else
+            lay_label(FW_REGULAR, 13, fg, m->label);
         if (m->hint) lay_text(FW_REGULAR, 12, T.text3, m->hint);
     }
+}
+
+static bool choosable(const MenuItem *m) { return !m->separator && !m->disabled; }
+
+int menu_key(Ui *u, const Event *e, const MenuItem *items, int n, int hit_id, bool *used)
+{
+    *used = true;
+    int at = -1;
+    for (int i = 0; i < n; i++)
+        if (choosable(&items[i]) && u->hover_id == hit_id && u->hover_arg == items[i].id) at = i;
+    int step = 0, from = at;
+    switch (e->sym) {
+    case XKB_KEY_Down:
+    case XKB_KEY_Tab: step = 1; break;
+    case XKB_KEY_Up:
+    case XKB_KEY_ISO_Left_Tab: step = -1; from = at < 0 ? n : at; break;
+    case XKB_KEY_Home: step = 1; from = -1; break;
+    case XKB_KEY_End: step = -1; from = n; break;
+    case XKB_KEY_Return:
+    case XKB_KEY_KP_Enter:
+    case XKB_KEY_space: return at >= 0 ? items[at].id : 0;
+    default: {
+        int c = e->text[0] ? tolower((unsigned char)e->text[0])
+                : e->sym >= XKB_KEY_a && e->sym <= XKB_KEY_z ? (int)('a' + e->sym - XKB_KEY_a) : 0;
+        for (int i = 0; c && i < n; i++)
+            if (choosable(&items[i]) && items[i].key && tolower((unsigned char)items[i].key) == c) return items[i].id;
+        *used = false;
+        return 0;
+    }
+    }
+    for (int k = 1; k <= n; k++) {
+        int i = ((from + step * k) % n + n) % n;
+        if (!choosable(&items[i])) continue;
+        u->hover_id = hit_id;
+        u->hover_arg = items[i].id;
+        break;
+    }
+    return 0;
 }
 
 void menu_draw(Ui *u, Rectangle r, const MenuItem *items, int n, int hit_id)

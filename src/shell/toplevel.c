@@ -45,7 +45,10 @@ static void h_state(void *d, struct zwlr_foreign_toplevel_handle_v1 *h, struct w
 }
 static void h_done(void *d, struct zwlr_foreign_toplevel_handle_v1 *h)
 {
-    ((Toplevel *)d)->ready = true;
+    Toplevel *t = d;
+    // A new window (from a hotkey, say) must not open behind a flyout.
+    if (!t->ready && popup_kind() != POP_NONE) popup_close();
+    t->ready = true;
     changed();
 }
 static void h_closed(void *d, struct zwlr_foreign_toplevel_handle_v1 *h)
@@ -114,7 +117,6 @@ Toplevel *toplevel_last_focused(void)
     return best;
 }
 
-// First call minimises everything; the next one brings those windows back.
 bool toplevel_fullscreen_focused(void)
 {
     for (Toplevel *t = toplevels; t; t = t->next)
@@ -122,32 +124,76 @@ bool toplevel_fullscreen_focused(void)
     return false;
 }
 
+// Minimises every window except keep (NULL: all of them), remembering which.
+static void minimize_except(Toplevel *keep)
+{
+    free(shown_desktop);
+    int n = 0;
+    for (Toplevel *t = toplevels; t; t = t->next) n++;
+    shown_desktop = calloc(n ? n : 1, sizeof *shown_desktop);
+    nshown = 0;
+    Toplevel *last = toplevel_last_focused();
+    for (Toplevel *t = toplevels; t; t = t->next)
+        if (!t->minimized && t != last && t != keep) {
+            shown_desktop[nshown++] = t->uid;
+            toplevel_minimize(t);
+        }
+    if (last && last != keep) { // restored last so it regains focus
+        shown_desktop[nshown++] = last->uid;
+        toplevel_minimize(last);
+    }
+}
+
+static bool any_visible(const Toplevel *except)
+{
+    for (Toplevel *t = toplevels; t; t = t->next)
+        if (!t->minimized && t != except) return true;
+    return false;
+}
+
+// Brings back what minimising remembered, else every minimised window.
+void toplevel_restore_all(void)
+{
+    int back = 0;
+    for (int i = 0; i < nshown; i++) {
+        Toplevel *t = toplevel_by_uid(shown_desktop[i]);
+        if (t) toplevel_activate(t), back++;
+    }
+    nshown = 0;
+    if (back) return;
+    for (Toplevel *t = toplevels; t; t = t->next)
+        if (t->minimized) toplevel_activate(t);
+}
+
+// The end of Win+Down, asked for by labwc's keybind.
+void toplevel_minimize_active(void)
+{
+    for (Toplevel *t = toplevels; t; t = t->next)
+        if (t->activated && !t->minimized) {
+            toplevel_minimize(t);
+            return;
+        }
+}
+
+void toplevel_minimize_all(void)
+{
+    if (any_visible(NULL)) minimize_except(NULL);
+}
+
+// Win+Home: the others go, and come back when pressed again.
+void toplevel_minimize_others(void)
+{
+    Toplevel *keep = toplevel_last_focused();
+    if (any_visible(keep)) minimize_except(keep);
+    else {
+        toplevel_restore_all();
+        if (keep) toplevel_activate(keep);
+    }
+}
+
+// Win+D: the first press minimises everything; the next brings it back.
 void toplevel_show_desktop(void)
 {
-    bool any_visible = false;
-    for (Toplevel *t = toplevels; t; t = t->next)
-        if (!t->minimized) any_visible = true;
-    if (any_visible) {
-        free(shown_desktop);
-        int n = 0;
-        for (Toplevel *t = toplevels; t; t = t->next) n++;
-        shown_desktop = calloc(n ? n : 1, sizeof *shown_desktop);
-        nshown = 0;
-        Toplevel *last = toplevel_last_focused();
-        for (Toplevel *t = toplevels; t; t = t->next)
-            if (!t->minimized && t != last) {
-                shown_desktop[nshown++] = t->uid;
-                toplevel_minimize(t);
-            }
-        if (last) { // restored last so it regains focus
-            shown_desktop[nshown++] = last->uid;
-            toplevel_minimize(last);
-        }
-    } else {
-        for (int i = 0; i < nshown; i++) {
-            Toplevel *t = toplevel_by_uid(shown_desktop[i]);
-            if (t) toplevel_activate(t);
-        }
-        nshown = 0;
-    }
+    if (any_visible(NULL)) minimize_except(NULL);
+    else toplevel_restore_all();
 }

@@ -1,16 +1,36 @@
 #!/bin/sh
-# Save the whole desktop to Pictures/Screenshots as lossless WebP and say where it went.
+# Save the whole desktop -- or, with "region", a part you drag out -- to
+# Pictures/Screenshots as lossless WebP, copy it to the clipboard and say where
+# it went.
 pictures=$(xdg-user-dir PICTURES 2>/dev/null)
 [ -n "$pictures" ] && [ "$pictures" != "$HOME" ] || pictures="$HOME/Pictures"
 dir="$pictures/Screenshots"
-mkdir -p "$dir"
 name="Screenshot $(date '+%Y-%m-%d %H-%M-%S').webp"
 file="$dir/$name"
-# grim cannot write WebP itself, so pipe raw pixels into cwebp.
-if command -v grim >/dev/null 2>&1 && command -v cwebp >/dev/null 2>&1 &&
-    grim -t ppm - | cwebp -quiet -lossless -o "$file" -- - && [ -s "$file" ]; then
+
+fail() {
+    notify-send -a Screenshot -i winlose "Couldn't take a screenshot" "$1"
+    exit 1
+}
+
+if ! command -v grim >/dev/null 2>&1 || ! command -v cwebp >/dev/null 2>&1; then
+    fail "Install grim and cwebp (libwebp tools)."
+fi
+
+geometry=
+if [ "$1" = region ]; then
+    command -v slurp >/dev/null 2>&1 || fail "Install slurp to select part of the screen."
+    geometry=$(slurp -d -b '#00000066' -c '#ffffffff' -s '#ffffff14' -w 1) || exit 0 # Esc cancels
+    sleep 0.1 # let the selection overlay go away
+fi
+
+png=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/screenshot.XXXXXX") || fail "No room for a temporary file."
+trap 'rm -f "$png"' EXIT
+mkdir -p "$dir"
+if grim ${geometry:+-g "$geometry"} -t png "$png" && cwebp -quiet -lossless "$png" -o "$file" && [ -s "$file" ]; then
+    command -v wl-copy >/dev/null 2>&1 && wl-copy -t image/png <"$png"
     notify-send -a Screenshot -i "$file" "Screenshot saved to ${dir##*/}" "$name"
 else
     rm -f "$file"
-    notify-send -a Screenshot -i winlose "Couldn't take a screenshot" "Install grim and cwebp (libwebp tools)."
+    fail "grim could not capture the screen."
 fi
