@@ -1,34 +1,45 @@
-// Start menu, modelled on Windows 11's: a search box over one scrolling page
-// (Pinned, Recommended, then All apps by category, in a grid or in a list), the
-// account and power in a footer, and search-as-you-type with a preview pane.
+// Start menu, modelled on Windows 11's: a search box over one page that
+// scrolls smoothly (Pinned, Recent, then All apps by category, in a grid or in
+// a list), the account, folders and power in a footer, a linked phone beside
+// it, and search-as-you-type with a preview pane.
+#include <ctype.h>
 #include <dirent.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <time.h>
+#include <unistd.h>
 
 #include "shell.h"
+#include "../pins.h"
+#include "../recent.h"
 
 // Ids from 100 up are reached with the keyboard.
 enum {
-    ID_APP = 200, ID_SHOWALL, ID_MORE, ID_RECENT, ID_VIEW, ID_CAT, ID_LETTER, ID_ALLAPP, ID_USER, ID_PLACE,
-    ID_POWER, ID_FOLDERAPP, ID_JUMP, ID_BACK, ID_RESULT, ID_TAB, ID_ACTION,
+    ID_PIN = 200, ID_SHOWALL, ID_MORE, ID_RECENT, ID_VIEW, ID_CAT, ID_LETTER, ID_ALLAPP, ID_MOST, ID_TOP, ID_USER,
+    ID_PLACE, ID_POWER, ID_FOLDERAPP, ID_KID, ID_NAME, ID_JUMP, ID_BACK, ID_RESULT, ID_TAB, ID_ACTION, ID_PHONE,
+    ID_PHONEACT, ID_LINK,
 };
-#define ID_UNDER 89   // page items while the folder or letter index covers them
-#define ID_CATICON 90 // apps on a category card (the keyboard opens the card instead)
-#define ID_SCRIM 91   // around the category folder and the letter index
+#define ID_UNDER 89     // page items while a folder or the letter index covers them
+#define ID_CATICON 90   // apps on a category card (the keyboard opens the card instead)
+#define ID_SCRIM 91     // around the folder, category and letter index overlays
+#define ID_SCROLLBAR 92
 
-#define PAD 28        // margin of the page; section titles are indented by as much again
+#define PAD 28          // margin of the page; section titles are indented by as much again
 #define FOOTER_H 64
-#define CELL_W 80     // at least this wide per app in the grids
+#define CELL_W 80       // at least this wide per app in the grids
 #define CELL_H 84
-#define MAX_PINS 64
+#define PHONE_W 268
 #define MAX_REC 30
+#define MAX_RECENT 200
 #define MAX_FILES 4000
 #define MAX_RESULTS 12
-#define NEW_DAYS 7    // how long an app counts as recently added
+#define MAX_JUMPS 5     // recent files in a jump list
+#define MAX_TASKS 4
+#define NEW_DAYS 7      // how long an app counts as recently added
 
 enum { PAGE_HOME, PAGE_MORE };
 
@@ -36,18 +47,23 @@ typedef struct {
     char *path;
     const char *name; // in path
     long long mtime, size;
-    bool dir;
+    bool dir, link;
 } File;
 
 typedef struct {
-    const App *app; // a recently added app, or else
-    const File *file;
+    char app[128]; // a recently added app's id, or else
+    char *path;    // a file
     long long time;
 } Rec;
 
-enum { R_MATH, R_APP, R_COMMAND, R_FILE, R_RUN };
-enum { G_BEST, G_APPS, G_SETTINGS, G_FILES, G_RUN, G_COUNT };
-static const char *group_names[G_COUNT] = { "Best match", "Apps", "Settings", "Documents", "Commands" };
+enum { R_MATH, R_APP, R_COMMAND, R_FILE, R_RUN, R_URL, R_WEB };
+enum { G_BEST, G_APPS, G_SETTINGS, G_FILES, G_RUN, G_WEB, G_COUNT };
+static const char *group_names[G_COUNT] = { "Best match", "Apps", "Settings", "Documents", "Commands", "Web" };
+
+enum { TAB_ALL, TAB_APPS, TAB_DOCS, TAB_WEB, TAB_SETTINGS, TAB_MORE, NTABS };
+static const char *tab_names[NTABS] = { "All", "Apps", "Documents", "Web", "Settings", "More" };
+enum { MORE_FOLDERS, MORE_PHOTOS, MORE_MUSIC, MORE_VIDEOS, NMORE };
+static const char *more_names[NMORE] = { "Folders", "Photos", "Music", "Videos" };
 
 typedef struct {
     int type, index, group, score;
@@ -64,6 +80,8 @@ static const struct {
     { "Icon settings", "grid", "exec winlose-app settings icons", "icon theme change folder trash desktop size symbols" },
     { "Taskbar settings", "taskbar", "exec winlose-app settings taskbar",
       "alignment search task view widgets clock 24-hour" },
+    { "Start settings", "list", "exec winlose-app settings start",
+      "menu pinned recent recommended all apps size folders phone power" },
     { "Notification settings", "bell", "exec winlose-app settings notifications", "do not disturb focus alerts" },
     { "About your PC", "info", "exec winlose-app settings about", "system information version processor memory" },
     { "Dark mode", "moon", "dark", "light theme night" },
@@ -81,27 +99,53 @@ static const struct {
 };
 #define NCOMMANDS (int)(sizeof commands / sizeof *commands)
 
-static TextField query;
-static bool search_mode;
-static int page, tab, selected, folder = -1;
-static bool pins_all, index_open;
-static float scroll, scroll_max, folder_scroll, folder_max;
+static TextField query, name_field;
+static bool search_mode, naming, index_open, large, phone_open, phone_here;
+static int page, tab, more_kind, selected;
+static int category = -1, group = -1; // the category or pinned folder that is open
+static Scroll page_scroll, over_scroll; // the page, and the folder or category over it
+static float scroll_max, over_max;
 
-static const App *pinned[MAX_PINS];
-static int npinned, pin_cols = 8;
+static int shown[MAX_PINS], nshown; // the pins that exist (indices into pins[])
+static int pin_cols = 8;
+static float pin_cell = 90;
 static File files[MAX_FILES];
 static int nfiles;
+static Recent opened[MAX_RECENT];
+static int nopened;
 static Rec recs[MAX_REC];
 static int nrecs;
 static Result results[MAX_RESULTS];
 static int nresults;
 static bool preview; // the results have room for the preview pane
+static Rectangle panel; // Start and the phone beside it
+static float surface_h;
 
-// Dragging a pinned app to another place.
+// What a context menu or the preview pane acts on.
 static struct {
-    bool down, active;
-    int from;
-    float x0, y0, x, y, cell;
+    PinItem item;  // as it would be pinned
+    int pin, kid;  // where it is pinned, when the menu was opened on a pin
+} target;
+static float menu_x, menu_y;
+
+// The jump list of the last app asked about.
+static char jumps_for[128];
+static char jumps[MAX_JUMPS][1024];
+static int njumps;
+static AppAction tasks[MAX_TASKS];
+static int ntasks;
+
+// Dragging a pin, an app from All, or the scrollbar.
+enum { D_NONE, D_PIN, D_KID, D_NEW, D_BAR };
+static struct {
+    int kind;
+    bool active;
+    int from;     // the shown pin, or the pin in the folder
+    int out_of;   // the folder it was dragged out of, or -1
+    PinItem item; // what is dragged
+    float x0, y0, x, y, grab;
+    int gap, merge; // where it would land among the shown pins, or which it would join
+    double scrolled; // the last step of scrolling at an edge, or 0
 } drag;
 
 void start_set_search_mode(bool s) { search_mode = s; }
@@ -173,7 +217,10 @@ static void lines_save(const Lines *l, const char *name)
 static Lines known;  // every app id seen, with when (0: there from the start)
 static Lines hidden; // removed from Recommended
 
-// Notices newly installed apps, which Recommended shows for a while.
+static Lines known;  // every app id seen, with when (0: there from the start)
+static Lines hidden; // removed from Recent
+
+// Notices newly installed apps, which Recent shows for a while.
 static void update_known(void)
 {
     bool first = !lines_load(&known, "apps"), changed = false;
@@ -186,6 +233,12 @@ static void update_known(void)
     }
     if (changed) lines_save(&known, "apps");
     lines_load(&hidden, "hidden-recommended");
+}
+
+static bool is_new(const App *a)
+{
+    const Line *k = lines_find(&known, a->id);
+    return k && k->value > (long long)time(NULL) - NEW_DAYS * 86400;
 }
 
 /* ---------------------------------------------------------------- data */
@@ -204,12 +257,14 @@ static void scan_dir(const char *dir, int depth)
         bool link = S_ISLNK(st.st_mode);
         if (link && stat(path, &st)) continue;
         if (!S_ISDIR(st.st_mode) && !S_ISREG(st.st_mode)) continue;
+        if (S_ISREG(st.st_mode) && is_shortcut(path)) continue; // a shortcut is not a document
         File *f = &files[nfiles++];
         f->path = strdup(path);
         f->name = strrchr(f->path, '/') + 1;
         f->mtime = st.st_mtime;
         f->size = st.st_size;
         f->dir = S_ISDIR(st.st_mode);
+        f->link = link;
         if (f->dir && !link && depth) scan_dir(path, depth - 1);
     }
     closedir(d);
@@ -237,101 +292,97 @@ static void scan_files(void)
     if (nfiles) qsort(files, nfiles, sizeof *files, newest_first);
 }
 
+static void refresh_shown(void)
+{
+    nshown = 0;
+    for (int i = 0; i < npins; i++)
+        if (pins_shown(&pins[i].item) || (pins[i].item.kind == 'f' && pins[i].nkids)) shown[nshown++] = i;
+}
+
+static void pins_changed(void)
+{
+    pins_save();
+    refresh_shown();
+    jumps_for[0] = 0;
+}
+
+static void add_rec(const char *app, const char *path, long long when)
+{
+    int at = nrecs;
+    while (at > 0 && recs[at - 1].time < when) at--;
+    if (at >= MAX_REC) return;
+    if (nrecs == MAX_REC) free(recs[--nrecs].path);
+    memmove(&recs[at + 1], &recs[at], sizeof *recs * (nrecs - at));
+    recs[at] = (Rec){ .path = path ? strdup(path) : NULL, .time = when };
+    if (app) str_copy(recs[at].app, sizeof recs[at].app, app);
+    nrecs++;
+}
+
+// Recent: new apps and the files last saved or opened, newest first.
 static void build_recs(void)
 {
-    long long since = (long long)time(NULL) - NEW_DAYS * 86400;
+    for (int i = 0; i < nrecs; i++) free(recs[i].path);
     nrecs = 0;
-    // New apps, newest first, merged with the newest files.
-    const App *fresh[MAX_REC];
-    long long when[MAX_REC];
-    int nfresh = 0;
-    for (int i = 0; i < apps_count() && nfresh < MAX_REC; i++) {
-        const App *a = apps_get(i);
-        const Line *k = a->nodisplay ? NULL : lines_find(&known, a->id);
-        if (!k || k->value <= since || lines_find(&hidden, a->id)) continue;
-        int j = nfresh++;
-        while (j > 0 && when[j - 1] < k->value) fresh[j] = fresh[j - 1], when[j] = when[j - 1], j--;
-        fresh[j] = a;
-        when[j] = k->value;
-    }
-    for (int i = 0, f = 0; nrecs < MAX_REC;) {
-        while (f < nfiles && (files[f].dir || lines_find(&hidden, files[f].path))) f++;
-        if (i < nfresh && (f >= nfiles || when[i] >= files[f].mtime)) {
-            recs[nrecs++] = (Rec){ fresh[i], NULL, when[i] };
-            i++;
-        } else if (f < nfiles) {
-            recs[nrecs++] = (Rec){ NULL, &files[f], files[f].mtime };
-            f++;
-        } else
-            break;
-    }
-}
-
-static void add_pinned(const App *a)
-{
-    if (!a || a->nodisplay || npinned >= MAX_PINS) return;
-    for (int i = 0; i < npinned; i++)
-        if (pinned[i] == a) return;
-    pinned[npinned++] = a;
-}
-
-static void collect_pinned(void)
-{
-    npinned = 0;
-    if (strcmp(cfg.start_pinned, "auto")) {
-        for (const char *p = cfg.start_pinned; *p;) {
-            size_t n = strcspn(p, ",");
-            char id[128];
-            snprintf(id, sizeof id, "%.*s", (int)n, p);
-            add_pinned(apps_find(id));
-            p += n + (p[n] == ',');
+    if (cfg.start_recent_apps)
+        for (int i = 0; i < apps_count(); i++) {
+            const App *a = apps_get(i);
+            if (!a->nodisplay && is_new(a) && !lines_find(&hidden, a->id))
+                add_rec(a->id, NULL, lines_find(&known, a->id)->value);
         }
-        return;
+    if (!cfg.start_recent_files) return;
+    static Lines when; // path -> the latest time it was saved or opened
+    for (int i = 0; i < when.n; i++) free(when.lines[i].key);
+    when.n = 0;
+    for (int i = 0; i < nopened; i++)
+        if (!lines_find(&when, opened[i].path)) lines_add(&when, opened[i].path, opened[i].time);
+    for (int i = 0, added = 0; i < nfiles && added < MAX_REC; i++) {
+        if (files[i].dir || files[i].link) continue; // a link is not a new file
+        if (lines_find(&hidden, files[i].path) || lines_find(&when, files[i].path)) continue;
+        add_rec(NULL, files[i].path, files[i].mtime);
+        added++;
     }
-    // Winlose13's own apps plus well-known ones when installed; everything else is in All apps.
-    static const char *first[] = {
-        "winlose-files", "firefox", "firefox-esr", "org.mozilla.firefox", "chromium", "google-chrome",
-        "winlose-terminal", "winlose-notepad", "winlose-calc", "winlose-photos", "winlose-monitor", "winlose-settings",
-        "thunderbird", "org.mozilla.Thunderbird", "libreoffice-writer", "libreoffice-calc", "code", "codium",
-        "vlc", "mpv", "gimp", "org.gimp.GIMP", "inkscape", "org.inkscape.Inkscape", "org.telegram.desktop",
-        "discord", "steam", "com.obsproject.Studio",
-    };
-    for (size_t i = 0; i < sizeof first / sizeof *first; i++) add_pinned(apps_find(first[i]));
+    for (int i = 0; i < when.n; i++) {
+        const char *path = when.lines[i].key;
+        if (lines_find(&hidden, path)) continue;
+        struct stat st;
+        long long t = when.lines[i].value;
+        if (!stat(path, &st) && st.st_mtime > t) t = st.st_mtime;
+        add_rec(NULL, path, t);
+    }
 }
 
-static void save_pinned(void)
+/* ---------------------------------------------------------------- jump lists */
+
+// Whether `app` noted that it opened the file: by id, name or command name.
+static bool opened_by(const Recent *r, const App *a)
 {
-    char out[sizeof cfg.start_pinned] = "";
-    size_t len = 0;
-    for (int i = 0; i < npinned && len < sizeof out - 130; i++)
-        len += snprintf(out + len, sizeof out - len, "%s%s", i ? "," : "", pinned[i]->id);
-    str_copy(cfg.start_pinned, sizeof cfg.start_pinned, out);
-    config_save();
+    if (!strcasecmp(r->app, a->id) || !strcasecmp(r->app, a->name)) return true;
+    const char *exec = a->exec + strspn(a->exec, "\"'");
+    size_t n = strcspn(exec, " \"'");
+    const char *base = exec;
+    for (const char *p = exec; p < exec + n; p++)
+        if (*p == '/') base = p + 1;
+    return strlen(r->app) == (size_t)(exec + n - base) && !strncasecmp(r->app, base, exec + n - base);
 }
 
-static int pin_index(const App *a)
+static void build_jumps(const App *a)
 {
-    for (int i = 0; i < npinned; i++)
-        if (pinned[i] == a) return i;
-    return -1;
+    if (!strcmp(jumps_for, a->id)) return;
+    str_copy(jumps_for, sizeof jumps_for, a->id);
+    njumps = 0;
+    for (int i = 0; cfg.start_recent_files && i < nopened && njumps < MAX_JUMPS; i++) {
+        if (!opened_by(&opened[i], a)) continue;
+        bool again = false;
+        for (int k = 0; k < njumps; k++) again |= !strcmp(jumps[k], opened[i].path);
+        if (!again) str_copy(jumps[njumps++], sizeof jumps[0], opened[i].path);
+    }
+    ntasks = apps_actions(a, tasks, MAX_TASKS);
 }
 
-static void unpin(int i)
+static const char *base_name(const char *path)
 {
-    if (i < 0 || i >= npinned) return;
-    memmove(&pinned[i], &pinned[i + 1], sizeof *pinned * (npinned - i - 1));
-    npinned--;
-    save_pinned();
-}
-
-static void move_pin(int from, int to)
-{
-    if (from < 0 || from >= npinned || to < 0 || to >= npinned || from == to) return;
-    const App *a = pinned[from];
-    if (from < to) memmove(&pinned[from], &pinned[from + 1], sizeof *pinned * (to - from));
-    else memmove(&pinned[to + 1], &pinned[to], sizeof *pinned * (from - to));
-    pinned[to] = a;
-    save_pinned();
+    const char *s = strrchr(path, '/');
+    return s && s[1] ? s + 1 : path;
 }
 
 /* ---------------------------------------------------------------- categories */
@@ -386,6 +437,18 @@ static void cat_add(int c, int app)
     cat_apps[c][cat_n[c]++] = app;
 }
 
+static int cat_order[NCAT], ncats; // the most used first, "Other" last
+
+// Apps in the order of use; equally used ones stay in alphabetical order.
+static void by_use(int *list, int n)
+{
+    for (int i = 1; i < n; i++) {
+        int app = list[i], uses = apps_uses(apps_get(app)->id), j = i;
+        for (; j > 0 && apps_uses(apps_get(list[j - 1])->id) < uses; j--) list[j] = list[j - 1];
+        list[j] = app;
+    }
+}
+
 static void build_categories(void)
 {
     for (int c = 0; c < NCAT; c++) cat_n[c] = 0;
@@ -400,11 +463,37 @@ static void build_categories(void)
             }
         cat_add(c, i);
     }
-    for (int c = 0; c < C_OTHER; c++) // a card of its own needs two apps
-        if (cat_n[c] == 1) {
-            cat_add(C_OTHER, cat_apps[c][0]);
+    for (int c = 0; c < C_OTHER; c++) // as on Windows, a category needs three apps
+        if (cat_n[c] > 0 && cat_n[c] < 3) {
+            for (int i = 0; i < cat_n[c]; i++) cat_add(C_OTHER, cat_apps[c][i]);
             cat_n[c] = 0;
         }
+    int total[NCAT] = { 0 };
+    ncats = 0;
+    for (int c = 0; c < NCAT; c++) {
+        if (!cat_n[c]) continue;
+        by_use(cat_apps[c], cat_n[c]);
+        for (int i = 0; i < cat_n[c]; i++) total[c] += apps_uses(apps_get(cat_apps[c][i])->id);
+        int j = ncats++;
+        for (; c != C_OTHER && j > 0 && (total[cat_order[j - 1]] < total[c]); j--) cat_order[j] = cat_order[j - 1];
+        cat_order[j] = c;
+    }
+}
+
+// The apps opened most often, for "Most used" and the search home page.
+static int most_used(int *out, int max)
+{
+    int n = 0;
+    for (int i = 0; i < apps_count(); i++) {
+        const App *a = apps_get(i);
+        int uses = a->nodisplay ? 0 : apps_uses(a->id);
+        if (!uses) continue;
+        int j = n < max ? n++ : max - 1;
+        if (j == max - 1 && n == max && apps_uses(apps_get(out[j])->id) >= uses && j < n - 1) continue;
+        for (; j > 0 && apps_uses(apps_get(out[j - 1])->id) < uses; j--) out[j] = out[j - 1];
+        out[j] = i;
+    }
+    return n;
 }
 
 // The header an app goes under in the grid and list views.
@@ -466,6 +555,81 @@ static void folder_of(const char *path, char *out, size_t n)
     if (!strncmp(out, home_dir(), h) && out[h] == '/') memmove(out, out + h + 1, strlen(out + h + 1) + 1);
 }
 
+// Whether a name needs more than the two lines under an icon.
+static bool cut_off(const char *s, float width)
+{
+    char first[128];
+    int at = gfx_break_name(FW_REGULAR, 12, s, width, first, sizeof first);
+    return s[at] && gfx_text_w(FW_REGULAR, 12, s + at) > width;
+}
+
+/* ---------------------------------------------------------------- web */
+
+// Something like "example.com/page", "www.x.org" or "https://…".
+static bool looks_url(const char *q)
+{
+    if (strchr(q, ' ')) return false;
+    if (!strncasecmp(q, "http://", 7) || !strncasecmp(q, "https://", 8)) return q[8] != 0;
+    size_t host = strcspn(q, "/?#");
+    const char *dot = NULL;
+    for (size_t i = 0; i < host; i++) {
+        unsigned char c = (unsigned char)q[i];
+        if (c == '.') dot = q + i;
+        else if (!isalnum(c) && c != '-' && c != ':' && c < 0x80) return false;
+    }
+    if (!dot || dot == q) return false;
+    if (!strncasecmp(q, "www.", 4)) return dot > q + 3 && dot + 1 < q + host;
+    static const char *tld[] = { "com", "org", "net", "edu", "gov", "io", "dev", "app", "info", "me", "xyz", "co", "ai",
+                                 "tv", "ru", "su", "рф", "by", "kz", "ua", "de", "uk", "fr", "es", "it", "nl", "pl",
+                                 "se", "ch", "us", "eu", "cn", "jp", "in", "br", "ca", "au" };
+    size_t l = (size_t)(q + host - dot - 1);
+    for (size_t i = 0; i < sizeof tld / sizeof *tld; i++)
+        if (strlen(tld[i]) == l && !strncasecmp(dot + 1, tld[i], l)) return true;
+    return false;
+}
+
+static void full_url(const char *q, char *out, size_t n)
+{
+    snprintf(out, n, "%s%s", strstr(q, "://") ? "" : "https://", q);
+}
+
+// The name a pinned website gets: its host, without "www.".
+static void host_name(const char *url, char *out, size_t n)
+{
+    const char *h = strstr(url, "://");
+    h = h ? h + 3 : url;
+    if (!strncasecmp(h, "www.", 4)) h += 4;
+    snprintf(out, n, "%.*s", (int)strcspn(h, "/?#"), h);
+}
+
+static void search_url(const char *q, char *out, size_t n)
+{
+    char enc[1500];
+    size_t j = 0;
+    for (const unsigned char *s = (const unsigned char *)q; *s && j + 4 < sizeof enc; s++) {
+        if (isalnum(*s) || strchr("-_.~", *s)) enc[j++] = (char)*s;
+        else j += (size_t)snprintf(enc + j, 4, "%%%02X", *s);
+    }
+    enc[j] = 0;
+    const char *at = strstr(cfg.search_url, "%s");
+    if (at) snprintf(out, n, "%.*s%s%s", (int)(at - cfg.search_url), cfg.search_url, enc, at + 2);
+    else snprintf(out, n, "%s%s", cfg.search_url, enc);
+}
+
+static void open_url(const char *url)
+{
+    popup_close();
+    if (!have_cmd("xdg-open")) {
+        note_add(0, "Start", "info", "No web browser", "Install xdg-utils and a browser to open links.", 6000, false,
+                 false);
+        return;
+    }
+    char q[2400], cmd[2500];
+    shell_quote(q, sizeof q, url);
+    snprintf(cmd, sizeof cmd, "exec xdg-open %s", q);
+    spawn(cmd);
+}
+
 /* ---------------------------------------------------------------- search */
 
 static int keyword_score(const char *keywords, const char *q)
@@ -483,12 +647,31 @@ static int keyword_score(const char *keywords, const char *q)
 static Result found[256];
 static int nfound;
 
-static void consider(int type, int index, int group, int score, const char *title)
+// The kinds under "More".
+static bool of_kind(const File *f, int kind)
 {
-    static const int tab_of[G_COUNT] = { 0, 1, 3, 2, 0 };
-    if (score <= 0 || nfound >= (int)(sizeof found / sizeof *found) || (tab && tab_of[group] != tab)) return;
+    if (kind == MORE_FOLDERS) return f->dir;
+    static const char *ext[NMORE] = { "", "jpg jpeg png webp gif bmp avif heic svg", "mp3 flac ogg opus wav m4a aac wma",
+                                      "mp4 mkv webm mov avi m4v wmv" };
+    const char *dot = strrchr(f->name, '.');
+    if (f->dir || !dot || !dot[1]) return false;
+    size_t l = strlen(dot + 1);
+    for (const char *p = ext[kind]; *p;) {
+        size_t n = strcspn(p, " ");
+        if (n == l && !strncasecmp(p, dot + 1, n)) return true;
+        p += n + (p[n] == ' ');
+    }
+    return false;
+}
+
+static void consider(int type, int index, int grp, int score, const char *title)
+{
+    static const int tab_of[G_COUNT] = { TAB_ALL, TAB_APPS, TAB_SETTINGS, TAB_DOCS, TAB_ALL, TAB_WEB };
+    if (score <= 0 || nfound >= (int)(sizeof found / sizeof *found)) return;
+    if (tab == TAB_MORE && !(type == R_FILE && of_kind(&files[index], more_kind))) return;
+    if (tab != TAB_ALL && tab != TAB_MORE && tab_of[grp] != tab) return;
     Result *r = &found[nfound++];
-    *r = (Result){ .type = type, .index = index, .group = group, .score = score };
+    *r = (Result){ .type = type, .index = index, .group = grp, .score = score };
     str_copy(r->title, sizeof r->title, title);
 }
 
@@ -532,13 +715,15 @@ static void search(void)
     char first[128];
     snprintf(first, sizeof first, "%.*s", (int)strcspn(q, " "), q);
     if (first[0] && !strchr(first, '/') && have_cmd(first)) consider(R_RUN, 0, G_RUN, 1, q);
+    if (looks_url(q)) consider(R_URL, 0, G_WEB, 50000, q);
+    consider(R_WEB, 0, G_WEB, 1, q);
     if (!nfound) return;
     qsort(found, nfound, sizeof *found, by_score);
 
     // The best match on its own, then the rest grouped by kind.
     results[nresults] = found[0];
     results[nresults++].group = G_BEST;
-    static const int most[G_COUNT] = { 0, 4, 3, 4, 1 };
+    static const int most[G_COUNT] = { 0, 4, 3, 4, 1, 1 };
     for (int g = G_APPS; g < G_COUNT; g++) {
         int limit = tab ? MAX_RESULTS : most[g], n = 0;
         for (int i = 1; i < nfound && n < limit && nresults < MAX_RESULTS; i++)
@@ -567,7 +752,7 @@ static void open_location(const char *path)
     char dir[1400];
     snprintf(dir, sizeof dir, "%.*s", (int)(strrchr(path, '/') - path), path);
     char q[2900], cmd[3000];
-    shell_quote(q, sizeof q, dir);
+    shell_quote(q, sizeof q, dir[0] ? dir : "/");
     snprintf(cmd, sizeof cmd, "exec winlose-app files %s", q);
     popup_close();
     spawn(cmd);
@@ -594,17 +779,100 @@ static void run_command(const char *c)
         shell_power(c);
 }
 
+static int command_of(const char *name)
+{
+    for (int i = 0; i < NCOMMANDS; i++)
+        if (!strcmp(commands[i].name, name)) return i;
+    return -1;
+}
+
+static void open_item(const PinItem *it)
+{
+    PinItem copy = *it; // closing Start must not pull it away
+    switch (copy.kind) {
+    case 'a': {
+        const App *a = apps_find(copy.value);
+        if (a) launch(a);
+        break;
+    }
+    case 'p': open_file(copy.value); break;
+    case 'u': open_url(copy.value); break;
+    case 's': {
+        int c = command_of(copy.value);
+        if (c >= 0) run_command(commands[c].cmd);
+        break;
+    }
+    }
+}
+
 static void open_rec(int i)
 {
     if (i < 0 || i >= nrecs) return;
-    if (recs[i].app) launch(recs[i].app);
-    else open_file(recs[i].file->path);
+    if (recs[i].path) open_file(recs[i].path);
+    else {
+        const App *a = apps_find(recs[i].app);
+        if (a) launch(a);
+    }
+}
+
+static void open_group(int at, bool keyboard)
+{
+    group = at;
+    naming = false;
+    scroll_jump(&over_scroll, 0);
+    if (keyboard && at >= 0 && pins[at].nkids) popup_focus_set(ID_KID, 0);
+}
+
+static void start_naming(void)
+{
+    if (group < 0) return;
+    naming = true;
+    tf_set(&name_field, pins[group].item.value);
+    name_field.select_all = true;
+    popup_focus_hide();
+}
+
+static void commit_name(void)
+{
+    if (!naming || group < 0) return;
+    naming = false;
+    pins_rename(group, name_field.text);
+    pins_changed();
+}
+
+static void close_overlay(void)
+{
+    bool keyboard = popup_focus(NULL, NULL);
+    commit_name();
+    if (category >= 0 && keyboard) popup_focus_set(ID_CAT, category);
+    if (group >= 0 && keyboard)
+        for (int i = 0; i < nshown; i++)
+            if (shown[i] == group) popup_focus_set(ID_PIN, i);
+    category = group = -1;
+    index_open = naming = false;
+}
+
+static bool result_item(const Result *r, PinItem *it)
+{
+    *it = (PinItem){ 0 };
+    switch (r->type) {
+    case R_APP: it->kind = 'a'; str_copy(it->value, sizeof it->value, apps_get(r->index)->id); return true;
+    case R_FILE: it->kind = 'p'; str_copy(it->value, sizeof it->value, files[r->index].path); return true;
+    case R_COMMAND: it->kind = 's'; str_copy(it->value, sizeof it->value, commands[r->index].name); return true;
+    case R_URL:
+        it->kind = 'u';
+        full_url(r->title, it->value, sizeof it->value);
+        host_name(it->value, it->label, sizeof it->label);
+        return true;
+    default: return false;
+    }
 }
 
 static void activate_result(int i)
 {
     if (i < 0 || i >= nresults) return;
     Result r = results[i];
+    char url[2100];
     switch (r.type) {
     case R_APP: launch(apps_get(r.index)); break;
     case R_COMMAND: run_command(commands[r.index].cmd); break;
@@ -617,66 +885,194 @@ static void activate_result(int i)
         popup_close();
         spawn(r.title);
         break;
+    case R_URL:
+        full_url(r.title, url, sizeof url);
+        open_url(url);
+        break;
+    case R_WEB:
+        search_url(r.title, url, sizeof url);
+        open_url(url);
+        break;
     }
 }
 
+// The command line without its %f, %U and so on.
+static void without_codes(const char *exec, char *out, size_t n)
+{
+    size_t j = 0;
+    for (const char *s = exec; *s && j + 1 < n; s++) {
+        if (*s == '%') {
+            if (s[1] == '%') out[j++] = '%';
+            if (s[1]) s++;
+            continue;
+        }
+        out[j++] = *s;
+    }
+    out[j] = 0;
+}
+
+// In a terminal, where sudo asks for the password; the app keeps the session.
+// The terminal stays open if sudo refuses, so the reason can be read.
+static void run_as_admin(const App *a)
+{
+    char exec[600], q[800], cmd[1200];
+    without_codes(a->exec, exec, sizeof exec);
+    shell_quote(q, sizeof q, exec);
+    popup_close();
+    const char *sudo =
+        "sudo --preserve-env=WAYLAND_DISPLAY,XDG_RUNTIME_DIR,DISPLAY,XAUTHORITY sh -c \"$0\"";
+    if (!strcmp(a->id, "winlose-terminal") || strstr(a->categories, "TerminalEmulator")) sudo = "sudo -i";
+    else if (a->terminal) sudo = "sudo sh -c \"$0\"";
+    snprintf(cmd, sizeof cmd,
+             "exec winlose-terminal -e sh -c '%s || { printf \"\\nPress Enter to close.\"; read -r _; }' %s",
+             sudo, q);
+    spawn(cmd);
+}
+
+static bool can_uninstall(const App *a) { return strncmp(a->id, "winlose-", 8) != 0; }
+
+static void uninstall(const App *a)
+{
+    char f[800], n[300], cmd[1200];
+    shell_quote(f, sizeof f, a->path);
+    shell_quote(n, sizeof n, a->name);
+    popup_close();
+    snprintf(cmd, sizeof cmd, "exec winlose-terminal -e winlose-uninstall %s %s", f, n);
+    spawn(cmd);
+}
+
 enum {
-    A_OPEN = 1, A_PIN, A_UNPIN, A_TASKBAR, A_UNTASKBAR, A_LOCATION, A_COPYPATH, A_HIDE, A_FRONT, A_LEFT, A_RIGHT,
-    A_ACCOUNT, A_LOCK, A_SIGNOUT, A_SLEEP, A_SHUTDOWN, A_RESTART, A_CATEGORY, A_GRID, A_LIST, A_ICON,
+    A_OPEN = 1, A_PIN, A_UNPIN, A_TASKBAR, A_UNTASKBAR, A_LOCATION, A_COPYPATH, A_COPYLINK, A_HIDE, A_FRONT, A_LEFT,
+    A_RIGHT, A_RENAME, A_UNGROUP, A_OUT, A_ADMIN, A_UNINSTALL, A_UNINSTALL_YES, A_CANCEL, A_ACCOUNT, A_LOCK,
+    A_SIGNOUT, A_SWITCH, A_SLEEP, A_SHUTDOWN, A_RESTART, A_CATEGORY, A_GRID, A_LIST, A_ICON, A_SETTINGS,
+    A_MORE_KIND = 40, // + MORE_*
+    A_JUMP = 50,      // + the recent file
+    A_TASK = 60,      // + the task
 };
 
-// What the context menu or preview pane acts on.
-static const App *target_app;
-static char target_path[1400];
+static void act(int id);
 
-typedef struct {
-    int id;
-    const char *glyph, *label;
-} Action;
-
-static int result_actions(const Result *r, Action *out)
+// The pin the target is at, preferring the one the menu was opened on.
+static int target_at(int *kid)
 {
-    int n = 0;
-    if (r->type == R_MATH) {
-        out[n++] = (Action){ A_OPEN, "copy", "Copy result" };
-        return n;
+    if (target.pin >= 0) {
+        *kid = target.kid;
+        return target.pin;
     }
-    out[n++] = (Action){ A_OPEN, "external", r->type == R_RUN ? "Run" : "Open" };
-    if (r->type == R_APP) {
-        const App *a = apps_get(r->index);
-        out[n++] = pin_index(a) >= 0 ? (Action){ A_UNPIN, "unpin", "Unpin from Start" }
-                                     : (Action){ A_PIN, "pin", "Pin to Start" };
-        out[n++] = taskbar_pinned(a) ? (Action){ A_UNTASKBAR, "unpin", "Unpin from taskbar" }
-                                     : (Action){ A_TASKBAR, "pin", "Pin to taskbar" };
-        out[n++] = (Action){ A_ICON, "image", "Change icon" };
-        out[n++] = (Action){ A_LOCATION, "folder", "Open file location" };
-    } else if (r->type == R_FILE) {
-        out[n++] = (Action){ A_LOCATION, "folder", "Open file location" };
-        out[n++] = (Action){ A_COPYPATH, "copy", "Copy path" };
-    }
-    return n;
+    return pins_find(target.item.kind, target.item.value, kid);
+}
+
+// Moves a pin among the shown ones: to the front (to = -1000) or by one.
+static void move_shown(int at, int by)
+{
+    for (int s = 0; s < nshown; s++)
+        if (shown[s] == at) {
+            int t = by < -nshown ? 0 : s + by;
+            if (t >= 0 && t < nshown) pins_move(at, shown[t]);
+            break;
+        }
 }
 
 static void act(int id)
 {
-    const App *a = target_app;
+    const App *a = target.item.kind == 'a' ? apps_find(target.item.value) : NULL;
+    int kid = -1, at;
+    if (id >= A_JUMP && id < A_JUMP + MAX_JUMPS) {
+        if (a && id - A_JUMP < njumps) {
+            char path[1024];
+            str_copy(path, sizeof path, jumps[id - A_JUMP]);
+            popup_close();
+            apps_open(a, path);
+        }
+        return;
+    }
+    if (id >= A_TASK && id < A_TASK + MAX_TASKS) {
+        if (a && id - A_TASK < ntasks) {
+            popup_close();
+            apps_run(a, tasks[id - A_TASK].exec);
+        }
+        return;
+    }
+    if (id >= A_MORE_KIND && id < A_MORE_KIND + NMORE) {
+        tab = TAB_MORE;
+        more_kind = id - A_MORE_KIND;
+        popup_focus_hide();
+        search();
+        popup_redraw();
+        return;
+    }
     switch (id) {
     case A_OPEN:
-        if (a) launch(a);
-        else if (target_path[0]) open_file(target_path);
+        if (target.item.kind == 'f') {
+            if ((at = target_at(&kid)) >= 0) open_group(at, popup_focus(NULL, NULL));
+        } else
+            open_item(&target.item);
         break;
     case A_PIN:
-        add_pinned(a);
-        save_pinned();
+        pins_add(target.item.kind, target.item.value, target.item.label);
+        pins_changed();
         break;
-    case A_UNPIN: unpin(pin_index(a)); break;
-    case A_FRONT: move_pin(pin_index(a), 0); break;
-    case A_LEFT: move_pin(pin_index(a), pin_index(a) - 1); break;
-    case A_RIGHT: move_pin(pin_index(a), pin_index(a) + 1); break;
+    case A_UNPIN:
+        at = target_at(&kid);
+        pins_remove(at, kid);
+        if (group >= 0 && (group >= npins || pins[group].item.kind != 'f')) group = -1;
+        pins_changed();
+        break;
+    case A_FRONT:
+    case A_LEFT:
+    case A_RIGHT:
+        at = target_at(&kid);
+        move_shown(at, id == A_FRONT ? -100000 : id == A_LEFT ? -1 : 1);
+        pins_changed();
+        break;
+    case A_RENAME:
+        if ((at = target_at(&kid)) >= 0) {
+            open_group(at, false);
+            start_naming();
+        }
+        break;
+    case A_UNGROUP:
+        at = target_at(&kid);
+        pins_ungroup(at);
+        group = -1;
+        pins_changed();
+        break;
+    case A_OUT:
+        if (target.pin >= 0 && target.kid >= 0) {
+            pins_take_out(target.pin, target.kid, target.pin + 1);
+            group = -1;
+            pins_changed();
+        }
+        break;
     case A_TASKBAR:
-    case A_UNTASKBAR: taskbar_pin(a, id == A_TASKBAR); break;
-    case A_LOCATION: open_location(a ? a->path : target_path); break;
+    case A_UNTASKBAR:
+        if (a) taskbar_pin(a, id == A_TASKBAR);
+        break;
+    case A_LOCATION:
+        if (a) open_location(a->path);
+        else open_location(target.item.value);
+        break;
+    case A_ADMIN:
+        if (a) run_as_admin(a);
+        break;
+    case A_UNINSTALL: // ask first, as Windows does
+        if (a) {
+            char title[96];
+            snprintf(title, sizeof title, "Uninstall %s?", a->name);
+            MenuItem m[] = {
+                { title, NULL, NULL, 0, .disabled = true },
+                { .separator = true },
+                { "Uninstall", "trash", NULL, A_UNINSTALL_YES, .danger = true },
+                { "Cancel", "close", NULL, A_CANCEL },
+            };
+            menu_show(menu_x, menu_y, m, 4, act);
+        }
+        break;
+    case A_UNINSTALL_YES:
+        if (a) uninstall(a);
+        break;
     case A_ICON: {
+        if (!a) break;
         char key[160];
         snprintf(key, sizeof key, "app:%s", a->id);
         popup_close();
@@ -684,12 +1080,13 @@ static void act(int id)
         break;
     }
     case A_COPYPATH:
-        wl_copy(target_path);
+    case A_COPYLINK:
+        wl_copy(target.item.value);
         popup_close();
         break;
     case A_HIDE:
         lines_load(&hidden, "hidden-recommended");
-        lines_add(&hidden, a ? a->id : target_path, (long long)time(NULL));
+        lines_add(&hidden, target.item.value, (long long)time(NULL));
         lines_save(&hidden, "hidden-recommended");
         build_recs();
         break;
@@ -697,8 +1094,13 @@ static void act(int id)
         popup_close();
         spawn("exec winlose-app settings system");
         break;
+    case A_SETTINGS:
+        popup_close();
+        spawn("exec winlose-app settings start");
+        break;
     case A_LOCK: shell_power("lock"); break;
     case A_SIGNOUT: shell_power("signout"); break;
+    case A_SWITCH: shell_power("switch"); break;
     case A_SLEEP: shell_power("sleep"); break;
     case A_SHUTDOWN: shell_power("shutdown"); break;
     case A_RESTART: shell_power("restart"); break;
@@ -711,6 +1113,133 @@ static void act(int id)
         break;
     }
     popup_redraw();
+}
+
+/* ---------------------------------------------------------------- menus */
+
+static void show_menu(float x, float y, const MenuItem *m, int n)
+{
+    menu_x = x;
+    menu_y = y;
+    menu_show(x, y, m, n, act);
+}
+
+static void menu_above(Rectangle r, const MenuItem *m, int n)
+{
+    show_menu(r.x + r.width / 2 - menu_width(m, n) / 2, r.y - menu_height(m, n) - 8, m, n);
+}
+
+enum { AT_PIN, AT_KID, AT_APP, AT_RECENT, AT_RESULT };
+
+// The menu of an app, file, website or setting, with the app's jump list.
+static void item_menu(const PinItem *it, int where, float x, float y)
+{
+    target.item = *it;
+    if (where != AT_PIN && where != AT_KID) target.pin = target.kid = -1;
+    const App *a = it->kind == 'a' ? apps_find(it->value) : NULL;
+    int kid, at = target.pin >= 0 ? target.pin : pins_find(it->kind, it->value, &kid);
+    int pos = -1; // among the shown pins
+    for (int s = 0; s < nshown; s++)
+        if (shown[s] == at) pos = s;
+
+    MenuItem m[32];
+    int n = 0;
+    if (it->kind == 'f') {
+        m[n++] = (MenuItem){ "Open", "external", NULL, A_OPEN };
+        m[n++] = (MenuItem){ "Rename", "rename", "F2", A_RENAME };
+    } else {
+        if (a) {
+            build_jumps(a);
+            if (njumps) m[n++] = (MenuItem){ "Recent", NULL, NULL, 0, .disabled = true };
+            for (int k = 0; k < njumps; k++) m[n++] = (MenuItem){ base_name(jumps[k]), "document", NULL, A_JUMP + k };
+            if (ntasks) m[n++] = (MenuItem){ "Tasks", NULL, NULL, 0, .disabled = true };
+            for (int k = 0; k < ntasks; k++) m[n++] = (MenuItem){ tasks[k].name, "external", NULL, A_TASK + k };
+            if (njumps || ntasks) m[n++] = (MenuItem){ .separator = true };
+        }
+        m[n++] = (MenuItem){ "Open", "external", NULL, A_OPEN };
+        if (a) m[n++] = (MenuItem){ "Run as administrator", "shield", NULL, A_ADMIN };
+    }
+    if (where != AT_PIN && where != AT_KID)
+        m[n++] = at >= 0 ? (MenuItem){ "Unpin from Start", "unpin", NULL, A_UNPIN }
+                         : (MenuItem){ "Pin to Start", "pin", NULL, A_PIN };
+    else if (it->kind == 'f') {
+        m[n++] = (MenuItem){ "Ungroup", "grid", NULL, A_UNGROUP };
+        m[n++] = (MenuItem){ "Unpin from Start", "unpin", NULL, A_UNPIN };
+    } else
+        m[n++] = (MenuItem){ "Unpin from Start", "unpin", NULL, A_UNPIN };
+    if (where == AT_PIN && pos > 0) {
+        m[n++] = (MenuItem){ "Move to front", "arrow-up", NULL, A_FRONT };
+        m[n++] = (MenuItem){ "Move left", "chevron-left", NULL, A_LEFT };
+    }
+    if (where == AT_PIN && pos >= 0 && pos < nshown - 1)
+        m[n++] = (MenuItem){ "Move right", "chevron-right", NULL, A_RIGHT };
+    if (where == AT_KID) m[n++] = (MenuItem){ "Remove from folder", "external", NULL, A_OUT };
+    if (a) {
+        m[n++] = (MenuItem){ .separator = true };
+        m[n++] = taskbar_pinned(a) ? (MenuItem){ "Unpin from taskbar", "unpin", NULL, A_UNTASKBAR }
+                                   : (MenuItem){ "Pin to taskbar", "pin", NULL, A_TASKBAR };
+        m[n++] = (MenuItem){ "Change icon…", "image", NULL, A_ICON };
+        m[n++] = (MenuItem){ "Open file location", "folder", NULL, A_LOCATION };
+        if (can_uninstall(a)) m[n++] = (MenuItem){ "Uninstall", "trash", NULL, A_UNINSTALL };
+    } else if (it->kind == 'p') {
+        m[n++] = (MenuItem){ .separator = true };
+        m[n++] = (MenuItem){ "Open file location", "folder", NULL, A_LOCATION };
+        m[n++] = (MenuItem){ "Copy path", "copy", NULL, A_COPYPATH };
+    } else if (it->kind == 'u')
+        m[n++] = (MenuItem){ "Copy link", "copy", NULL, A_COPYLINK };
+    if (where == AT_RECENT) m[n++] = (MenuItem){ "Remove from list", "close", NULL, A_HIDE };
+    show_menu(x, y, m, n);
+}
+
+static PinItem app_item(const char *id)
+{
+    PinItem it = { .kind = 'a' };
+    str_copy(it.value, sizeof it.value, id);
+    return it;
+}
+
+static PinItem file_item(const char *path)
+{
+    PinItem it = { .kind = 'p' };
+    str_copy(it.value, sizeof it.value, path);
+    return it;
+}
+
+typedef struct {
+    int id;
+    const char *glyph, *label;
+} Action;
+
+#define MAX_ACTIONS 16
+
+static int result_actions(const Result *r, Action *out)
+{
+    int n = 0;
+    if (r->type == R_MATH) {
+        out[n++] = (Action){ A_OPEN, "copy", "Copy result" };
+        return n;
+    }
+    out[n++] = (Action){ A_OPEN, "external",
+                         r->type == R_RUN ? "Run" : r->type == R_WEB ? "Search in the browser" : "Open" };
+    PinItem it;
+    if (!result_item(r, &it)) return n;
+    const App *a = it.kind == 'a' ? apps_find(it.value) : NULL;
+    if (a) out[n++] = (Action){ A_ADMIN, "shield", "Run as administrator" };
+    if (it.kind == 'a' || it.kind == 'p') out[n++] = (Action){ A_LOCATION, "folder", "Open file location" };
+    out[n++] = pins_find(it.kind, it.value, NULL) >= 0 ? (Action){ A_UNPIN, "unpin", "Unpin from Start" }
+                                                       : (Action){ A_PIN, "pin", "Pin to Start" };
+    if (it.kind == 'p') out[n++] = (Action){ A_COPYPATH, "copy", "Copy path" };
+    if (it.kind == 'u') out[n++] = (Action){ A_COPYLINK, "copy", "Copy link" };
+    if (!a) return n;
+    out[n++] = taskbar_pinned(a) ? (Action){ A_UNTASKBAR, "unpin", "Unpin from taskbar" }
+                                 : (Action){ A_TASKBAR, "pin", "Pin to taskbar" };
+    out[n++] = (Action){ A_ICON, "image", "Change icon" };
+    if (can_uninstall(a)) out[n++] = (Action){ A_UNINSTALL, "trash", "Uninstall" };
+    build_jumps(a);
+    for (int k = 0; k < ntasks && n < MAX_ACTIONS; k++) out[n++] = (Action){ A_TASK + k, "external", tasks[k].name };
+    for (int k = 0; k < njumps && n < MAX_ACTIONS; k++)
+        out[n++] = (Action){ A_JUMP + k, "document", base_name(jumps[k]) };
+    return n;
 }
 
 /* ---------------------------------------------------------------- views */
@@ -753,40 +1282,101 @@ static void paint_name(Rectangle r, const void *data)
     gfx_text_fit(FW_REGULAR, 12, r.x + (r.width - w) / 2, r.y + 15, r.width, T.text, s + at);
 }
 
-// An app in a grid: a 32px icon with its name underneath.
-static void app_cell(Ui *u, int id, int arg, const App *a, float width)
+// A rounded tile with a glyph, for websites and settings pages.
+static void glyph_tile(const char *glyph, float size)
+{
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(size), FIXED(size) }, .childAlignment = { CENTER_X, CENTER_Y } },
+                   .custom = lay_decor((Decor){ .radius = size / 5, .fill = T.accent_soft }) }) {
+        lay_glyph(glyph, size * 0.56f, T.text);
+    }
+}
+
+static void item_icon(const PinItem *it, const Pin *folder, float size);
+
+// A pinned folder: a tile with its first four pins in miniature.
+static void folder_tile(const Pin *p, float size)
+{
+    float pad = roundf(size / 10), gap = 2, mini = floorf((size - 2 * pad - gap) / 2);
+    Color fill = T.dark ? gfx_rgba(0xFFFFFF, 26) : gfx_rgba(0x000000, 16);
+    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(size), FIXED(size) },
+                               .padding = CLAY_PADDING_ALL((uint16_t)pad), .childGap = (uint16_t)gap },
+                   .custom = lay_decor((Decor){ .radius = size / 4, .fill = fill }) }) {
+        int k = 0;
+        for (int row = 0; row < 2; row++)
+            CLAY_AUTO_ID({ .layout.childGap = (uint16_t)gap }) {
+                for (int col = 0; col < 2; col++) {
+                    while (k < p->nkids && !pins_shown(&p->kids[k])) k++;
+                    if (k < p->nkids) item_icon(&p->kids[k++], NULL, mini);
+                }
+            }
+    }
+}
+
+static void item_icon(const PinItem *it, const Pin *folder, float size)
+{
+    switch (it->kind) {
+    case 'a': {
+        const App *a = apps_find(it->value);
+        lay_app(a, a ? a->name : it->value, size);
+        break;
+    }
+    case 'p': lay_file(it->value, dir_exists(it->value), size); break;
+    case 'u': glyph_tile("globe", size); break;
+    case 's': {
+        int c = command_of(it->value);
+        glyph_tile(c >= 0 ? commands[c].glyph : "gear", size);
+        break;
+    }
+    case 'f':
+        if (folder) folder_tile(folder, size);
+        break;
+    }
+}
+
+// An icon in a grid with its name underneath: an app, or a pin.
+static void grid_cell(Ui *u, int id, int arg, const PinItem *it, const Pin *folder, const App *a, float width,
+                      bool joining)
 {
     bool held = ui_held(u, id, arg);
     Decor highlight = { .radius = 4, .fill = held ? T.card_press : ui_hot(u, id, arg) ? T.card_hover : BLANK };
     if (drag.active) highlight.fill = BLANK;
+    if (joining) highlight.fill = T.card_press, highlight.border = 1, highlight.line = T.accent;
     CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIXED(CELL_H) }, .padding = { 2, 2, 2, 2 } },
                    .custom = lay_decor((Decor){ .hit = id, .arg = arg }) }) {
         CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, GROW }, .padding = { 2, 2, 10, 0 },
                                    .childAlignment.x = CENTER_X },
                        .custom = lay_decor(highlight) }) {
+            float size = held && !drag.active ? 28 : 32;
             CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(32), FIXED(32) }, .childAlignment = { CENTER_X, CENTER_Y } } }) {
-                lay_app(a, a->name, held ? 28 : 32);
+                if (a) lay_app(a, a->name, size);
+                else item_icon(it, folder, size);
             }
             lay_space(FIXED(0), FIXED(6));
-            const char *name = a->name;
+            const char *name = a ? a->name : pins_name(it);
             lay_paint(GROW, FIXED(30), paint_name, &name, sizeof name);
         }
     }
 }
 
+static void app_cell(Ui *u, int id, int arg, const App *a, float width)
+{
+    grid_cell(u, id, arg, NULL, NULL, a, width, false);
+}
+
 static void rec_item(Ui *u, int i, float width)
 {
     const Rec *r = &recs[i];
+    const App *a = r->path ? NULL : apps_find(r->app);
     char detail[64];
-    if (r->app) str_copy(detail, sizeof detail, "Recently added");
+    if (!r->path) str_copy(detail, sizeof detail, "Recently added");
     else when(r->time, detail, sizeof detail);
-    const char *name = r->app ? r->app->name : r->file->name;
+    const char *name = r->path ? base_name(r->path) : a ? a->name : r->app;
     CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIXED(52) }, .padding = { 8, 8, 0, 0 }, .childGap = 12,
                                .childAlignment.y = CENTER_Y },
                    .custom = lay_decor((Decor){ .radius = 4, .hit = ID_RECENT, .arg = i,
                                                 .fill = ui_hot(u, ID_RECENT, i) ? T.card_hover : BLANK }) }) {
-        if (r->app) lay_app(r->app, name, 32);
-        else lay_file(r->file->path, r->file->dir, 32);
+        if (r->path) lay_file(r->path, false, 32);
+        else lay_app(a, name, 32);
         CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT }, .childGap = 5 } }) {
             lay_label(FW_REGULAR, 13, T.text, name);
             lay_label(FW_REGULAR, 12, T.text2, detail);
@@ -794,7 +1384,7 @@ static void rec_item(Ui *u, int i, float width)
     }
 }
 
-// rows of Recommended, from the start of the list
+// Rows of Recent, from the start of the list.
 static void rec_grid(Ui *u, float width, int cols, int count)
 {
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .padding = { PAD - 8, PAD - 8, 0, 0 }, .childGap = 4 } }) {
@@ -837,20 +1427,17 @@ static void card_slot(Ui *u, int c, int k, float size)
 
 static void category_view(Ui *u, float width)
 {
-    int cols = width >= 560 ? 4 : width >= 400 ? 3 : 2;
+    int cols = large && width >= 560 ? 4 : width >= 400 ? 3 : 2;
     float inner = width - 2 * PAD, gap = 24;
     float size = floorf((inner - (cols - 1) * gap) / cols);
-    if (size > 148) size = 148;
+    if (size > 160) size = 160;
     gap = floorf((inner - cols * size) / (cols - 1));
     float slot = floorf((size - 3 * 16) / 2);
-    int shown[NCAT], nshown = 0;
-    for (int c = 0; c < NCAT; c++)
-        if (cat_n[c]) shown[nshown++] = c;
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .padding = { PAD, PAD, 4, 0 }, .childGap = 12 } }) {
-        for (int first = 0; first < nshown; first += cols) {
+        for (int first = 0; first < ncats; first += cols) {
             CLAY_AUTO_ID({ .layout.childGap = (uint16_t)gap }) {
-                for (int k = first; k < nshown && k < first + cols; k++) {
-                    int c = shown[k];
+                for (int k = first; k < ncats && k < first + cols; k++) {
+                    int c = cat_order[k];
                     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(size), FIT }, .childGap = 10,
                                                .childAlignment.x = CENTER_X } }) {
                         bool hot = ui_hot(u, ID_CAT, c);
@@ -888,11 +1475,46 @@ static void letter_header(Ui *u, int letter, bool with_id)
     }
 }
 
+// A row of the list view; new apps say so.
+static void app_row(Ui *u, int id, int i)
+{
+    const App *a = apps_get(i);
+    CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(40) }, .padding = { 4, 12, 0, 0 }, .childGap = 14,
+                               .childAlignment.y = CENTER_Y },
+                   .custom = lay_decor((Decor){ .radius = 4, .hit = id, .arg = i,
+                                                .fill = ui_hot(u, id, i) ? T.card_hover : BLANK }) }) {
+        lay_app(a, a->name, 24);
+        lay_label(FW_REGULAR, 13, T.text, a->name);
+        if (is_new(a)) lay_text(FW_REGULAR, 12, T.accent, "New");
+    }
+}
+
+// Above the alphabet, when "Show most used apps" is on.
+static void most_view(Ui *u, float width, int cols, bool list)
+{
+    int top[8];
+    int n = most_used(top, cols > 6 || list ? 6 : cols);
+    if (!n) return;
+    float cell = floorf((width - 2 * (PAD - 8)) / cols);
+    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT },
+                               .padding = { PAD - 8, PAD - 8, 0, 8 } } }) {
+        CLAY_AUTO_ID({ .layout = { .padding = { 8, 0, 6, 6 } } }) {
+            lay_text(FW_SEMIBOLD, 12, T.text2, "Most used");
+        }
+        if (list)
+            for (int i = 0; i < n; i++) app_row(u, ID_MOST, top[i]);
+        else
+            CLAY_AUTO_ID({ 0 }) {
+                for (int i = 0; i < n; i++) app_cell(u, ID_MOST, top[i], apps_get(top[i]), cell);
+            }
+    }
+}
+
 // All apps in alphabetical order under letter headers, as a grid or as a list.
 static void letter_view(Ui *u, float width, int cols, bool list)
 {
     float cell = floorf((width - 2 * (PAD - 8)) / cols);
-    int shown[16], n = 0, letter = 0;
+    int in_row[16], n = 0, letter = 0;
     static bool seen[0x500];
     memset(seen, 0, sizeof seen);
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT },
@@ -903,7 +1525,7 @@ static void letter_view(Ui *u, float width, int cols, bool list)
             int next = a ? letter_of(a->name) : 0;
             if (n && (n == cols || next != letter || !a)) {
                 CLAY_AUTO_ID({ 0 }) {
-                    for (int k = 0; k < n; k++) app_cell(u, ID_ALLAPP, shown[k], apps_get(shown[k]), cell);
+                    for (int k = 0; k < n; k++) app_cell(u, ID_ALLAPP, in_row[k], apps_get(in_row[k]), cell);
                 }
                 n = 0;
             }
@@ -915,87 +1537,106 @@ static void letter_view(Ui *u, float width, int cols, bool list)
                 }
                 seen[letter] = true;
             }
-            if (!list) {
-                shown[n++] = i;
-                continue;
-            }
-            CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(40) }, .padding = { 4, 8, 0, 0 }, .childGap = 14,
-                                       .childAlignment.y = CENTER_Y },
-                           .custom = lay_decor((Decor){ .radius = 4, .hit = ID_ALLAPP, .arg = i,
-                                                        .fill = ui_hot(u, ID_ALLAPP, i) ? T.card_hover : BLANK }) }) {
-                lay_app(a, a->name, 24);
-                lay_label(FW_REGULAR, 13, T.text, a->name);
-            }
+            if (list) app_row(u, ID_ALLAPP, i);
+            else in_row[n++] = i;
         }
     }
 }
+
+/* ---- pinned ---- */
+
+// The pins as they are drawn while one is dragged: -1 is where it would land.
+static int pin_order(int *order)
+{
+    int n = 0;
+    bool moving = drag.active && (drag.kind == D_PIN || drag.kind == D_NEW);
+    for (int i = 0; i < nshown; i++) {
+        if (moving && drag.kind == D_PIN && i == drag.from) continue;
+        if (moving && n == drag.gap) order[n++] = -1;
+        order[n++] = i;
+    }
+    if (moving && drag.gap >= n) order[n++] = -1;
+    return n;
+}
+
+static void pinned_view(Ui *u, float width, int cols, float cell)
+{
+    bool expanded = cfg.start_pins_all;
+    section(u, "Pinned", nshown > 2 * cols ? expanded ? "Show less" : "Show all" : NULL, ID_SHOWALL,
+            expanded ? "chevron-up" : "chevron-down");
+    int order[MAX_PINS + 1], n = pin_order(order);
+    int count = expanded || n < 2 * cols ? n : 2 * cols;
+    CLAY(CLAY_ID("start-pins"), { .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT },
+                                              .padding = { PAD - 8, PAD - 8, 0, 0 } } }) {
+        if (!count) message("Drop here to pin.");
+        for (int first = 0; first < count; first += cols)
+            CLAY_AUTO_ID({ 0 }) {
+                for (int i = first; i < count && i < first + cols; i++) {
+                    if (order[i] < 0) {
+                        lay_space(FIXED(cell), FIXED(CELL_H));
+                        continue;
+                    }
+                    const Pin *p = &pins[shown[order[i]]];
+                    grid_cell(u, ID_PIN, order[i], &p->item, p, NULL, cell, drag.active && drag.merge == order[i]);
+                }
+            }
+    }
+}
+
+/* ---- pages ---- */
 
 static void view_home(Ui *u, float width, float height)
 {
-    int cols = (int)(width / CELL_W);
-    cols = cols < 3 ? 3 : cols > 8 ? 8 : cols;
+    int most = large ? 8 : 6, cols = (int)(width / CELL_W);
+    cols = cols < 3 ? 3 : cols > most ? most : cols;
     pin_cols = cols;
     float cell = floorf((width - 2 * (PAD - 8)) / cols);
-    drag.cell = cell;
+    pin_cell = cell;
 
     CLAY(CLAY_ID("start-page"), { .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(height) },
                                               .padding = { 0, 0, 8, 16 } },
-                                  .clip = { .vertical = true, .childOffset = { 0, -scroll } } }) {
-        /* Pinned: two rows unless expanded */
-        section(u, "Pinned", npinned > 2 * cols ? pins_all ? "Show less" : "Show all" : NULL, ID_SHOWALL,
-                pins_all ? "chevron-up" : "chevron-down");
-        int count = pins_all || npinned < 2 * cols ? npinned : 2 * cols;
-        int order[MAX_PINS];
-        for (int i = 0; i < npinned; i++) order[i] = i;
-        int gap = -1;
-        if (drag.active && drag.from < count) { // make room where it would land
-            Rectangle g = lay_rect(CLAY_ID("start-pins"));
-            int col = (int)floorf((drag.x - g.x - (PAD - 8)) / cell), row = (int)floorf((drag.y - g.y) / CELL_H);
-            gap = (row < 0 ? 0 : row) * cols + (col < 0 ? 0 : col >= cols ? cols - 1 : col);
-            gap = gap >= count ? count - 1 : gap;
-            int n = 0;
-            for (int i = 0; i < npinned; i++) {
-                if (i == drag.from) continue;
-                if (n == gap) order[n++] = drag.from;
-                order[n++] = i;
+                                  .clip = { .vertical = true, .childOffset = { 0, -roundf(page_scroll.pos) } } }) {
+        // Sections with nothing to show collapse.
+        bool any = false;
+        if (cfg.start_show_pinned && (nshown || (drag.active && drag.kind == D_NEW))) {
+            pinned_view(u, width, cols, cell);
+            any = true;
+        }
+        if (cfg.start_show_recent && nrecs) {
+            if (any) lay_space(FIXED(0), FIXED(12));
+            int rcols = large && width >= 560 ? 3 : width >= 360 ? 2 : 1;
+            section(u, "Recent", nrecs > 2 * rcols ? "More" : NULL, ID_MORE, "chevron-right");
+            rec_grid(u, width, rcols, nrecs < 2 * rcols ? nrecs : 2 * rcols);
+            any = true;
+        }
+        if (cfg.start_show_all) {
+            if (any) lay_space(FIXED(0), FIXED(12));
+            bool grid = !strcmp(cfg.start_view, "grid"), list = !strcmp(cfg.start_view, "list");
+            section(u, "All", grid ? "View: Grid" : list ? "View: List" : "View: Category", ID_VIEW, "chevron-down");
+            if (cfg.start_most_used && (grid || list)) most_view(u, width, list ? 1 : cols, list);
+            if (grid || list) letter_view(u, width, list ? 1 : cols, list);
+            else category_view(u, width);
+            any = true;
+        }
+        if (!any) {
+            lay_space(FIXED(0), FIXED(24));
+            message(cfg.start_show_pinned || cfg.start_show_recent || cfg.start_show_all
+                        ? "Nothing to show yet: pin apps from search, or turn on All."
+                        : "All of Start's sections are turned off.");
+            CLAY_AUTO_ID({ .layout.padding = { PAD, 0, 4, 0 } }) {
+                lay_button(170, 32, ID_LINK, 0, "Start settings", "gear", false);
             }
-            if (n == gap) order[n++] = drag.from;
         }
-        if (!npinned) message("Pin apps here: right-click one under All and choose \"Pin to Start\".");
-        CLAY(CLAY_ID("start-pins"), { .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT },
-                                                  .padding = { PAD - 8, PAD - 8, 0, 0 } } }) {
-            for (int first = 0; first < count; first += cols)
-                CLAY_AUTO_ID({ 0 }) {
-                    for (int i = first; i < count && i < first + cols; i++) {
-                        if (i == gap) lay_space(FIXED(cell), FIXED(CELL_H));
-                        else app_cell(u, ID_APP, order[i], pinned[order[i]], cell);
-                    }
-                }
-        }
-
-        /* Recommended */
-        lay_space(FIXED(0), FIXED(12));
-        int rcols = width >= 560 ? 3 : width >= 360 ? 2 : 1;
-        section(u, "Recommended", nrecs > 2 * rcols ? "More" : NULL, ID_MORE, "chevron-right");
-        if (nrecs) rec_grid(u, width, rcols, nrecs < 2 * rcols ? nrecs : 2 * rcols);
-        else message("Files you save and apps you install show up here.");
-
-        /* All */
-        lay_space(FIXED(0), FIXED(12));
-        bool grid = !strcmp(cfg.start_view, "grid"), list = !strcmp(cfg.start_view, "list");
-        section(u, "All", grid ? "View: Grid" : list ? "View: List" : "View: Category", ID_VIEW, "chevron-down");
-        if (grid || list) letter_view(u, width, list ? 1 : cols, list);
-        else category_view(u, width);
     }
 }
 
-// Everything in Recommended, after "More".
+// Everything in Recent, after "More".
 static void view_more(Ui *u, float width, float height)
 {
     CLAY(CLAY_ID("start-page"), { .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(height) },
                                               .padding = { 0, 0, 8, 16 } },
-                                  .clip = { .vertical = true, .childOffset = { 0, -scroll } } }) {
-        section(u, "Recommended", "Back", ID_BACK, "chevron-left");
+                                  .clip = { .vertical = true, .childOffset = { 0, -roundf(page_scroll.pos) } } }) {
+        section(u, "Recent", "Back", ID_BACK, "chevron-left");
         if (nrecs) rec_grid(u, width, width >= 440 ? 2 : 1, nrecs);
         else message("Nothing here yet.");
     }
@@ -1004,29 +1645,40 @@ static void view_more(Ui *u, float width, float height)
 // Search (Win+S) before anything is typed: top apps and recent files.
 static void view_top(Ui *u, float width, float height)
 {
-    int apps = (int)((height - 40) / 46);
-    apps = apps < 1 ? 1 : apps > 6 ? 6 : apps;
-    if (apps > npinned) apps = npinned;
+    int rows = (int)((height - 40) / 46);
+    rows = rows < 1 ? 1 : rows > 6 ? 6 : rows;
+    int top[6], n = most_used(top, rows);
+    for (int i = 0; i < npins && n < rows; i++) { // then the pinned ones
+        const App *a = pins[i].item.kind == 'a' ? apps_find(pins[i].item.value) : NULL;
+        if (!a || a->nodisplay) continue;
+        int index = (int)(a - apps_get(0));
+        bool again = false;
+        for (int k = 0; k < n; k++) again |= top[k] == index;
+        if (!again) top[n++] = index;
+    }
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(height) } },
                    .clip = { .vertical = true } }) {
         lay_space(FIXED(0), FIXED(4));
         section(u, "Top apps", NULL, 0, NULL);
         CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT }, .padding = { PAD - 8, PAD - 8, 0, 0 },
                                    .childGap = 2 } }) {
-            for (int i = 0; i < apps; i++)
+            for (int i = 0; i < n; i++) {
+                const App *a = apps_get(top[i]);
                 CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(44) }, .padding = { 8, 8, 0, 0 }, .childGap = 14,
                                            .childAlignment.y = CENTER_Y },
-                               .custom = lay_decor((Decor){ .radius = 6, .hit = ID_APP, .arg = i,
-                                                            .fill = ui_hot(u, ID_APP, i) ? T.card_hover : BLANK }) }) {
-                    lay_app(pinned[i], pinned[i]->name, 28);
-                    lay_label(FW_REGULAR, 13.5f, T.text, pinned[i]->name);
+                               .custom = lay_decor((Decor){ .radius = 6, .hit = ID_TOP, .arg = top[i],
+                                                            .fill = ui_hot(u, ID_TOP, top[i]) ? T.card_hover
+                                                                                              : BLANK }) }) {
+                    lay_app(a, a->name, 28);
+                    lay_label(FW_REGULAR, 13.5f, T.text, a->name);
                 }
+            }
         }
-        int rows = (int)((height - 44 - apps * 46 - 14 - 40) / 56), cols = width >= 440 ? 2 : 1;
-        if (rows >= 1 && nrecs) {
+        int left = (int)((height - 44 - n * 46 - 14 - 40) / 56), cols = width >= 440 ? 2 : 1;
+        if (left >= 1 && nrecs) {
             lay_space(FIXED(0), FIXED(14));
             section(u, "Recent", NULL, 0, NULL);
-            rec_grid(u, width, cols, nrecs < rows * cols ? nrecs : rows * cols);
+            rec_grid(u, width, cols, nrecs < left * cols ? nrecs : left * cols);
         }
     }
 }
@@ -1045,11 +1697,9 @@ static void result_icon(const Result *res, float size)
     case R_APP: lay_app(apps_get(res->index), res->title, size); break;
     case R_FILE: lay_file(files[res->index].path, files[res->index].dir, size); break;
     case R_MATH: lay_appicon("calc", size); break;
-    default:
-        CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(size), FIXED(size) }, .childAlignment = { CENTER_X, CENTER_Y } },
-                       .custom = lay_decor((Decor){ .radius = size / 6, .fill = T.accent_soft }) }) {
-            lay_glyph(res->type == R_COMMAND ? commands[res->index].glyph : "terminal", size * 0.56f, T.text);
-        }
+    case R_URL: glyph_tile("globe", size); break;
+    case R_WEB: glyph_tile("search", size); break;
+    default: glyph_tile(res->type == R_COMMAND ? commands[res->index].glyph : "terminal", size);
     }
 }
 
@@ -1060,8 +1710,17 @@ static const char *result_kind(const Result *r)
     case R_COMMAND: return "System";
     case R_FILE: return files[r->index].dir ? "Folder" : "File";
     case R_MATH: return "Calculator";
+    case R_URL: return "Website";
+    case R_WEB: return "Search the web";
     default: return "Command line";
     }
+}
+
+static bool name_twice(int i)
+{
+    for (int k = 0; k < nresults; k++)
+        if (k != i && results[k].type == R_FILE && !strcmp(results[k].title, results[i].title)) return true;
+    return false;
 }
 
 static void result_row(Ui *u, int i, float width, float height)
@@ -1074,9 +1733,14 @@ static void result_row(Ui *u, int i, float width, float height)
                                .childGap = 12, .childAlignment.y = CENTER_Y },
                    .custom = lay_decor(d) }) {
         result_icon(res, i == 0 ? 36 : 24);
-        if (i)
+        if (i) {
             lay_label(FW_REGULAR, 13, T.text, res->title);
-        else
+            if (res->type == R_FILE && name_twice(i)) { // say which folder each is in
+                char where[1400];
+                folder_of(files[res->index].path, where, sizeof where);
+                lay_text(FW_REGULAR, 12, T.text2, base_name(where));
+            }
+        } else
             CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT }, .childGap = 6 } }) {
                 lay_label(FW_SEMIBOLD, 14, T.text, res->title);
                 lay_label(FW_REGULAR, 12, T.text2, result_kind(res));
@@ -1099,10 +1763,10 @@ static void preview_pane(Ui *u, float width, float height)
 {
     if (selected >= nresults) return;
     const Result *r = &results[selected];
-    Action actions[6];
+    Action actions[MAX_ACTIONS];
     int n = result_actions(r, actions);
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(width), FIXED(height) },
-                               .padding = { 20, 20, 28, 12 }, .childAlignment.x = CENTER_X },
+                               .padding = { 20, 20, 24, 12 }, .childAlignment.x = CENTER_X },
                    .clip = { .vertical = true },
                    .custom = lay_decor((Decor){ .radius = 8, .fill = T.card, .border = 1, .line = T.stroke }) }) {
         result_icon(r, 56);
@@ -1110,7 +1774,7 @@ static void preview_pane(Ui *u, float width, float height)
         lay_label_center(FW_SEMIBOLD, 18, T.text, r->title);
         lay_space(FIXED(0), FIXED(8));
         lay_label_center(FW_REGULAR, 12, T.text2, result_kind(r));
-        lay_space(FIXED(0), FIXED(18));
+        lay_space(FIXED(0), FIXED(14));
         lay_line();
         if (r->type == R_FILE) {
             const File *f = &files[r->index];
@@ -1125,11 +1789,19 @@ static void preview_pane(Ui *u, float width, float height)
             lay_space(FIXED(0), FIXED(8));
             lay_line();
         }
-        lay_space(FIXED(0), FIXED(8));
+        lay_space(FIXED(0), FIXED(6));
         for (int i = 0; i < n; i++) {
+            if (actions[i].id == A_JUMP) { // the app's recent files, under their own heading
+                lay_space(FIXED(0), FIXED(6));
+                lay_line();
+                lay_space(FIXED(0), FIXED(8));
+                CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 10, 10, 0, 4 } } }) {
+                    lay_label(FW_SEMIBOLD, 12, T.text2, "Recent");
+                }
+            }
             Decor d = { .radius = 4, .hit = ID_ACTION, .arg = actions[i].id,
                         .fill = ui_hot(u, ID_ACTION, actions[i].id) ? T.card_hover : BLANK };
-            CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(34) }, .padding = { 10, 10, 0, 0 }, .childGap = 12,
+            CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(32) }, .padding = { 10, 10, 0, 0 }, .childGap = 12,
                                        .childAlignment.y = CENTER_Y },
                            .custom = lay_decor(d) }) {
                 lay_glyph(actions[i].glyph, 15, T.text);
@@ -1139,8 +1811,6 @@ static void preview_pane(Ui *u, float width, float height)
     }
 }
 
-static const char *tab_names[] = { "All", "Apps", "Documents", "Settings" };
-
 static void result_list(Ui *u, float width, float height);
 
 static void view_results(Ui *u, float width, float height)
@@ -1149,13 +1819,15 @@ static void view_results(Ui *u, float width, float height)
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(height) } }, .clip = { .vertical = true } }) {
         CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(48) }, .padding = { PAD, PAD, 0, 0 }, .childGap = 6,
                                    .childAlignment.y = CENTER_Y } }) {
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < NTABS; i++) {
                 bool on = tab == i;
                 Decor d = { .radius = 15, .hit = ID_TAB, .arg = i, .border = 1, .line = on ? T.accent : T.stroke,
                             .fill = on ? T.accent : ui_hot(u, ID_TAB, i) ? T.card_hover : T.card };
-                CLAY_AUTO_ID({ .layout = { .sizing = { FIT, FIXED(30) }, .padding = { 14, 14, 9, 0 } },
+                CLAY_AUTO_ID({ .layout = { .sizing = { FIT, FIXED(30) }, .padding = { 14, 14, 9, 0 }, .childGap = 6 },
                                .custom = lay_decor(d) }) {
-                    lay_text(FW_REGULAR, 12, on ? T.on_accent : T.text, tab_names[i]);
+                    lay_text(FW_REGULAR, 12, on ? T.on_accent : T.text,
+                             i == TAB_MORE && on ? more_names[more_kind] : tab_names[i]);
+                    if (i == TAB_MORE) lay_glyph("chevron-down", 10, on ? T.on_accent : T.text2);
                 }
             }
         }
@@ -1174,27 +1846,28 @@ static void result_list(Ui *u, float width, float height)
 {
     float left = preview ? floorf(width * 0.46f) : width;
     CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(height - 48) } } }) {
-            CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(left), FIXED(height - 48) },
-                                       .padding = { PAD - 14, preview ? 8 : PAD - 14, 4, 8 }, .childGap = 2 },
-                           .clip = { .vertical = true } }) {
-                float w = left - (PAD - 14) - (preview ? 8 : PAD - 14), y = 0;
-                int group = -1;
-                for (int i = 0; i < nresults; i++) {
-                    float h = i == 0 ? 58 : 38;
-                    bool title = results[i].group != group;
-                    if (y + h + (title ? 30 : 0) > height - 60) break;
-                    if (title) {
-                        group = results[i].group;
-                        CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(28) }, .padding = { 14, 0, 0, 0 },
-                                                   .childAlignment.y = CENTER_Y } }) {
-                            lay_label(FW_SEMIBOLD, 12, T.text, group_names[group]);
-                        }
-                        y += 30;
+        CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(left), FIXED(height - 48) },
+                                   .padding = { PAD - 14, preview ? 8 : PAD - 14, 4, 8 }, .childGap = 2 },
+                       .clip = { .vertical = true } }) {
+            float w = left - (PAD - 14) - (preview ? 8 : PAD - 14), y = 0;
+            int grp = -1;
+            for (int i = 0; i < nresults; i++) {
+                float h = i == 0 ? 58 : 38;
+                bool title = results[i].group != grp;
+                if (y + h + (title ? 30 : 0) > height - 60) break;
+                if (title) {
+                    grp = results[i].group;
+                    CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(28) }, .padding = { 14, 0, 0, 0 },
+                                               .childAlignment.y = CENTER_Y } }) {
+                        lay_label(FW_SEMIBOLD, 12, T.text,
+                                  grp == G_FILES && tab == TAB_MORE ? more_names[more_kind] : group_names[grp]);
                     }
-                    result_row(u, i, w, h);
-                    y += h + 2;
+                    y += 30;
                 }
+                result_row(u, i, w, h);
+                y += h + 2;
             }
+        }
         if (preview)
             CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width - left), FIXED(height - 48) },
                                        .padding = { 0, PAD - 8, 4, 16 } } }) {
@@ -1204,16 +1877,6 @@ static void result_list(Ui *u, float width, float height)
 }
 
 /* ---------------------------------------------------------------- footer */
-
-static const struct {
-    const char *label, *glyph, *dir;
-} places[] = {
-    { "Documents", "document", "DOCUMENTS" },
-    { "Downloads", "download", "DOWNLOAD" },
-    { "Pictures", "image", "PICTURES" },
-    { "Settings", "gear", "settings" },
-};
-#define NPLACES (int)(sizeof places / sizeof *places)
 
 static void paint_avatar(Rectangle r, const void *data)
 {
@@ -1232,7 +1895,7 @@ static void paint_footer(Rectangle r, const void *data)
     gfx_pop_clip();
 }
 
-// Account on the left; folders, settings and power on the right.
+// Account on the left; the chosen folders and power on the right.
 static void footer(Ui *u, float width)
 {
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(FOOTER_H) } },
@@ -1240,39 +1903,139 @@ static void footer(Ui *u, float width)
         lay_line();
         CLAY_AUTO_ID({ .layout = { .sizing = { GROW, GROW }, .padding = { PAD + 20, PAD + 16, 0, 0 },
                                    .childGap = 4, .childAlignment.y = CENTER_Y } }) {
-            CLAY_AUTO_ID({ .layout = { .sizing = { FIT, FIXED(40) }, .padding = { 8, 12, 0, 0 }, .childGap = 12,
-                                       .childAlignment.y = CENTER_Y },
-                           .custom = lay_decor((Decor){ .radius = 4, .hit = ID_USER,
-                                                        .fill = ui_hot(u, ID_USER, 0) ? T.card_hover : BLANK }) }) {
-                CLAY_AUTO_ID({ .layout.sizing = { FIXED(32), FIXED(32) },
-                               .custom = lay_decor((Decor){ .paint = paint_avatar }) }) {}
-                lay_text(FW_REGULAR, 12, T.text, user_name());
+            float account = 40;
+            if (cfg.start_hide_account) lay_icon_button(40, 40, ID_USER, 0, "user", 16, true);
+            else {
+                account = 8 + 32 + 12 + gfx_text_w(FW_REGULAR, 12, user_name()) + 12;
+                CLAY_AUTO_ID({ .layout = { .sizing = { FIT, FIXED(40) }, .padding = { 8, 12, 0, 0 }, .childGap = 12,
+                                           .childAlignment.y = CENTER_Y },
+                               .custom = lay_decor((Decor){ .radius = 4, .hit = ID_USER,
+                                                            .fill = ui_hot(u, ID_USER, 0) ? T.card_hover : BLANK }) }) {
+                    CLAY_AUTO_ID({ .layout.sizing = { FIXED(32), FIXED(32) },
+                                   .custom = lay_decor((Decor){ .paint = paint_avatar }) }) {}
+                    lay_text(FW_REGULAR, 12, T.text, user_name());
+                }
             }
             lay_space(GROW, FIXED(0));
-            for (int i = 0; width >= 460 && i < NPLACES; i++)
-                lay_icon_button(40, 40, ID_PLACE, i, places[i].glyph, 16, true);
+            int fit = (int)((width - 2 * PAD - 36 - account - 52) / 44), count = 0;
+            for (int i = 0; i < NPLACES && count < fit; i++)
+                if (config_has_place(start_places[i].key)) {
+                    lay_icon_button(40, 40, ID_PLACE, i, start_places[i].glyph, 16, true);
+                    count++;
+                }
             lay_icon_button(40, 40, ID_POWER, 0, "power", 16, true);
         }
     }
 }
 
-// The name of the footer button under the pointer, above it.
-static void footer_tooltip(Ui *u, float W, float H)
+// The name of a button, or of an icon whose label is cut off, above it.
+static void tooltip(Ui *u, float W, float H)
 {
+    int id = u->hover_id, arg = u->hover_arg;
     const char *tip = NULL;
-    if (u->hover_id == ID_PLACE && u->hover_arg < NPLACES) tip = places[u->hover_arg].label;
-    else if (u->hover_id == ID_POWER) tip = "Power";
-    const Hit *h = tip ? ui_hit_of(u, u->hover_id, u->hover_arg) : NULL;
+    if (drag.active) return;
+    if (id == ID_PLACE && arg < NPLACES) tip = start_places[arg].label;
+    else if (id == ID_POWER) tip = "Power";
+    else if (id == ID_PHONE) tip = "Mobile device";
+    else if (id == ID_USER && cfg.start_hide_account) tip = "Account";
+    const Hit *h = ui_hit_of(u, id, arg);
     if (!h) return;
-    float w = gfx_text_w(FW_REGULAR, 12, tip) + 20;
+    if (id == ID_PIN && arg < nshown) tip = pins_name(&pins[shown[arg]].item);
+    else if (id == ID_KID && group >= 0 && arg < pins[group].nkids) tip = pins_name(&pins[group].kids[arg]);
+    else if (id == ID_ALLAPP || id == ID_MOST || id == ID_FOLDERAPP) {
+        if (arg < apps_count()) tip = apps_get(arg)->name;
+    }
+    bool named = id == ID_PIN || id == ID_KID || id == ID_ALLAPP || id == ID_MOST || id == ID_FOLDERAPP;
+    if (!tip || (named && (h->full.height > 0 ? h->full.height : h->r.height) < CELL_H - 4)) return; // list rows
+    if (named && !cut_off(tip, h->r.width - 8)) return;
+    float w = fminf(ceilf(gfx_text_w(FW_REGULAR, 12, tip)) + 22, W - 16); // room, or it is cut
+    float x = fmaxf(8, fminf(W - w - 8, roundf(h->r.x + h->r.width / 2 - w / 2)));
     lay_begin(u, W, H);
-    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(w), FIXED(28) }, .childAlignment = { CENTER_X, CENTER_Y } },
-                   .floating = AT(roundf(h->r.x + h->r.width / 2 - w / 2), h->r.y - 34),
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(w), FIXED(28) }, .padding = { 10, 10, 0, 0 },
+                               .childAlignment = { CENTER_X, CENTER_Y } },
+                   .floating = AT(x, h->r.y - 34),
                    .custom = lay_decor((Decor){ .radius = 4, .shadow = 8, .shadow_dy = 3, .glass = 1,
                                                 .shadow_color = gfx_fade(T.shadow, 0.7f) }) }) {
-        lay_text(FW_REGULAR, 12, T.text, tip);
+        lay_label_center(FW_REGULAR, 12, T.text, tip);
     }
     lay_end();
+}
+
+/* ---------------------------------------------------------------- phone */
+
+static void paint_wrap(Rectangle r, const void *data)
+{
+    gfx_text_wrap(FW_REGULAR, 12, r.x, r.y, r.width, 3, T.text2, data);
+}
+
+static void wrapped(const char *text, float width)
+{
+    int lines = gfx_text_wrap(FW_REGULAR, 12, 0, 0, width, 3, BLANK, text);
+    lay_paint(FIXED(width), FIXED(lines * 16 + 2), paint_wrap, text, strlen(text) + 1);
+}
+
+static void phone_action(Ui *u, int id, const char *glyph, const char *label)
+{
+    Decor d = { .radius = 4, .hit = ID_PHONEACT, .arg = id,
+                .fill = ui_hot(u, ID_PHONEACT, id) ? T.card_hover : BLANK };
+    CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(34) }, .padding = { 10, 10, 0, 0 }, .childGap = 12,
+                               .childAlignment.y = CENTER_Y },
+                   .custom = lay_decor(d) }) {
+        lay_glyph(glyph, 15, T.text);
+        lay_label(FW_REGULAR, 13, T.text, label);
+    }
+}
+
+// The linked phone, as Phone Link shows it beside Start.
+static void phone_panel(Ui *u, float x, float y, float ph)
+{
+    float inner = PHONE_W - 32;
+    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(PHONE_W), FIXED(ph) },
+                               .padding = { 16, 16, 20, 12 }, .childGap = 4 },
+                   .floating = AT(x, y), .clip = { .vertical = true }, .custom = lay_decor(panel_decor(8)) }) {
+        const char *name = phone.id[0] ? phone.name : "Mobile device";
+        char status[96] = "";
+        if (!phone.known) str_copy(status, sizeof status, "Looking for your phone…");
+        else if (phone.id[0] && !phone.reachable) str_copy(status, sizeof status, "Not reachable");
+        else if (phone.id[0] && phone.battery < 0) str_copy(status, sizeof status, "Connected");
+        else if (phone.id[0])
+            snprintf(status, sizeof status, "Connected · %d%%%s", phone.battery, phone.charging ? ", charging" : "");
+        CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .childGap = 12, .childAlignment.y = CENTER_Y } }) {
+            glyph_tile("phone", 40);
+            CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT }, .childGap = 6 } }) {
+                lay_label(FW_SEMIBOLD, 14, T.text, name);
+                if (status[0]) lay_label(FW_REGULAR, 12, T.text2, status);
+            }
+        }
+        lay_space(FIXED(0), FIXED(8));
+        if (phone.known && !phone.id[0]) {
+            wrapped("No phone is paired yet. Install KDE Connect on your phone and pair it with this PC.", inner);
+            lay_space(FIXED(0), FIXED(6));
+        }
+        if (phone.known && phone.reachable) {
+            phone_action(u, PHONE_RING, "bell", "Ring phone");
+            phone_action(u, PHONE_MESSAGES, "message", "Messages");
+            phone_action(u, PHONE_CLIPBOARD, "send", "Send clipboard");
+        }
+        phone_action(u, PHONE_APP, "external", "Open KDE Connect");
+        if (phone.nnotes) {
+            lay_space(FIXED(0), FIXED(10));
+            CLAY_AUTO_ID({ .layout = { .padding = { 2, 0, 0, 4 } } }) {
+                lay_text(FW_SEMIBOLD, 13, T.text, "Notifications");
+            }
+        }
+        for (int i = 0; i < phone.nnotes; i++) {
+            const PhoneNote *n = &phone.notes[i];
+            CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(inner), FIT }, .padding = { 10, 10, 8, 8 },
+                                       .childGap = 5 },
+                           .custom = lay_decor((Decor){ .radius = 6, .fill = T.card, .border = 1, .line = T.stroke }) }) {
+                lay_label(FW_REGULAR, 11.5f, T.text2, n->app);
+                if (n->title[0]) lay_label(FW_SEMIBOLD, 13, T.text, n->title);
+                if (n->text[0]) wrapped(n->text, inner - 20);
+            }
+            lay_space(FIXED(0), FIXED(2));
+        }
+    }
 }
 
 /* ---------------------------------------------------------------- overlays */
@@ -1293,31 +2056,63 @@ static Decor card_decor(void)
                     .border = 1, .line = T.stroke_strong, .hit = ID_PANEL };
 }
 
-// A category opened from its card.
+// A category opened from its card, or a pinned folder.
 static void folder_overlay(Ui *u, float x, float y, float pw, float ph)
 {
-    int cols = pw >= 500 ? 5 : pw >= 380 ? 4 : 3, n = cat_n[folder], rows = (n + cols - 1) / cols;
+    const Pin *p = group >= 0 ? &pins[group] : NULL;
+    int kids[MAX_KIDS], n = 0;
+    if (p)
+        for (int i = 0; i < p->nkids; i++)
+            if (pins_shown(&p->kids[i])) kids[n++] = i;
+    if (!p) n = cat_n[category];
+    int cols = pw >= 500 ? 5 : pw >= 380 ? 4 : 3;
+    if (p) cols = n < 3 ? 3 : n < cols ? n : 4;
+    int rows = (n + cols - 1) / cols;
     float cw = 88, w = cols * cw + 32, grid_h = fminf(rows * CELL_H, ph - 140);
     CLAY_AUTO_ID(scrim(x, y, pw, ph)) {
-        CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(w), FIT },
-                                   .padding = CLAY_PADDING_ALL(16), .childGap = 12 },
-                       .custom = lay_decor(card_decor()) }) {
-            CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(28) }, .padding = { 8, 0, 0, 0 },
-                                       .childAlignment.y = CENTER_Y } }) {
-                lay_label(FW_SEMIBOLD, 16, T.text, cat_names[folder]);
+        CLAY(CLAY_ID("start-card"), { .layout = { .layoutDirection = TTB, .sizing = { FIXED(w), FIT },
+                                                  .padding = CLAY_PADDING_ALL(16), .childGap = 12 },
+                                      .custom = lay_decor(card_decor()) }) {
+            CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(32) }, .childAlignment.y = CENTER_Y } }) {
+                if (p && naming) {
+                    LayField f = { .field = &name_field, .focused = true, .size = 15, .pad = 10 };
+                    lay_field(w - 32, 32, ID_NAME, f);
+                } else {
+                    const char *title = p ? p->item.value : cat_names[category];
+                    Decor d = { .radius = 4, .hit = p ? ID_NAME : 0,
+                                .fill = p && ui_hot(u, ID_NAME, 0) ? T.card_hover : BLANK };
+                    CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(30) }, .padding = { 8, 8, 0, 0 },
+                                               .childAlignment.y = CENTER_Y },
+                                   .custom = lay_decor(d) }) {
+                        lay_label(FW_SEMIBOLD, 16, T.text, title);
+                    }
+                }
             }
             CLAY(CLAY_ID("start-folder"),
                  { .layout = { .layoutDirection = TTB, .sizing = { FIXED(cols * cw), FIXED(grid_h) } },
-                   .clip = { .vertical = true, .childOffset = { 0, -folder_scroll } } }) {
+                   .clip = { .vertical = true, .childOffset = { 0, -roundf(over_scroll.pos) } } }) {
+                int order[MAX_KIDS + 1], shown_n = 0;
+                if (p && drag.active && drag.kind == D_KID) {
+                    for (int i = 0; i < n; i++) {
+                        if (kids[i] == drag.from) continue;
+                        if (shown_n == drag.gap) order[shown_n++] = -1;
+                        order[shown_n++] = kids[i];
+                    }
+                    if (drag.gap >= shown_n) order[shown_n++] = -1;
+                } else
+                    for (int i = 0; i < n; i++) order[shown_n++] = p ? kids[i] : cat_apps[category][i];
                 for (int first = 0; first < n; first += cols)
                     CLAY_AUTO_ID({ 0 }) {
-                        for (int i = first; i < n && i < first + cols; i++)
-                            app_cell(u, ID_FOLDERAPP, cat_apps[folder][i], apps_get(cat_apps[folder][i]), cw);
+                        for (int i = first; i < n && i < first + cols; i++) {
+                            if (!p) app_cell(u, ID_FOLDERAPP, order[i], apps_get(order[i]), cw);
+                            else if (order[i] < 0) lay_space(FIXED(cw), FIXED(CELL_H));
+                            else grid_cell(u, ID_KID, order[i], &p->kids[order[i]], NULL, NULL, cw, false);
+                        }
                     }
             }
         }
     }
-    folder_max = fmaxf(0, rows * CELL_H - grid_h);
+    over_max = fmaxf(0, rows * CELL_H - grid_h);
 }
 
 // Jump to a letter: opened from a header in the grid and list views.
@@ -1360,7 +2155,7 @@ static void index_overlay(Ui *u, float x, float y, float pw, float ph)
 // The search box: a pill, with the accent line while it has the keyboard.
 static void paint_search(Rectangle r, const void *data)
 {
-    bool active = !popup_focus(NULL, NULL);
+    bool active = !popup_focus(NULL, NULL) && !naming;
     gfx_box(r, r.height / 2, T.field, 1, T.stroke);
     if (active) gfx_rect((Rectangle){ r.x + 16, r.y + r.height - 2, r.width - 32, 2 }, 1, T.accent);
     gfx_glyph("search", r.x + 15, r.y + (r.height - 16) / 2, 16, T.text2);
@@ -1381,20 +2176,81 @@ static void paint_search(Rectangle r, const void *data)
     gfx_pop_clip();
 }
 
+// The page's scrollbar: a thin thumb that widens under the pointer and drags.
+static void thumb(Rectangle view, float *y, float *h)
+{
+    float content = view.height + scroll_max;
+    *h = fmaxf(30, view.height * view.height / content);
+    *y = view.y + (view.height - *h) * (scroll_max ? page_scroll.pos / scroll_max : 0);
+}
+
+static void scrollbar(Ui *u)
+{
+    if (scroll_max < 1) return;
+    Rectangle v = lay_rect(CLAY_ID("start-page"));
+    float y, h;
+    thumb(v, &y, &h);
+    bool hot = ui_hot(u, ID_SCROLLBAR, 0) || drag.kind == D_BAR;
+    gfx_rect((Rectangle){ v.x + v.width - (hot ? 8 : 5), y, hot ? 6 : 3, h }, hot ? 3 : 1.5f, T.stroke_strong);
+    ui_hit(u, (Rectangle){ v.x + v.width - 12, v.y, 12, v.height }, ID_SCROLLBAR, 0);
+}
+
+static void drag_over(float x, float y);
+
+// Scrolls while something is dragged near the top or bottom of the page.
+static bool drag_scroll(void)
+{
+    if (!drag.active || (drag.kind != D_PIN && drag.kind != D_NEW) || page != PAGE_HOME) return false;
+    Rectangle v = lay_rect(CLAY_ID("start-page"));
+    if (drag.x < v.x || drag.x > v.x + v.width) return false;
+    float dir = drag.y > v.y - 56 && drag.y < v.y + 24 ? -1 : drag.y > v.y + v.height - 32 && drag.y < v.y + v.height ? 1 : 0;
+    if (!dir) {
+        drag.scrolled = 0;
+        return false;
+    }
+    double now = now_s(); // the same speed at any refresh rate
+    float dt = drag.scrolled ? fminf((float)(now - drag.scrolled), 0.05f) : 1 / 60.f;
+    drag.scrolled = now;
+    float to = fmaxf(0, fminf(page_scroll.pos + dir * 720 * dt, scroll_max));
+    if (to == page_scroll.pos) return false;
+    scroll_jump(&page_scroll, to);
+    drag_over(drag.x, drag.y);
+    return true;
+}
+
 static void draw_start(Win *w, Ui *u, float t)
 {
     float W = (float)w->width, H = (float)w->height;
-    float pw = fminf(760, W - 16), ph = fminf(search_mode ? 700 : 840, H - 24);
-    float x = cfg.center_taskbar ? roundf((W - pw) / 2) : 12;
-    float y = H - ph - 12 + (1 - t) * 40;
+    surface_h = H;
+    large = !strcmp(cfg.start_size, "large") ||
+            (strcmp(cfg.start_size, "small") && screen_width >= 1440 && screen_height >= 900);
+    float pw = fminf(large ? 850 : 660, W - 16), ph = fminf(search_mode ? 700 : 840, H - 24);
     bool typed = query.text[0] != 0, home = !typed && !search_mode;
+    bool linked = phone_here && cfg.start_phone, side = linked && phone_open && home;
+    float sw = side ? PHONE_W + 8 : 0;
+    if (side && pw + sw > W - 16) pw = fmaxf(420, W - 16 - sw);
+    float x = cfg.center_taskbar ? roundf((W - pw - sw) / 2) : 12;
+    float y = H - ph - 12 + (1 - t) * 40;
     float body_h = ph - 77 - (home ? FOOTER_H : 0);
+    panel = (Rectangle){ x, y, pw + sw, ph };
+
+    bool moving = scroll_step(&page_scroll, scroll_max);
+    moving |= scroll_step(&over_scroll, over_max);
+    if (home) moving |= drag_scroll();
 
     lay_begin(u, W, H);
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(pw), FIXED(ph) } },
                    .floating = AT(x, y), .custom = lay_decor(panel_decor(8)) }) {
-        CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(76) }, .padding = { PAD, PAD, 24, 16 } } }) {
+        CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(76) }, .padding = { PAD, PAD, 24, 16 }, .childGap = 8 } }) {
             CLAY_AUTO_ID({ .layout.sizing = { GROW, FIXED(36) }, .custom = lay_decor((Decor){ .paint = paint_search }) }) {}
+            if (linked) {
+                Decor d = { .radius = 18, .border = 1, .line = T.stroke, .hit = ID_PHONE,
+                            .fill = phone_open ? T.accent_soft : ui_hot(u, ID_PHONE, 0) ? T.card_hover : T.field };
+                CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(36), FIXED(36) }, .childAlignment = { CENTER_X, CENTER_Y } },
+                               .custom = lay_decor(d) }) {
+                    lay_glyph("phone", 16, T.text);
+                }
+            }
         }
         lay_line();
         if (typed) view_results(u, pw, body_h);
@@ -1403,32 +2259,37 @@ static void draw_start(Win *w, Ui *u, float t)
         else view_home(u, pw, body_h);
         if (home) footer(u, pw);
     }
-    if (folder >= 0 && home) folder_overlay(u, x, y, pw, ph);
+    if (side) phone_panel(u, x + pw + 8, y, ph);
+    if (group >= npins || (group >= 0 && pins[group].item.kind != 'f')) group = -1;
+    if ((category >= 0 || group >= 0) && home) folder_overlay(u, x, y, pw, ph);
     if (index_open && home) index_overlay(u, x, y, pw, ph);
-    if (drag.active && drag.from < npinned) // the app being moved
+    if (drag.active && (drag.kind == D_PIN || drag.kind == D_NEW || drag.kind == D_KID))
         CLAY_AUTO_ID({ .floating = { .attachTo = CLAY_ATTACH_TO_ROOT, .offset = { drag.x - 16, drag.y - 20 },
                                      .zIndex = 10 } }) {
-            lay_app(pinned[drag.from], pinned[drag.from]->name, 32);
+            const Pin *p = NULL;
+            if (drag.kind == D_PIN && drag.from < nshown) p = &pins[shown[drag.from]];
+            item_icon(&drag.item, p, 32);
         }
     lay_end();
 
-    if ((folder >= 0 || index_open) && home) { // the keyboard stays in the overlay
-        int scrim = -1;
+    bool overlay = (category >= 0 || group >= 0 || index_open) && home;
+    if (overlay) { // the keyboard stays in the overlay
+        int at = -1;
         for (int i = 0; i < u->nhit; i++)
-            if (u->hits[i].id == ID_SCRIM) scrim = i;
-        for (int i = 0; i < scrim; i++)
+            if (u->hits[i].id == ID_SCRIM) at = i;
+        for (int i = 0; i < at; i++)
             if (u->hits[i].id >= 100) u->hits[i].id = ID_UNDER;
     }
     if (home) {
         Clay_ScrollContainerData list = Clay_GetScrollContainerData(CLAY_ID("start-page"));
         if (list.found) {
             scroll_max = fmaxf(0, list.contentDimensions.height - list.scrollContainerDimensions.height);
-            if (scroll > scroll_max) scroll = scroll_max;
-            if (folder < 0 && !index_open)
-                ui_scrollbar(lay_rect(CLAY_ID("start-page")), list.contentDimensions.height, scroll);
+            if (page_scroll.pos > scroll_max) scroll_jump(&page_scroll, scroll_max), moving = true;
+            if (!overlay) scrollbar(u);
         }
-        footer_tooltip(u, W, H);
+        tooltip(u, W, H);
     }
+    if (moving) win_redraw(w);
 }
 
 /* ---------------------------------------------------------------- input */
@@ -1442,85 +2303,65 @@ static void open_start(void)
     }
     update_known();
     scan_files();
-    collect_pinned();
+    pins_load();
+    refresh_shown();
+    apps_uses_load();
+    nopened = recent_files(opened, MAX_RECENT);
     build_recs();
     build_categories();
+    jumps_for[0] = 0;
     tf_set(&query, "");
     selected = nresults = 0;
     page = PAGE_HOME;
     tab = 0;
-    folder = -1;
-    index_open = pins_all = false;
-    scroll = folder_scroll = 0;
+    category = group = -1;
+    index_open = naming = false;
+    scroll_jump(&page_scroll, 0);
+    scroll_jump(&over_scroll, 0);
     memset(&drag, 0, sizeof drag);
+    phone_here = cfg.start_phone && phone_available();
+    if (phone_here) phone_refresh();
 }
 
-static void close_overlay(void)
+void start_tick(void)
 {
-    bool keyboard = popup_focus(NULL, NULL);
-    if (folder >= 0 && keyboard) popup_focus_set(ID_CAT, folder);
-    folder = -1;
-    index_open = false;
-}
-
-static void app_context(const App *a, float x, float y, bool in_pins)
-{
-    target_app = a;
-    target_path[0] = 0;
-    MenuItem m[10];
-    int n = 0, at = pin_index(a);
-    m[n++] = (MenuItem){ "Open", "external", NULL, A_OPEN };
-    m[n++] = at >= 0 ? (MenuItem){ "Unpin from Start", "unpin", NULL, A_UNPIN }
-                     : (MenuItem){ "Pin to Start", "pin", NULL, A_PIN };
-    if (in_pins && at > 0) {
-        m[n++] = (MenuItem){ "Move to front", "arrow-up", NULL, A_FRONT };
-        m[n++] = (MenuItem){ "Move left", "chevron-left", NULL, A_LEFT };
-    }
-    if (in_pins && at >= 0 && at < npinned - 1) m[n++] = (MenuItem){ "Move right", "chevron-right", NULL, A_RIGHT };
-    m[n++] = (MenuItem){ .separator = true };
-    m[n++] = taskbar_pinned(a) ? (MenuItem){ "Unpin from taskbar", "unpin", NULL, A_UNTASKBAR }
-                               : (MenuItem){ "Pin to taskbar", "pin", NULL, A_TASKBAR };
-    m[n++] = (MenuItem){ "Change icon…", "image", NULL, A_ICON };
-    m[n++] = (MenuItem){ "Open file location", "folder", NULL, A_LOCATION };
-    menu_show(x, y, m, n, act);
-}
-
-static void file_context(const File *f, float x, float y, bool recommended)
-{
-    target_app = NULL;
-    str_copy(target_path, sizeof target_path, f->path);
-    MenuItem m[5];
-    int n = 0;
-    m[n++] = (MenuItem){ "Open", "external", NULL, A_OPEN };
-    m[n++] = (MenuItem){ "Open file location", "folder", NULL, A_LOCATION };
-    m[n++] = (MenuItem){ "Copy path", "copy", NULL, A_COPYPATH };
-    if (recommended) m[n++] = (MenuItem){ "Remove from list", "close", NULL, A_HIDE };
-    menu_show(x, y, m, n, act);
-}
-
-static void menu_above(Rectangle r, const MenuItem *m, int n)
-{
-    menu_show(r.x + r.width / 2 - menu_width(m, n) / 2, r.y - menu_height(m, n) - 8, m, n, act);
+    if (phone_here && phone_open) phone_tick();
 }
 
 static void click_start(Ui *u, const Hit *h, const Event *e)
 {
-    if (drag.active) return; // the release drops the app instead
+    if (drag.active) return; // the release drops it instead
     bool keyboard = popup_focus(NULL, NULL);
+    if (naming && h->id != ID_NAME) commit_name();
     switch (h->id) {
-    case ID_APP: launch(pinned[h->arg]); break;
+    case ID_PIN:
+        if (h->arg >= nshown) break;
+        if (pins[shown[h->arg]].item.kind == 'f') open_group(shown[h->arg], keyboard);
+        else open_item(&pins[shown[h->arg]].item);
+        break;
+    case ID_KID:
+        if (group >= 0 && h->arg < pins[group].nkids) open_item(&pins[group].kids[h->arg]);
+        break;
+    case ID_NAME:
+        if (!naming) start_naming();
+        break;
+    case ID_TOP:
     case ID_ALLAPP:
+    case ID_MOST:
     case ID_FOLDERAPP:
     case ID_CATICON: launch(apps_get(h->arg)); break;
-    case ID_SHOWALL: pins_all = !pins_all; break;
+    case ID_SHOWALL:
+        cfg.start_pins_all = !cfg.start_pins_all;
+        config_save();
+        break;
     case ID_MORE:
         page = PAGE_MORE;
-        scroll = 0;
+        scroll_jump(&page_scroll, 0);
         if (keyboard) popup_focus_set(ID_BACK, 0);
         break;
     case ID_BACK:
         page = PAGE_HOME;
-        scroll = 0;
+        scroll_jump(&page_scroll, 0);
         if (keyboard) popup_focus_set(ID_MORE, 0);
         break;
     case ID_RECENT: open_rec(h->arg); break;
@@ -1531,13 +2372,13 @@ static void click_start(Ui *u, const Hit *h, const Event *e)
             { "Grid", grid ? "check" : NULL, NULL, A_GRID },
             { "List", list ? "check" : NULL, NULL, A_LIST },
         };
-        menu_show(h->r.x + h->r.width - 190, h->r.y + h->r.height + 4, m, 3, act);
+        show_menu(h->r.x + h->r.width - 190, h->r.y + h->r.height + 4, m, 3);
         break;
     }
     case ID_CAT:
-        folder = h->arg;
-        folder_scroll = 0;
-        if (keyboard && cat_n[folder]) popup_focus_set(ID_FOLDERAPP, cat_apps[folder][0]);
+        category = h->arg;
+        scroll_jump(&over_scroll, 0);
+        if (keyboard && cat_n[category]) popup_focus_set(ID_FOLDERAPP, cat_apps[category][0]);
         break;
     case ID_SCRIM: close_overlay(); break;
     case ID_LETTER:
@@ -1547,15 +2388,22 @@ static void click_start(Ui *u, const Hit *h, const Event *e)
     case ID_JUMP: {
         index_open = false;
         Clay_ElementData at = Clay_GetElementData(CLAY_IDI("start-letter", h->arg));
-        if (at.found) {
-            scroll += at.boundingBox.y - lay_rect(CLAY_ID("start-page")).y - 4;
-            scroll = fmaxf(0, fminf(scroll, scroll_max));
-        }
+        if (at.found)
+            scroll_to(&page_scroll, page_scroll.pos + at.boundingBox.y - lay_rect(CLAY_ID("start-page")).y - 4,
+                      scroll_max);
         if (keyboard) popup_focus_set(ID_LETTER, h->arg);
         break;
     }
     case ID_RESULT: activate_result(h->arg); break;
     case ID_TAB:
+        if (h->arg == TAB_MORE) {
+            MenuItem m[NMORE];
+            for (int i = 0; i < NMORE; i++)
+                m[i] = (MenuItem){ more_names[i], tab == TAB_MORE && more_kind == i ? "check" : NULL, NULL,
+                                   A_MORE_KIND + i };
+            show_menu(h->r.x, h->r.y + h->r.height + 4, m, NMORE);
+            break;
+        }
         tab = h->arg;
         search();
         break;
@@ -1565,91 +2413,137 @@ static void click_start(Ui *u, const Hit *h, const Event *e)
             activate_result(selected);
             break;
         }
-        target_app = results[selected].type == R_APP ? apps_get(results[selected].index) : NULL;
-        str_copy(target_path, sizeof target_path, results[selected].type == R_FILE ? files[results[selected].index].path : "");
+        target.pin = target.kid = -1;
+        if (!result_item(&results[selected], &target.item)) break;
+        menu_x = e->x;
+        menu_y = e->y;
         act(h->arg);
         break;
     case ID_USER: {
-        MenuItem m[] = {
-            { "Change account settings", "gear", NULL, A_ACCOUNT },
-            { "Lock", "lock", NULL, A_LOCK, .disabled = !shell_power_available("lock") },
-            { "Sign out", "logout", NULL, A_SIGNOUT, .disabled = !shell_power_available("signout") },
-        };
-        menu_above(h->r, m, 3);
+        MenuItem m[4];
+        int n = 0;
+        m[n++] = (MenuItem){ "Change account settings", "gear", NULL, A_ACCOUNT };
+        m[n++] = (MenuItem){ "Lock", "lock", NULL, A_LOCK, .disabled = !shell_power_available("lock") };
+        m[n++] = (MenuItem){ "Sign out", "logout", NULL, A_SIGNOUT, .disabled = !shell_power_available("signout") };
+        if (shell_power_available("switch")) m[n++] = (MenuItem){ "Switch user", "user", NULL, A_SWITCH };
+        menu_above(h->r, m, n);
         break;
     }
     case ID_PLACE: {
-        const char *dir = places[h->arg].dir;
+        if (h->arg >= NPLACES) break;
+        const StartPlace *p = &start_places[h->arg];
         popup_close();
-        if (!strcmp(dir, "settings")) shell_launch("winlose-settings");
-        else open_path(user_dir(dir));
+        if (!strcmp(p->key, "settings")) shell_launch("winlose-settings");
+        else if (!strcmp(p->key, "network")) spawn("exec winlose-app settings system");
+        else if (!strcmp(p->key, "files")) shell_launch("winlose-files");
+        else open_path(p->dir ? user_dir(p->dir) : home_dir());
         break;
     }
     case ID_POWER: {
         MenuItem m[] = {
+            { "Lock", "lock", NULL, A_LOCK, .disabled = !shell_power_available("lock") },
             { "Sleep", "sleep", NULL, A_SLEEP, .disabled = !shell_power_available("sleep") },
             { "Shut down", "power", NULL, A_SHUTDOWN, .disabled = !shell_power_available("shutdown") },
             { "Restart", "restart", NULL, A_RESTART, .disabled = !shell_power_available("restart") },
         };
-        menu_above(h->r, m, 3);
+        menu_above(h->r, m, 4);
         break;
     }
+    case ID_PHONE:
+        phone_open = !phone_open;
+        if (phone_open) phone_refresh();
+        break;
+    case ID_PHONEACT:
+        phone_do(h->arg);
+        popup_close();
+        break;
+    case ID_LINK: act(A_SETTINGS); break;
     default: break;
     }
 }
 
 static void context_start(Ui *u, const Hit *h, const Event *e)
 {
+    PinItem it;
+    target.pin = target.kid = -1;
     switch (h->id) {
     case 0: popup_close(); break;
     case ID_SCRIM: close_overlay(); break;
-    case ID_APP: app_context(pinned[h->arg], e->x, e->y, !search_mode); break;
+    case ID_PIN:
+        if (h->arg >= nshown) break;
+        target.pin = shown[h->arg];
+        it = pins[target.pin].item;
+        item_menu(&it, AT_PIN, e->x, e->y);
+        break;
+    case ID_KID:
+        if (group < 0 || h->arg >= pins[group].nkids) break;
+        target.pin = group;
+        target.kid = h->arg;
+        it = pins[group].kids[h->arg];
+        item_menu(&it, AT_KID, e->x, e->y);
+        break;
+    case ID_TOP:
     case ID_ALLAPP:
+    case ID_MOST:
     case ID_FOLDERAPP:
-    case ID_CATICON: app_context(apps_get(h->arg), e->x, e->y, false); break;
+    case ID_CATICON:
+        it = app_item(apps_get(h->arg)->id);
+        item_menu(&it, AT_APP, e->x, e->y);
+        break;
     case ID_RECENT:
         if (h->arg >= nrecs) break;
-        if (recs[h->arg].app) {
-            target_app = recs[h->arg].app;
-            MenuItem m[] = {
-                { "Open", "external", NULL, A_OPEN },
-                { "Pin to Start", "pin", NULL, A_PIN, .disabled = pin_index(target_app) >= 0 },
-                { "Remove from list", "close", NULL, A_HIDE },
-            };
-            menu_show(e->x, e->y, m, 3, act);
-        } else
-            file_context(recs[h->arg].file, e->x, e->y, true);
+        it = recs[h->arg].path ? file_item(recs[h->arg].path) : app_item(recs[h->arg].app);
+        item_menu(&it, AT_RECENT, e->x, e->y);
         break;
     case ID_RESULT:
         if (h->arg >= nresults) break;
         selected = h->arg;
-        if (results[selected].type == R_APP) app_context(apps_get(results[selected].index), e->x, e->y, false);
-        else if (results[selected].type == R_FILE) file_context(&files[results[selected].index], e->x, e->y, false);
+        if (result_item(&results[selected], &it)) item_menu(&it, AT_RESULT, e->x, e->y);
         break;
-    default: break;
+    default: { // anywhere else in Start
+        if (search_mode || query.text[0]) break;
+        MenuItem m[] = { { "Start settings", "gear", NULL, A_SETTINGS } };
+        show_menu(e->x, e->y, m, 1);
+        break;
+    }
     }
 }
 
 static bool key_start(const Event *e)
 {
-    int focus_id = 0;
-    bool focused = popup_focus(&focus_id, NULL);
+    int focus_id = 0, focus_arg = 0;
+    bool focused = popup_focus(&focus_id, &focus_arg);
     bool shift = e->mods & MOD_SHIFT;
+    if (naming) {
+        if (e->sym == XKB_KEY_Escape) naming = false;
+        else if (e->sym == XKB_KEY_Return || e->sym == XKB_KEY_KP_Enter || e->sym == XKB_KEY_Tab) commit_name();
+        else tf_key(&name_field, e);
+        return true;
+    }
+    if (e->sym == XKB_KEY_F2) {
+        if (group >= 0) start_naming();
+        else if (focused && focus_id == ID_PIN && focus_arg < nshown && pins[shown[focus_arg]].item.kind == 'f') {
+            open_group(shown[focus_arg], false);
+            start_naming();
+        }
+        return true;
+    }
     if (e->sym == XKB_KEY_Escape) {
-        if (folder >= 0 || index_open) close_overlay();
+        if (category >= 0 || group >= 0 || index_open) close_overlay();
         else if (query.text[0]) {
             tf_set(&query, "");
             nresults = 0;
             popup_focus_hide();
         } else if (page == PAGE_MORE) {
             page = PAGE_HOME;
-            scroll = 0;
+            scroll_jump(&page_scroll, 0);
         } else
             return false;
         return true;
     }
     if (query.text[0] && (e->mods & MOD_CTRL) && (e->sym == XKB_KEY_Tab || e->sym == XKB_KEY_ISO_Left_Tab)) {
-        tab = (tab + (shift ? 3 : 1)) % 4;
+        int main_tab = tab == TAB_MORE ? TAB_ALL : tab;
+        tab = (main_tab + (shift ? TAB_MORE - 1 : 1)) % TAB_MORE;
         popup_focus_hide();
         search();
         return true;
@@ -1676,7 +2570,7 @@ static bool key_start(const Event *e)
                 return true;
             }
             if (e->sym == XKB_KEY_Right && preview && !focused && query.cursor >= (int)strlen(query.text)) {
-                Action actions[6];
+                Action actions[MAX_ACTIONS];
                 result_actions(&results[selected], actions);
                 popup_focus_set(ID_ACTION, actions[0].id);
                 return true;
@@ -1693,15 +2587,15 @@ static bool key_start(const Event *e)
     }
     if (focused && e->sym == XKB_KEY_space) return false;
     if (e->sym == XKB_KEY_Page_Down || e->sym == XKB_KEY_Page_Up) {
-        float by = e->sym == XKB_KEY_Page_Down ? 320 : -320;
-        scroll = fmaxf(0, fminf(scroll + by, scroll_max));
+        float by = lay_rect(CLAY_ID("start-page")).height * 0.85f;
+        scroll_to(&page_scroll, page_scroll.target + (e->sym == XKB_KEY_Page_Down ? by : -by), scroll_max);
         return true;
     }
     char before[1024];
     str_copy(before, sizeof before, query.text);
     bool used = tf_key(&query, e);
     if (used && strcmp(before, query.text)) {
-        folder = -1;
+        category = group = -1;
         index_open = false;
         popup_focus_hide();
         search();
@@ -1711,68 +2605,242 @@ static bool key_start(const Event *e)
 
 static void scroll_start(const Event *e)
 {
-    if (folder >= 0) {
-        folder_scroll = fmaxf(0, fminf(folder_scroll + e->scroll * 3, folder_max));
+    if (category >= 0 || group >= 0) {
+        scroll_event(&over_scroll, e, over_max);
         return;
     }
     if (query.text[0] || search_mode || index_open) return;
-    scroll = fmaxf(0, fminf(scroll + e->scroll * 3, scroll_max));
+    scroll_event(&page_scroll, e, scroll_max);
 }
 
 // Scrolls the page (or folder) so that the focused item shows.
 static void reveal_start(const Hit *h)
 {
-    bool in_folder = h->id == ID_FOLDERAPP;
-    if (!in_folder && h->id != ID_APP && h->id != ID_SHOWALL && h->id != ID_MORE && h->id != ID_BACK &&
-        h->id != ID_RECENT && h->id != ID_VIEW && h->id != ID_CAT && h->id != ID_LETTER && h->id != ID_ALLAPP)
+    bool in_folder = h->id == ID_FOLDERAPP || h->id == ID_KID;
+    if (!in_folder && h->id != ID_PIN && h->id != ID_SHOWALL && h->id != ID_MORE && h->id != ID_BACK &&
+        h->id != ID_RECENT && h->id != ID_VIEW && h->id != ID_CAT && h->id != ID_LETTER && h->id != ID_ALLAPP &&
+        h->id != ID_MOST && h->id != ID_LINK)
         return;
     if (search_mode || query.text[0]) return;
     Rectangle view = lay_rect(in_folder ? CLAY_ID("start-folder") : CLAY_ID("start-page"));
-    float *s = in_folder ? &folder_scroll : &scroll, max = in_folder ? folder_max : scroll_max;
+    Scroll *s = in_folder ? &over_scroll : &page_scroll;
+    float max = in_folder ? over_max : scroll_max, to = s->target;
     Rectangle r = h->full.height > 0 ? h->full : h->r;
+    r.y -= s->target - s->pos; // where it will be
     float margin = h->id == ID_CAT ? 40 : 8; // the label under a card
-    if (r.y < view.y + 4) *s -= view.y + 4 - r.y;
-    else if (r.y + r.height > view.y + view.height - margin) *s += r.y + r.height - (view.y + view.height - margin);
-    if (h->id == ID_APP && h->arg < pin_cols && !in_folder) *s = 0;
-    *s = fmaxf(0, fminf(*s, max));
+    if (r.y < view.y + 4) to -= view.y + 4 - r.y;
+    else if (r.y + r.height > view.y + view.height - margin) to += r.y + r.height - (view.y + view.height - margin);
+    if (h->id == ID_PIN && h->arg < pin_cols && !in_folder) to = 0;
+    if (to != s->target) scroll_to(s, to, max);
+}
+
+/* ---- dragging ---- */
+
+static bool in_rect(Rectangle r, float x, float y)
+{
+    return x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height;
+}
+
+// Where a dragged pin would go: before or after its neighbours, or into one.
+static void drag_over(float x, float y)
+{
+    drag.merge = -1;
+    if (drag.kind == D_KID) {
+        Rectangle card = lay_rect(CLAY_ID("start-card"));
+        if (group >= 0 && in_rect(card, x, y)) {
+            Rectangle g = lay_rect(CLAY_ID("start-folder"));
+            int cols = (int)roundf(g.width / 88), n = pins[group].nkids;
+            int col = (int)floorf((x - g.x) / 88), row = (int)floorf((y - g.y + over_scroll.pos) / CELL_H);
+            int k = (row < 0 ? 0 : row) * cols + (col < 0 ? 0 : col >= cols ? cols - 1 : col);
+            drag.gap = k >= n ? n - 1 : k;
+            return;
+        }
+        // Out of the folder: it closes, and the pin goes to the grid.
+        drag.kind = D_NEW;
+        drag.out_of = group;
+        drag.gap = -1;
+        group = -1;
+    }
+    Rectangle g = lay_rect(CLAY_ID("start-pins"));
+    bool over = cfg.start_show_pinned && page == PAGE_HOME && x >= g.x && x < g.x + g.width && y >= g.y - 48 &&
+                y < g.y + g.height + CELL_H / 2;
+    if (!over) {
+        drag.gap = drag.kind == D_PIN ? drag.from : -1;
+        return;
+    }
+    int col = (int)floorf((x - g.x - (PAD - 8)) / pin_cell), row = (int)floorf((y - g.y) / CELL_H);
+    col = col < 0 ? 0 : col >= pin_cols ? pin_cols - 1 : col;
+    row = row < 0 ? 0 : row;
+    int k = row * pin_cols + col;
+    int order[MAX_PINS + 1], n = pin_order(order);
+    int end = drag.kind == D_PIN ? nshown - 1 : nshown;
+    if (drag.gap < 0) {
+        drag.gap = k > end ? end : k;
+        return;
+    }
+    if (k >= n) {
+        drag.gap = end;
+        return;
+    }
+    if (order[k] < 0) return; // over the gap
+    if (drag.item.kind == 'f') { // folders do not nest
+        drag.gap = k;
+        return;
+    }
+    float fx = (x - g.x - (PAD - 8)) / pin_cell - col, fy = (y - g.y) / CELL_H - row;
+    if (fx > 0.22f && fx < 0.78f && fy > 0.08f && fy < 0.85f) { // over its middle: a folder
+        if (!(drag.out_of >= 0 && shown[order[k]] == drag.out_of)) drag.merge = order[k];
+        return;
+    }
+    bool same_row = drag.gap / pin_cols == k / pin_cols;
+    if (!same_row || (k > drag.gap ? fx >= 0.78f : fx <= 0.22f)) drag.gap = k > end ? end : k;
 }
 
 static void drag_start(const Hit *h, const Event *e)
 {
     if (e->type == EV_PRESS) {
-        drag.active = drag.down = false;
-        if (h->id != ID_APP || search_mode || query.text[0]) return;
-        drag.down = true;
-        drag.from = h->arg;
+        memset(&drag, 0, sizeof drag);
+        drag.gap = drag.merge = drag.out_of = -1;
+        scroll_jump(&page_scroll, page_scroll.pos); // a press stops coasting
+        if (h->id == ID_SCROLLBAR) {
+            float y, height;
+            thumb(lay_rect(CLAY_ID("start-page")), &y, &height);
+            drag.kind = D_BAR;
+            drag.active = true;
+            drag.grab = e->y >= y && e->y < y + height ? e->y - y : height / 2;
+        } else if (search_mode || query.text[0] || naming) {
+            return;
+        } else if (h->id == ID_PIN && h->arg < nshown && page == PAGE_HOME) {
+            drag.kind = D_PIN;
+            drag.from = drag.gap = h->arg;
+            drag.item = pins[shown[h->arg]].item;
+        } else if (h->id == ID_KID && group >= 0 && h->arg < pins[group].nkids) {
+            drag.kind = D_KID;
+            drag.from = h->arg;
+            drag.item = pins[group].kids[h->arg];
+        } else if (h->id == ID_ALLAPP || h->id == ID_MOST || h->id == ID_CATICON || h->id == ID_FOLDERAPP) {
+            drag.kind = D_NEW;
+            drag.item = app_item(apps_get(h->arg)->id);
+            int kid, at = pins_find('a', drag.item.value, &kid);
+            if (at >= 0 && kid < 0) // already pinned: move that pin
+                for (int s = 0; s < nshown; s++)
+                    if (shown[s] == at) drag.kind = D_PIN, drag.from = drag.gap = s;
+        }
         drag.x0 = drag.x = e->x;
         drag.y0 = drag.y = e->y;
-    } else if (drag.down) {
-        drag.x = e->x;
-        drag.y = e->y;
-        if (fabsf(e->x - drag.x0) + fabsf(e->y - drag.y0) > 8) drag.active = true;
+        if (drag.kind != D_BAR) return;
     }
+    if (!drag.kind) return;
+    drag.x = e->x;
+    drag.y = e->y;
+    if (drag.kind == D_BAR) {
+        Rectangle v = lay_rect(CLAY_ID("start-page"));
+        float y, height;
+        thumb(v, &y, &height);
+        float to = (e->y - drag.grab - v.y) / (v.height - height) * scroll_max;
+        scroll_jump(&page_scroll, fmaxf(0, fminf(to, scroll_max)));
+        return;
+    }
+    if (!drag.active && fabsf(e->x - drag.x0) + fabsf(e->y - drag.y0) > 8) {
+        drag.active = true;
+        category = -1; // an app dragged from a category goes to the grid
+    }
+    if (drag.active) drag_over(e->x, e->y);
+}
+
+// A shortcut on the desktop, for something dropped there.
+static void shortcut(const PinItem *it)
+{
+    const char *desk = user_dir("DESKTOP");
+    mkdir_p(desk);
+    char path[1400];
+    if (it->kind == 'p') {
+        snprintf(path, sizeof path, "%s/%s", desk, base_name(it->value));
+        if (symlink(it->value, path)) return;
+    } else if (it->kind == 'a' || it->kind == 'u') {
+        const App *a = it->kind == 'a' ? apps_find(it->value) : NULL;
+        snprintf(path, sizeof path, "%s/%s.desktop", desk, a ? a->id : pins_name(it));
+        if (file_exists(path)) return;
+        FILE *out = fopen(path, "w");
+        if (!out) return;
+        FILE *in = a ? fopen(a->path, "r") : NULL;
+        if (in) {
+            char buf[4096];
+            for (size_t n; (n = fread(buf, 1, sizeof buf, in)) > 0;) fwrite(buf, 1, n, out);
+            fclose(in);
+        } else if (!a) {
+            char q[2400];
+            shell_quote(q, sizeof q, it->value);
+            fprintf(out, "[Desktop Entry]\nType=Application\nName=%s\nIcon=web-browser\nExec=xdg-open ", pins_name(it));
+            for (const char *s = q; *s; s++) fprintf(out, *s == '%' ? "%%%%" : "%c", *s);
+            fprintf(out, "\n");
+        }
+        fclose(out);
+        chmod(path, 0755);
+    } else
+        return;
+    desktop_refresh();
+}
+
+static void drop(float x, float y)
+{
+    if (drag.kind == D_KID) {
+        if (group >= 0) pins_move_kid(group, drag.from, drag.gap);
+        pins_changed();
+        return;
+    }
+    const App *a = drag.item.kind == 'a' ? apps_find(drag.item.value) : NULL;
+    if (y >= surface_h && a) { // onto the taskbar, below this surface
+        taskbar_pin(a, true);
+        return;
+    }
+    if (!in_rect(panel, x, y)) {
+        if (y < surface_h) shortcut(&drag.item);
+        return;
+    }
+    if (drag.kind == D_PIN && drag.from < nshown) {
+        int from = shown[drag.from];
+        if (drag.merge >= 0 && drag.merge < nshown) pins_merge(from, shown[drag.merge]);
+        else if (drag.gap >= 0 && drag.gap != drag.from) {
+            int others[MAX_PINS], n = 0;
+            for (int i = 0; i < nshown; i++)
+                if (i != drag.from) others[n++] = shown[i];
+            int to = drag.gap < n ? others[drag.gap] : others[n - 1] + 1;
+            pins_move(from, to > from ? to - 1 : to);
+        } else
+            return;
+    } else if (drag.kind == D_NEW) {
+        if (drag.merge >= 0 && drag.merge < nshown) {
+            int onto = shown[drag.merge];
+            pins_put_in(&drag.item, onto);
+            if (drag.out_of >= 0) pins_remove(drag.out_of, drag.from);
+        } else if (drag.gap >= 0) {
+            int to = drag.gap < nshown ? shown[drag.gap] : npins;
+            if (drag.out_of >= 0) pins_take_out(drag.out_of, drag.from, to);
+            else if (pins_find(drag.item.kind, drag.item.value, NULL) < 0) pins_insert(&drag.item, to);
+        } else
+            return;
+    } else
+        return;
+    pins_changed();
 }
 
 static void release_start(Ui *u, const Event *e)
 {
-    if (drag.active && e->button == MOUSE_BTN_LEFT) {
-        Rectangle g = lay_rect(CLAY_ID("start-pins"));
-        int col = (int)floorf((e->x - g.x - (PAD - 8)) / drag.cell), row = (int)floorf((e->y - g.y) / CELL_H);
-        int to = (row < 0 ? 0 : row) * pin_cols + (col < 0 ? 0 : col >= pin_cols ? pin_cols - 1 : col);
-        int count = pins_all || npinned < 2 * pin_cols ? npinned : 2 * pin_cols;
-        move_pin(drag.from, to >= count ? count - 1 : to);
-    }
+    if (drag.active && drag.kind != D_BAR && e->button == MOUSE_BTN_LEFT) drop(e->x, e->y);
     memset(&drag, 0, sizeof drag);
 }
 
-// Tab treats the letter headers and their apps as one group; the footer sits
-// outside the page, so arrows leave for it only from the last row.
+// Tab treats the letter headers and their apps as one group; the footer, the
+// phone and its button sit outside the page.
 static int group_start(int id)
 {
     switch (id) {
     case ID_USER: return -1;
     case ID_PLACE: return -2;
     case ID_POWER: return -3;
+    case ID_PHONE: return -4;
+    case ID_PHONEACT: return -5;
     case ID_LETTER: return ID_ALLAPP;
     default: return id;
     }
@@ -1790,5 +2858,5 @@ const PopupClass start_popup = {
     .reveal = reveal_start,
     .group = group_start,
     .field_above = true,
-    .first_focus = ID_APP,
+    .first_focus = ID_PIN,
 };

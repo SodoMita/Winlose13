@@ -42,6 +42,33 @@ void ui_slider(Ui *u, Rectangle r, int id, int arg, float value, bool enabled);
 float ui_slider_value(Rectangle r, float x);
 void ui_scrollbar(Rectangle view, float content_h, float scroll);
 
+// A scroll offset. The wheel and keys set a target that it eases to; a
+// touchpad moves it directly, and it coasts on after the fingers lift.
+typedef struct {
+    float pos, target;
+    float velocity;      // coasting, in px/s
+    double stepped;      // when pos last moved
+    struct {             // recent finger moves, to tell how fast they were
+        uint32_t time;
+        float by;
+    } finger[8];
+    int fingers;
+} Scroll;
+
+void scroll_jump(Scroll *s, float pos);                // at once
+void scroll_to(Scroll *s, float pos, float max);       // eased
+void scroll_event(Scroll *s, const Event *e, float max); // the wheel or a touchpad
+bool scroll_step(Scroll *s, float max);                // true while still moving
+
+// Smooth scrolling for a view that keeps its own offset, which other code may
+// also set (to show a selection, say): such a change stops the motion.
+typedef struct {
+    Scroll s;
+    float seen; // the offset this last left
+} Smooth;
+void smooth_event(Smooth *m, float *offset, const Event *e, float max);
+bool smooth_step(Smooth *m, float *offset, float max); // true while still moving
+
 typedef struct {
     char text[1024];
     int cursor;

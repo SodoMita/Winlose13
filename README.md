@@ -36,8 +36,9 @@ Lucide icons.
 ## Run
 
 Running needs labwc. These are optional: `foot` (terminal), `swaylock` (lock screen), `grim` and
-`cwebp` (screenshots), `slurp` (screenshots of a region), `wl-clipboard` (copying screenshots) and
-`unzip` (adding icon themes from `.zip` files). The terminal uses Cascadia Mono if it is installed.
+`cwebp` (screenshots), `slurp` (screenshots of a region), `wl-clipboard` (copying screenshots),
+`unzip` (adding icon themes from `.zip` files), `xdg-utils` (web results and files that open in other
+apps) and `kdeconnect` (your phone in Start). The terminal uses Cascadia Mono if it is installed.
 
 ```sh
 session/winlose-session                          # from the source tree
@@ -65,6 +66,28 @@ Icons are configurable as in KDE. **Settings → Icons** lets you:
 icon of its own: one from a theme, from the built-in art, or a picture of yours. Folder icons are
 kept in the folder's `.directory` file, as KDE does. **Your icons** on the same Settings page lists
 what you changed and resets it.
+
+## Start menu
+
+Laid out like the Windows 11 Start menu:
+
+- **Pinned**: apps, files, folders, websites and settings. Drag to reorder, or drop one icon on
+  another to make a folder (F2 renames it). Pin from Start, the desktop or Files; a website by typing
+  its address in search. A pin, or an app from All, can be dragged to the desktop or the taskbar.
+- **Recent**: newly installed apps and recently opened or saved files. **More** shows the full list.
+- **All**: by category, as a grid or a list, with your most used apps and jumping by letter.
+- **Search**: All, Apps, Documents, Web, Settings and More (Folders, Photos, Music, Videos), with a
+  preview of the selected result. Web results open in your browser, with DuckDuckGo, Google, Bing or
+  Yandex.
+- **Bottom row**: your account (lock, sign out, switch user), the folders you choose, and power.
+- **Phone**: with KDE Connect and a paired phone, the button beside the search box shows its battery
+  and notifications (needs `gdbus`), rings it, and sends it the clipboard.
+
+Right-click an app for its recent files, **Run as administrator** and **Uninstall**; the last two
+run in a terminal with `sudo`. **Switch user** appears when the display manager offers it.
+**Settings → Start** sets the size, and which sections, folders and search engine to show.
+
+Wheel and touchpad scrolling is smooth throughout, and a touchpad flick keeps coasting.
 
 ## Keys
 

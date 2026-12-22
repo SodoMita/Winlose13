@@ -301,6 +301,7 @@ enum { ID_CLIP = 800, ID_CLIP_PIN, ID_CLIP_DEL, ID_CLIP_CLEAR };
 #define THUMB_H 96
 
 static float scroll, scroll_max;
+static Smooth smooth;
 static Rectangle list_view;
 
 static void open_clipboard(void)
@@ -390,6 +391,7 @@ static void clip_card(Ui *u, int i, float width)
 
 static void draw_clipboard(Win *w, Ui *u, float t)
 {
+    if (smooth_step(&smooth, &scroll, scroll_max)) win_redraw(w);
     while (nunused) UnloadTexture(unused[--nunused]);
     float W = (float)w->width, H = (float)w->height;
     float pw = fminf(360, W - 16), ph = fminf(480, H - 16);
@@ -470,7 +472,7 @@ static bool key_clipboard(const Event *e)
 
 static void scroll_clipboard(const Event *e)
 {
-    scroll = fmaxf(0, fminf(scroll + e->scroll * 3, scroll_max));
+    smooth_event(&smooth, &scroll, e, scroll_max);
 }
 
 static void reveal_clipboard(const Hit *h)

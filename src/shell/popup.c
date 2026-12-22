@@ -7,7 +7,7 @@
 #include "shell.h"
 
 #define ID_MENU 2
-#define MAX_MENU 16
+#define MAX_MENU 32
 
 static Win *surface;
 static PopupKind current;

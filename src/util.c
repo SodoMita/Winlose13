@@ -15,6 +15,8 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "apps.h"
+#include "recent.h"
 #include "util.h"
 
 double now_s(void)
@@ -446,8 +448,20 @@ const char *file_icon_name(const char *name, bool is_dir)
     return "file";
 }
 
+// An executable .desktop file, as made by dragging a pin onto the desktop.
+bool is_shortcut(const char *path)
+{
+    size_t l = strlen(path);
+    return l > 8 && !strcmp(path + l - 8, ".desktop") && !access(path, X_OK) && !dir_exists(path);
+}
+
 void open_path(const char *path)
 {
+    App app;
+    if (is_shortcut(path) && apps_read(path, &app)) {
+        apps_launch(&app);
+        return;
+    }
     char q[2100], cmd[2200];
     shell_quote(q, sizeof q, path);
     const char *kind = file_icon_name(path, dir_exists(path));
@@ -455,7 +469,10 @@ void open_path(const char *path)
     else if (!strcmp(kind, "file-image") && !strstr(path, ".svg")) snprintf(cmd, sizeof cmd, "exec winlose-app photos %s", q);
     else if (!strcmp(kind, "file-text") || !strcmp(kind, "file-code") || !have_cmd("xdg-open"))
         snprintf(cmd, sizeof cmd, "exec winlose-app notepad %s", q);
-    else snprintf(cmd, sizeof cmd, "exec xdg-open %s", q);
+    else {
+        recent_opened("", path); // the other app does not tell us
+        snprintf(cmd, sizeof cmd, "exec xdg-open %s", q);
+    }
     spawn(cmd);
 }
 

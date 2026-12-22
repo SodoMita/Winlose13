@@ -28,11 +28,16 @@ typedef enum {
     EV_KEY, EV_CONFIGURE, EV_CLOSE, EV_FOCUS_IN, EV_FOCUS_OUT
 } EventType;
 
+enum { SCROLL_WHEEL, SCROLL_FINGER, SCROLL_CONTINUOUS, SCROLL_TILT }; // as wl_pointer's axis_source
+
 typedef struct {
     EventType type;
     float x, y;
     uint32_t button;
     float scroll;       // positive = down
+    int source;         // EV_SCROLL: wl_pointer axis source (SCROLL_*)
+    bool stop;          // EV_SCROLL: the fingers left the touchpad
+    uint32_t time;      // EV_SCROLL: the compositor's clock, in ms
     uint32_t sym;       // xkb keysym (layout independent when Ctrl/Alt/Super held)
     char text[32];      // UTF-8 produced by the key, empty for shortcuts
     uint32_t mods;

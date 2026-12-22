@@ -29,6 +29,7 @@ static int nprocs, nprev, cap, prev_cap;
 static int *shown, nshown;
 static int tab, sort_key = 1, selected_pid = -1;    // 0 name, 1 cpu, 2 memory, 3 pid
 static float scroll, scroll_max, perf_scroll, perf_max;
+static Smooth smooth, perf_smooth;
 static TextField search;
 static bool search_focus;
 static double sampled;
@@ -285,6 +286,7 @@ static void performance(float W, float height)
 
     float content = 4 + (beside ? 64 + gh : 2 * (64 + gh) + 14) + below;
     perf_max = fmaxf(0, content - height);
+    if (smooth_step(&perf_smooth, &perf_scroll, perf_max)) app_redraw();
     perf_scroll = fminf(perf_scroll, perf_max);
 
     char cpu[32], mem[64], total[32];
@@ -419,6 +421,7 @@ static void processes(Ui *u, float W, float height)
     float total_mem = sys.mem_total_gb > 0 ? sys.mem_used_gb / sys.mem_total_gb * 100 : 0;
     float list_h = height - HEAD_H - 1;
     scroll_max = fmaxf(0, nshown * ROW_H - list_h);
+    if (smooth_step(&smooth, &scroll, scroll_max)) app_redraw();
     scroll = fminf(scroll, scroll_max);
 
     CLAY_AUTO_ID({ .layout.sizing = { FIXED(W), FIXED(HEAD_H) } }) {
@@ -608,8 +611,8 @@ static bool key(const Event *e)
 
 static void scroll_list(const Event *e)
 {
-    if (tab == 0) scroll = fmaxf(0, fminf(scroll + e->scroll * 3, scroll_max));
-    else perf_scroll = fmaxf(0, fminf(perf_scroll + e->scroll * 3, perf_max));
+    if (tab == 0) smooth_event(&smooth, &scroll, e, scroll_max);
+    else smooth_event(&perf_smooth, &perf_scroll, e, perf_max);
 }
 
 static void tick(void)

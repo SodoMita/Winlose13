@@ -706,7 +706,7 @@ static void bar_event(Win *w, const Event *e)
         bar = NULL;
         return;
     }
-    if (e->type == EV_SCROLL && ui.hover_id == TB_TRAY && sys.has_volume) {
+    if (e->type == EV_SCROLL && e->scroll && ui.hover_id == TB_TRAY && sys.has_volume) {
         float v = sys.volume + (e->scroll < 0 ? 0.05f : -0.05f);
         sys_set_volume(v < 0 ? 0 : v > 1 ? 1 : v);
         win_redraw(w);

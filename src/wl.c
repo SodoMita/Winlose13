@@ -210,15 +210,45 @@ static void ptr_button(void *d, struct wl_pointer *p, uint32_t serial, uint32_t 
                 .button = button, .mods = cur_mods, .clicks = press_count };
     emit(pointer_focus, &e);
 }
-static void ptr_axis(void *d, struct wl_pointer *p, uint32_t time, uint32_t axis, wl_fixed_t value)
+// One wheel step or touchpad move arrives as several events ending in "frame".
+static struct {
+    float value;
+    int source;
+    bool moved, stopped;
+    uint32_t time;
+} axis;
+
+static void axis_flush(void)
 {
-    if (axis != WL_POINTER_AXIS_VERTICAL_SCROLL) return;
-    Event e = { .type = EV_SCROLL, .x = ptr_x, .y = ptr_y, .scroll = wl_fixed_to_double(value), .mods = cur_mods };
-    emit(pointer_focus, &e);
+    Event e = { .type = EV_SCROLL, .x = ptr_x, .y = ptr_y, .scroll = axis.value, .source = axis.source,
+                .time = axis.time, .mods = cur_mods };
+    if (axis.moved) emit(pointer_focus, &e);
+    if (axis.stopped) {
+        e.scroll = 0;
+        e.stop = true;
+        emit(pointer_focus, &e);
+    }
+    axis.value = 0;
+    axis.moved = axis.stopped = false;
+    axis.source = SCROLL_WHEEL;
 }
-static void ptr_frame(void *d, struct wl_pointer *p) {}
-static void ptr_axis_source(void *d, struct wl_pointer *p, uint32_t s) {}
-static void ptr_axis_stop(void *d, struct wl_pointer *p, uint32_t t, uint32_t a) {}
+
+static void ptr_axis(void *d, struct wl_pointer *p, uint32_t time, uint32_t which, wl_fixed_t value)
+{
+    if (which != WL_POINTER_AXIS_VERTICAL_SCROLL) return;
+    axis.value += (float)wl_fixed_to_double(value);
+    axis.time = time;
+    axis.moved = true;
+    if (wl_pointer_get_version(p) < WL_POINTER_FRAME_SINCE_VERSION) axis_flush();
+}
+static void ptr_frame(void *d, struct wl_pointer *p) { axis_flush(); }
+static void ptr_axis_source(void *d, struct wl_pointer *p, uint32_t s) { axis.source = (int)s; }
+static void ptr_axis_stop(void *d, struct wl_pointer *p, uint32_t time, uint32_t which)
+{
+    if (which != WL_POINTER_AXIS_VERTICAL_SCROLL) return;
+    axis.time = time;
+    axis.stopped = true;
+}
 static void ptr_axis_discrete(void *d, struct wl_pointer *p, uint32_t a, int32_t v) {}
 
 static const struct wl_pointer_listener pointer_listener = {

@@ -83,7 +83,8 @@ add_compile_options(-Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initi
     -Wno-format-truncation)
 
 add_library(winlose_core STATIC
-    src/wl.c src/util.c src/gfx.c src/font.c src/icons.c src/config.c src/ui.c src/layout.c src/apps.c src/sys.c
+    src/wl.c src/util.c src/gfx.c src/font.c src/icons.c src/config.c src/pins.c src/recent.c src/ui.c src/layout.c
+    src/apps.c src/sys.c
     ${PROTOCOL_SOURCES})
 target_include_directories(winlose_core PUBLIC src ${GEN})
 target_include_directories(winlose_core SYSTEM PUBLIC ${clay_SOURCE_DIR})
@@ -146,7 +147,7 @@ endif()
 set(SHARE ${CMAKE_INSTALL_DATADIR}/winlose13)
 install(TARGETS winlose-shell winlose-app)
 install(PROGRAMS session/winlose-session session/bin/winlose-terminal session/bin/winlose-screenshot
-    session/bin/winlose-fonts
+    session/bin/winlose-fonts session/bin/winlose-phone session/bin/winlose-uninstall
     DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY assets/fonts assets/wallpapers DESTINATION ${SHARE}/assets)
 install(DIRECTORY assets/icons/apps ${ASSETS}/icons/webp DESTINATION ${SHARE}/assets/icons)

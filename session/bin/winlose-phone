@@ -1,0 +1,33 @@
+#!/bin/sh
+# winlose-phone: what Start shows about a phone paired with KDE Connect, one
+# tab-separated item a line (device, battery, note).
+id=$(kdeconnect-cli --list-available --id-only 2>/dev/null | head -n 1)
+reachable=1
+if [ -z "$id" ]; then
+    id=$(kdeconnect-cli --list-devices --id-only 2>/dev/null | head -n 1)
+    reachable=0
+fi
+[ -n "$id" ] || exit 0
+name=$(kdeconnect-cli --list-devices --id-name-only 2>/dev/null | grep "^$id " | head -n 1 | cut -d ' ' -f 2-)
+printf 'device\t%s\t%s\t%s\n' "$id" "$reachable" "${name:-Phone}"
+[ "$reachable" = 1 ] && command -v gdbus >/dev/null 2>&1 || exit 0
+
+dev=/modules/kdeconnect/devices/$id
+call() { gdbus call --session --dest org.kde.kdeconnect.daemon --object-path "$@" 2>/dev/null; }
+prop() { call "$dev/battery" --method org.freedesktop.DBus.Properties.Get org.kde.kdeconnect.device.battery "$1"; }
+
+charge=$(prop charge | sed 's/u\{0,1\}int[0-9]* //g' | grep -o '[0-9]\{1,\}' | head -n 1)
+case $(prop isCharging) in *true*) charging=true ;; *) charging=false ;; esac
+[ -n "$charge" ] && printf 'battery\t%s\t%s\n' "$charge" "$charging"
+
+# GVariant text: 'key': <'value'>, or <"value"> when it holds a quote.
+field() {
+    printf '%s' "$all" | sed -n "s/.*'$1': <'\(\([^'\\\\]\|\\\\.\)*\)'>.*/\1/p;t;s/.*'$1': <\"\(\([^\"\\\\]\|\\\\.\)*\)\">.*/\1/p" |
+        head -n 1 | sed "s/\\\\n/ /g;s/\\\\t/ /g;s/\\\\\(.\)/\1/g"
+}
+for n in $(call "$dev/notifications" --method org.kde.kdeconnect.device.notifications.activeNotifications |
+    grep -o "'[^']*'" | tr -d "'" | head -n 4); do
+    all=$(call "$dev/notifications/$n" --method org.freedesktop.DBus.Properties.GetAll \
+        org.kde.kdeconnect.device.notifications.notification)
+    [ -n "$all" ] && printf 'note\t%s\t%s\t%s\n' "$(field appName)" "$(field title)" "$(field text)"
+done

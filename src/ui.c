@@ -171,6 +171,103 @@ void ui_scrollbar(Rectangle view, float content_h, float scroll)
     gfx_rect((Rectangle){ view.x + view.width - 5, y, 3, h }, 1.5f, T.stroke_strong);
 }
 
+/* ---------------------------------------------------------------- scrolling */
+
+#define WHEEL_PX 6.0f    // per wheel unit: 90px for a notch of 15
+#define FINGER_PX 2.0f   // per touchpad unit
+#define EASE_S 0.07f     // the time constants of easing
+#define COAST_S 0.325f   // and of coasting
+
+static float within(float v, float max) { return v < 0 || max <= 0 ? 0 : v > max ? max : v; }
+
+void scroll_jump(Scroll *s, float pos)
+{
+    s->pos = s->target = pos;
+    s->velocity = 0;
+    s->fingers = 0;
+}
+
+void scroll_to(Scroll *s, float pos, float max)
+{
+    s->velocity = 0;
+    s->target = within(pos, max);
+}
+
+void scroll_event(Scroll *s, const Event *e, float max)
+{
+    if (e->source == SCROLL_FINGER || e->source == SCROLL_CONTINUOUS) {
+        if (e->stop) { // the fingers lifted: coast at their last speed, unless they had rested
+            float sum = 0;
+            uint32_t first = e->time;
+            for (int i = 0; i < 8 && i < s->fingers; i++) {
+                int at = (s->fingers - 1 - i) % 8;
+                if (e->time - s->finger[at].time > 100) break;
+                sum += s->finger[at].by;
+                first = s->finger[at].time;
+            }
+            s->velocity = e->source == SCROLL_FINGER && sum ? sum / ((e->time - first + 16) / 1000.0f) : 0;
+            s->fingers = 0;
+            return;
+        }
+        float by = e->scroll * FINGER_PX;
+        s->finger[s->fingers % 8].time = e->time;
+        s->finger[s->fingers % 8].by = by;
+        s->fingers++;
+        s->velocity = 0;
+        s->pos = s->target = within(s->pos + by, max);
+        return;
+    }
+    if (e->stop) return;
+    if (s->velocity) s->target = s->pos;
+    scroll_to(s, s->target + e->scroll * WHEEL_PX, max);
+}
+
+bool scroll_step(Scroll *s, float max)
+{
+    double now = now_s();
+    float dt = (float)(now - s->stepped);
+    s->stepped = now;
+    if (dt > 0.05f) dt = 1.0f / 60; // the first frame after a rest
+    if (s->velocity) {
+        float to = s->pos + s->velocity * dt;
+        s->velocity *= expf(-dt / COAST_S);
+        if (to <= 0 || to >= max || fabsf(s->velocity) < 30) s->velocity = 0;
+        s->pos = s->target = within(to, max);
+        return s->velocity != 0;
+    }
+    s->target = within(s->target, max);
+    s->pos = within(s->pos, max);
+    float left = s->target - s->pos;
+    if (fabsf(left) < 0.75f) {
+        s->pos = s->target;
+        return false;
+    }
+    s->pos += left * (1 - expf(-dt / EASE_S));
+    return true;
+}
+
+static void smooth_sync(Smooth *m, float offset)
+{
+    if (offset != m->seen) scroll_jump(&m->s, offset);
+    m->seen = offset;
+}
+
+void smooth_event(Smooth *m, float *offset, const Event *e, float max)
+{
+    smooth_sync(m, *offset);
+    scroll_event(&m->s, e, max);
+    *offset = m->seen = m->s.pos;
+}
+
+bool smooth_step(Smooth *m, float *offset, float max)
+{
+    smooth_sync(m, *offset);
+    if (!m->s.velocity && m->s.pos == m->s.target) return false; // at rest: `max` may be stale
+    bool moving = scroll_step(&m->s, max);
+    *offset = m->seen = m->s.pos;
+    return moving;
+}
+
 /* ---------------------------------------------------------------- text field */
 
 void tf_set(TextField *f, const char *s)

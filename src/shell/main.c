@@ -81,6 +81,8 @@ bool shell_power_available(const char *a)
 {
     if (!strcmp(a, "lock")) return have_cmd("swaylock") || have_cmd("gtklock");
     if (!strcmp(a, "signout")) return getenv("LABWC_PID") != NULL;
+    if (!strcmp(a, "switch")) // another user's sign-in, through the display manager
+        return (getenv("XDG_SEAT_PATH") && have_cmd("dbus-send")) || have_cmd("gdmflexiserver");
     return dir_exists("/run/systemd/system") && have_cmd("systemctl");
 }
 
@@ -105,6 +107,12 @@ void shell_power(const char *a)
     } else if (!strcmp(a, "sleep")) spawn("exec systemctl suspend");
     else if (!strcmp(a, "restart")) spawn("exec systemctl reboot");
     else if (!strcmp(a, "shutdown")) spawn("exec systemctl poweroff");
+    else if (!strcmp(a, "switch")) {
+        if (getenv("XDG_SEAT_PATH") && have_cmd("dbus-send"))
+            spawn("exec dbus-send --system --type=method_call --dest=org.freedesktop.DisplayManager "
+                  "\"$XDG_SEAT_PATH\" org.freedesktop.DisplayManager.Seat.SwitchToGreeter");
+        else spawn("exec gdmflexiserver");
+    }
     else if (!strcmp(a, "signout")) {
         int pid = atoi(getenv("LABWC_PID"));
         if (pid > 1) kill(pid, SIGTERM);
@@ -155,7 +163,7 @@ void shell_command(const char *line)
     else if (!strcmp(cmd, "taskbar") && arg) taskbar_activate(atoi(arg));
     else if (!strcmp(cmd, "new") && arg) taskbar_new_window(atoi(arg));
     else if (!strcmp(cmd, "lock") || !strcmp(cmd, "sleep") || !strcmp(cmd, "restart") || !strcmp(cmd, "shutdown") ||
-               !strcmp(cmd, "signout"))
+               !strcmp(cmd, "signout") || !strcmp(cmd, "switch"))
         shell_power(cmd);
     else if (!strcmp(cmd, "reload")) {
         bool night = cfg.night_light;
@@ -269,17 +277,20 @@ int main(int argc, char **argv)
     double sampled = now_s(), refreshed = now_s();
     int minute = current_minute();
     while (!quit) {
-        struct pollfd fds[3];
+        struct pollfd fds[4];
         int nfds = 0;
         if (server >= 0) fds[nfds++] = (struct pollfd){ .fd = server, .events = POLLIN };
         int dbus = notifyd_fd();
         if (dbus >= 0) fds[nfds++] = (struct pollfd){ .fd = dbus, .events = POLLIN };
         int clip = clipboard_fd();
         if (clip >= 0) fds[nfds++] = (struct pollfd){ .fd = clip, .events = POLLIN };
+        int linked = phone_fd();
+        if (linked >= 0) fds[nfds++] = (struct pollfd){ .fd = linked, .events = POLLIN };
         if (!wl_iterate(fds, nfds, snap_pending() || clipboard_pending() ? 30 : 250)) break;
         if (server >= 0 && (fds[0].revents & POLLIN)) server_accept();
         notifyd_pump();
         clipboard_pump();
+        phone_pump();
         snap_tick();
         clipboard_tick();
         toasts_tick();
@@ -303,6 +314,7 @@ int main(int argc, char **argv)
             minute = current_minute();
             if (cfg.show_widgets || new_minute) taskbar_redraw();
             if (popup_kind() == POP_WIDGETS || (new_minute && popup_kind() == POP_CENTER)) popup_redraw();
+            if (popup_kind() == POP_START) start_tick();
         }
         if (now - refreshed >= 5) {
             refreshed = now;

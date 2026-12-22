@@ -1,5 +1,5 @@
-// Settings: display & sound, personalization, icons, taskbar, notifications,
-// about.
+// Settings: display & sound, personalization, icons, taskbar, Start,
+// notifications, about.
 #include <dirent.h>
 #include <math.h>
 #include <stdio.h>
@@ -13,11 +13,13 @@
 
 #define SIDE 220
 
-enum { PAGE_SYSTEM, PAGE_PERSONAL, PAGE_ICONS, PAGE_TASKBAR, PAGE_NOTIFY, PAGE_ABOUT, PAGE_COUNT };
+enum { PAGE_SYSTEM, PAGE_PERSONAL, PAGE_ICONS, PAGE_TASKBAR, PAGE_START, PAGE_NOTIFY, PAGE_ABOUT, PAGE_COUNT };
 enum {
     ID_NAV = 10, ID_VOL, ID_MUTE, ID_BRIGHT, ID_WIFI, ID_BT, ID_NIGHT, ID_THEME, ID_ACCENT, ID_WALL, ID_BROWSE,
     ID_ALIGN, ID_FLOAT, ID_SEARCH, ID_TASKVIEW, ID_WIDGETS, ID_CLOCK, ID_DND, ID_TEST, ID_PINS, ID_FIND,
-    ID_ICONTHEME, ID_REMOVETHEME, ID_GETTHEME, ID_SYMBOLS, ID_DESKSIZE, ID_ICON, ID_RESET, ID_RESETALL
+    ID_ICONTHEME, ID_REMOVETHEME, ID_GETTHEME, ID_SYMBOLS, ID_DESKSIZE, ID_ICON, ID_RESET, ID_RESETALL, ID_START_SIZE, ID_START_PINNED, ID_START_RECENT, ID_START_APPS, ID_START_FILES,
+    ID_START_ALL, ID_START_MOST, ID_START_PHONE, ID_START_HIDE, ID_ENGINE,
+    ID_START_FOLDER // + the place
 };
 
 // keywords: what "Find a setting" matches besides the page name.
@@ -30,6 +32,9 @@ static const struct { const char *glyph, *label, *arg; unsigned color; const cha
       "icon theme kde breeze papirus adwaita install symbols desktop size change custom start button folder trash" },
     { "taskbar", "Taskbar", "taskbar", 0x038387,
       "alignment start center left floating search box task view widgets clock 24-hour" },
+    { "list", "Start", "start", 0x0067C0,
+      "menu size small large pinned recent recommended files apps all most used folders power phone account name picture "
+      "web search engine" },
     { "bell", "Notifications", "notifications", 0xC19C00, "do not disturb focus alerts test" },
     { "info", "About", "about", 0x5C6E85,
       "device name operating system kernel processor memory storage session version" },
@@ -39,6 +44,7 @@ static const unsigned accents[] = { 0x0078D4, 0x8E8CD8, 0x00B7C3, 0x107C10, 0xF7
 
 static int page;
 static float scroll, scroll_max;
+static Smooth smooth;
 static Rectangle vol_rect, bright_rect;
 static TextField find; // "Find a setting"
 static bool find_focus;
@@ -594,6 +600,76 @@ static void page_taskbar(Flow *f)
     toggle_row(f, "clock", "24-hour clock", NULL, ID_CLOCK, cfg.clock24, true);
 }
 
+/* ------------------------------------------------------------------ start */
+
+static const struct {
+    const char *label, *url;
+} engines[] = {
+    { "DuckDuckGo", "https://duckduckgo.com/?q=%s" },
+    { "Google", "https://www.google.com/search?q=%s" },
+    { "Bing", "https://www.bing.com/search?q=%s" },
+    { "Yandex", "https://yandex.com/search/?text=%s" },
+};
+#define NENGINES (int)(sizeof engines / sizeof *engines)
+
+static void start_size_control(float width, const void *data)
+{
+    (void)width, (void)data;
+    static const char *const labels[] = { "Automatic", "Small", "Large" };
+    bool small = !strcmp(cfg.start_size, "small"), large = !strcmp(cfg.start_size, "large");
+    CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
+        for (int i = 0; i < 3; i++)
+            lay_button(i ? 72 : 90, 30, ID_START_SIZE, i, labels[i], NULL,
+                       i == 0 ? !small && !large : i == 1 ? small : large);
+    }
+}
+
+static void engine_control(float width, const void *data)
+{
+    (void)data;
+    float w = floorf((width - 4 * (NENGINES - 1)) / NENGINES);
+    CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
+        for (int i = 0; i < NENGINES; i++)
+            lay_button(w, 30, ID_ENGINE, i, engines[i].label, NULL, !strcmp(cfg.search_url, engines[i].url));
+    }
+}
+
+static void page_start(Flow *f)
+{
+    heading("Layout");
+    row(f, "list", "Start size", "Automatic follows the screen: Large from 1440 x 900", 238, start_size_control, NULL);
+
+    space(0, 8);
+    heading("Sections");
+    toggle_row(f, "pin", "Show pinned", NULL, ID_START_PINNED, cfg.start_show_pinned, true);
+    toggle_row(f, "clock", "Show recent", NULL, ID_START_RECENT, cfg.start_show_recent, true);
+    toggle_row(f, "download", "Recently added apps", "In Recent, for a week after they are installed", ID_START_APPS,
+               cfg.start_recent_apps, true);
+    toggle_row(f, "document", "Recent files", "In Recent, and in apps' jump lists on Start", ID_START_FILES,
+               cfg.start_recent_files, true);
+    toggle_row(f, "grid", "Show all", NULL, ID_START_ALL, cfg.start_show_all, true);
+    toggle_row(f, "widgets", "Show most used apps", "Atop All in Grid and List; by category, they come first", ID_START_MOST,
+               cfg.start_most_used, true);
+
+    space(0, 8);
+    heading("Phone and account");
+    toggle_row(f, "phone", "Show mobile device in Start",
+               have_cmd("kdeconnect-cli") ? "A phone paired with KDE Connect" : "Install KDE Connect to link a phone",
+               ID_START_PHONE, cfg.start_phone, true);
+    toggle_row(f, "user", "Hide your name and picture", NULL, ID_START_HIDE, cfg.start_hide_account, true);
+
+    space(0, 8);
+    heading("Folders next to the power button");
+    for (int i = 0; i < NPLACES; i++)
+        toggle_row(f, start_places[i].glyph, start_places[i].label, NULL, ID_START_FOLDER + i,
+                   config_has_place(start_places[i].key), true);
+
+    space(0, 8);
+    heading("Search");
+    row(f, "globe", "Web search", "What Start's Web results open", 368, engine_control, NULL);
+    space(0, 8);
+}
+
 static void test_control(float width, const void *data)
 {
     (void)data;
@@ -759,6 +835,7 @@ static void draw(Win *w, Ui *u)
     float cw = fminf(view.width - margin * 2, 720);
     float inset = roundf(fmaxf(margin, (view.width - cw) / 2)); // centred when wide
 
+    if (smooth_step(&smooth, &scroll, scroll_max)) app_redraw();
     lay_begin(u, W, H);
     CLAY_AUTO_ID({ .layout.sizing = { FIXED(W), FIXED(H) } }) {
         sidebar(u, side, H);
@@ -776,6 +853,7 @@ static void draw(Win *w, Ui *u)
                     case PAGE_PERSONAL: page_personal(&f); break;
                     case PAGE_ICONS: page_icons(&f); break;
                     case PAGE_TASKBAR: page_taskbar(&f); break;
+                    case PAGE_START: page_start(&f); break;
                     case PAGE_NOTIFY: page_notify(&f); break;
                     default: page_about(&f); break;
                     }
@@ -867,9 +945,32 @@ static void click(Ui *u, const Hit *h, const Event *e)
         app_confirm("Reset all icons?", "Every app, folder and item goes back to its default icon.", "Reset all", false,
                     reset_all);
         break;
+    case ID_START_SIZE:
+        str_copy(cfg.start_size, sizeof cfg.start_size, h->arg == 1 ? "small" : h->arg == 2 ? "large" : "auto");
+        save();
+        break;
+    case ID_START_PINNED: cfg.start_show_pinned = !cfg.start_show_pinned; save(); break;
+    case ID_START_RECENT: cfg.start_show_recent = !cfg.start_show_recent; save(); break;
+    case ID_START_APPS: cfg.start_recent_apps = !cfg.start_recent_apps; save(); break;
+    case ID_START_FILES: cfg.start_recent_files = !cfg.start_recent_files; save(); break;
+    case ID_START_ALL: cfg.start_show_all = !cfg.start_show_all; save(); break;
+    case ID_START_MOST: cfg.start_most_used = !cfg.start_most_used; save(); break;
+    case ID_START_PHONE: cfg.start_phone = !cfg.start_phone; save(); break;
+    case ID_START_HIDE: cfg.start_hide_account = !cfg.start_hide_account; save(); break;
+    case ID_ENGINE:
+        if (h->arg >= NENGINES) break;
+        str_copy(cfg.search_url, sizeof cfg.search_url, engines[h->arg].url);
+        save();
+        break;
     case ID_TEST:
         spawn("notify-send -a Settings -i winlose 'Notifications are working' 'This came through org.freedesktop.Notifications.'");
         break;
+    default:
+        if (h->id >= ID_START_FOLDER && h->id < ID_START_FOLDER + NPLACES) {
+            const char *key = start_places[h->id - ID_START_FOLDER].key;
+            config_set_place(key, !config_has_place(key));
+            save();
+        }
     }
 }
 
@@ -884,7 +985,7 @@ static void drag(const Hit *h, const Event *e)
     }
 }
 
-static void scroll_page(const Event *e) { scroll = fmaxf(0, fminf(scroll + e->scroll * 3, scroll_max)); }
+static void scroll_page(const Event *e) { smooth_event(&smooth, &scroll, e, scroll_max); }
 
 static void tick(void)
 {

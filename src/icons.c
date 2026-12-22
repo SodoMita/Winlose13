@@ -1189,6 +1189,9 @@ static const struct { const char *glyph, *names; } symbols[] = {
     { "widgets", "view-dashboard dashboard-show preferences-desktop" },
     { "wifi", "network-wireless network-wireless-signal-excellent" },
     { "wifi-off", "network-wireless-offline network-wireless-disconnected network-wireless-disabled" },
+    { "phone", "smartphone phone" }, { "user", "avatar-default system-users user-identity" },
+    { "globe", "globe internet-web-browser applications-internet" }, { "shield", "security-high dialog-password" },
+    { "send", "document-send mail-send" }, { "message", "mail-message mail-unread dialog-messages" },
 };
 
 #define MAX_SYMBOL_NAMES 4

@@ -41,6 +41,7 @@ static Item *items;
 static int nitems, capitems;
 static int tab, sel = -1;
 static float scroll, scroll_max, view_h;
+static Smooth smooth;
 static int cols = 1;
 static TextField search;
 static char folder[1200]; // what the Files tab shows
@@ -227,6 +228,7 @@ static void draw(Win *w, Ui *u)
     if (loading && !--loading) rebuild();
     int rows = (nitems + cols - 1) / cols;
     scroll_max = fmaxf(0, (float)rows * CELL_H - view_h);
+    if (smooth_step(&smooth, &scroll, scroll_max)) app_redraw();
     scroll = fmaxf(0, fminf(scroll, scroll_max));
 
     lay_begin(u, W, H);
@@ -352,7 +354,7 @@ static bool key_press(const Event *e)
     return true;
 }
 
-static void scroll_view(const Event *e) { scroll = fmaxf(0, fminf(scroll + e->scroll * 3, scroll_max)); }
+static void scroll_view(const Event *e) { smooth_event(&smooth, &scroll, e, scroll_max); }
 
 static void init(int argc, char **argv)
 {

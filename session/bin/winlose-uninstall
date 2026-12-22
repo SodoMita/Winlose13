@@ -1,0 +1,46 @@
+#!/bin/sh
+# winlose-uninstall <desktop file> <name>: removes what installed a launcher,
+# asking first. Start runs it in a terminal, so passwords are typed there.
+file=$1
+name=$2
+real=$(readlink -f "$file")
+id=$(basename "$file" .desktop)
+
+done_() {
+    printf '\nPress Enter to close.'
+    read -r _
+    exit "$1"
+}
+run() {
+    echo "+ $*"
+    "$@"
+    done_ $?
+}
+
+echo "Uninstall $name"
+echo
+case "$file $real" in
+*/flatpak/exports/*) run flatpak uninstall "$id" ;;
+*/snapd/desktop/*) run sudo snap remove "${id%%_*}" ;;
+esac
+case $file in
+"${XDG_DATA_HOME:-$HOME/.local/share}"/applications/*)
+    printf '%s was added by you, not by a package. Remove its launcher (%s)? [y/N] ' "$name" "$file"
+    read -r answer
+    case $answer in [yY]*) run rm -v -- "$file" ;; esac
+    done_ 0
+    ;;
+esac
+if command -v dpkg >/dev/null 2>&1 && pkg=$(dpkg -S "$real" 2>/dev/null); then
+    run sudo apt remove "${pkg%%:*}"
+elif command -v pacman >/dev/null 2>&1 && pkg=$(pacman -Qoq "$real" 2>/dev/null); then
+    run sudo pacman -Rs "$pkg"
+elif command -v rpm >/dev/null 2>&1 && pkg=$(rpm -qf --qf '%{NAME}' "$real" 2>/dev/null); then
+    if command -v dnf >/dev/null 2>&1; then run sudo dnf remove "$pkg"; else run sudo zypper remove "$pkg"; fi
+elif command -v apk >/dev/null 2>&1 && pkg=$(apk info -qW "$real" 2>/dev/null); then
+    run sudo apk del "$pkg"
+elif command -v xbps-query >/dev/null 2>&1 && pkg=$(xbps-query -o "$real" 2>/dev/null); then
+    run sudo xbps-remove "$(xbps-uhelper getpkgname "${pkg%%:*}")"
+fi
+echo "No package owns $file, so it can't be removed from here."
+done_ 1

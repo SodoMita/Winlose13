@@ -26,6 +26,11 @@ static void defaults(void)
     str_copy(cfg.wallpaper, sizeof cfg.wallpaper, "auto");
     str_copy(cfg.start_pinned, sizeof cfg.start_pinned, "auto");
     str_copy(cfg.start_view, sizeof cfg.start_view, "category");
+    str_copy(cfg.start_size, sizeof cfg.start_size, "auto");
+    cfg.start_show_pinned = cfg.start_show_recent = cfg.start_show_all = true;
+    cfg.start_recent_apps = cfg.start_recent_files = cfg.start_most_used = cfg.start_phone = true;
+    str_copy(cfg.start_folders, sizeof cfg.start_folders, "settings,documents,downloads,pictures");
+    str_copy(cfg.search_url, sizeof cfg.search_url, "https://duckduckgo.com/?q=%s");
     str_copy(cfg.pinned, sizeof cfg.pinned,
              "winlose-files,winlose-browser,winlose-terminal,winlose-notepad,winlose-calc,winlose-monitor,winlose-settings");
 }
@@ -81,6 +86,18 @@ void config_load(void)
         else if (!strcmp(k, "pinned")) str_copy(cfg.pinned, sizeof cfg.pinned, v);
         else if (!strcmp(k, "start_pinned")) str_copy(cfg.start_pinned, sizeof cfg.start_pinned, v);
         else if (!strcmp(k, "start_view")) str_copy(cfg.start_view, sizeof cfg.start_view, v);
+        else if (!strcmp(k, "start_size")) str_copy(cfg.start_size, sizeof cfg.start_size, v);
+        else if (!strcmp(k, "start_show_pinned")) cfg.start_show_pinned = parse_bool(v);
+        else if (!strcmp(k, "start_show_recent")) cfg.start_show_recent = parse_bool(v);
+        else if (!strcmp(k, "start_show_all")) cfg.start_show_all = parse_bool(v);
+        else if (!strcmp(k, "start_recent_apps")) cfg.start_recent_apps = parse_bool(v);
+        else if (!strcmp(k, "start_recent_files")) cfg.start_recent_files = parse_bool(v);
+        else if (!strcmp(k, "start_most_used")) cfg.start_most_used = parse_bool(v);
+        else if (!strcmp(k, "start_hide_account")) cfg.start_hide_account = parse_bool(v);
+        else if (!strcmp(k, "start_phone")) cfg.start_phone = parse_bool(v);
+        else if (!strcmp(k, "start_pins_all")) cfg.start_pins_all = parse_bool(v);
+        else if (!strcmp(k, "start_folders")) str_copy(cfg.start_folders, sizeof cfg.start_folders, v);
+        else if (!strcmp(k, "search_url")) str_copy(cfg.search_url, sizeof cfg.search_url, v);
         else if (!strcmp(k, "icon_theme")) str_copy(cfg.icon_theme, sizeof cfg.icon_theme, v);
         else if (!strcmp(k, "icon_symbols")) cfg.theme_symbols = !strcmp(v, "theme");
         else if (!strcmp(k, "desktop_icons"))
@@ -113,6 +130,16 @@ void config_save(void)
     fprintf(f, "pinned=%s\n", cfg.pinned);
     fprintf(f, "start_pinned=%s\n", cfg.start_pinned);
     fprintf(f, "start_view=%s\n", cfg.start_view);
+    fprintf(f, "start_size=%s\n", cfg.start_size);
+    static const char *const yes[] = { "false", "true" };
+    fprintf(f, "start_show_pinned=%s\nstart_show_recent=%s\nstart_show_all=%s\n", yes[cfg.start_show_pinned],
+            yes[cfg.start_show_recent], yes[cfg.start_show_all]);
+    fprintf(f, "start_recent_apps=%s\nstart_recent_files=%s\nstart_most_used=%s\n", yes[cfg.start_recent_apps],
+            yes[cfg.start_recent_files], yes[cfg.start_most_used]);
+    fprintf(f, "start_hide_account=%s\nstart_phone=%s\nstart_pins_all=%s\n", yes[cfg.start_hide_account],
+            yes[cfg.start_phone], yes[cfg.start_pins_all]);
+    fprintf(f, "start_folders=%s\n", cfg.start_folders);
+    fprintf(f, "search_url=%s\n", cfg.search_url);
     fprintf(f, "icon_theme=%s\n", cfg.icon_theme);
     fprintf(f, "icon_symbols=%s\n", cfg.theme_symbols ? "theme" : "windows");
     fprintf(f, "desktop_icons=%s\n", sizes[cfg.desktop_icons]);
@@ -121,6 +148,41 @@ void config_save(void)
 }
 
 Color config_accent(void) { return gfx_rgb(cfg.accent); }
+
+const StartPlace start_places[NPLACES] = {
+    { "settings", "Settings", "gear", NULL },
+    { "files", "File Explorer", "folder", NULL },
+    { "documents", "Documents", "document", "DOCUMENTS" },
+    { "downloads", "Downloads", "download", "DOWNLOAD" },
+    { "music", "Music", "music", "MUSIC" },
+    { "pictures", "Pictures", "image", "PICTURES" },
+    { "videos", "Videos", "video", "VIDEOS" },
+    { "network", "Network", "ethernet", NULL },
+    { "home", "Personal folder", "home", NULL },
+};
+
+bool config_has_place(const char *key)
+{
+    size_t l = strlen(key);
+    for (const char *p = cfg.start_folders; *p;) {
+        size_t n = strcspn(p, ",");
+        if (n == l && !strncmp(p, key, n)) return true;
+        p += n + (p[n] == ',');
+    }
+    return false;
+}
+
+void config_set_place(const char *key, bool shown)
+{
+    char out[sizeof cfg.start_folders] = "";
+    size_t len = 0;
+    for (int i = 0; i < NPLACES; i++) {
+        const char *k = start_places[i].key;
+        bool on = !strcmp(k, key) ? shown : config_has_place(k);
+        if (on) len += snprintf(out + len, sizeof out - len, "%s%s", len ? "," : "", k);
+    }
+    str_copy(cfg.start_folders, sizeof cfg.start_folders, out);
+}
 
 void config_wallpaper_path(char *out, size_t n)
 {

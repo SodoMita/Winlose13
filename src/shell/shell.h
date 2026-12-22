@@ -120,6 +120,30 @@ void popup_menu_by_key(void); // a key opened the menu: light its first item
 
 /* ---- start menu ---- */
 void start_set_search_mode(bool search);
+void start_tick(void); // once a second while Start is open
+
+/* ---- the linked phone (KDE Connect) ---- */
+#define PHONE_NOTES 4
+typedef struct {
+    char app[48], title[96], text[200];
+} PhoneNote;
+typedef struct {
+    bool known;    // a query has finished
+    char id[64];   // empty: none paired
+    char name[96];
+    bool reachable, charging;
+    int battery;   // percent, or -1
+    PhoneNote notes[PHONE_NOTES];
+    int nnotes;
+} Phone;
+extern Phone phone;
+enum { PHONE_RING, PHONE_MESSAGES, PHONE_CLIPBOARD, PHONE_APP };
+bool phone_available(void);
+void phone_refresh(void); // ask winlose-phone, in the background
+void phone_tick(void);    // ask again when the answer is old
+int phone_fd(void);       // to poll, or -1
+void phone_pump(void);
+void phone_do(int action);
 
 /* ---- toasts & notifications ---- */
 typedef struct {

@@ -10,6 +10,7 @@ enum { ID_NOTE = 400, ID_NOTE_X, ID_CLEAR, ID_DND, ID_PREV, ID_NEXT, ID_TODAY, I
 
 static int cal_year, cal_month, sel_day;
 static float scroll, scroll_max;
+static Smooth smooth;
 static Rectangle cal_rect;
 
 static void today(int *y, int *m, int *d)
@@ -231,6 +232,7 @@ static void draw_center(Win *w, Ui *u, float t)
     float panel_h = fminf(56 + (nnotes ? content : 70) + 6, max_h);
     float list_h = fmaxf(0, panel_h - 56);
     scroll_max = fmaxf(0, content + 6 - list_h);
+    if (smooth_step(&smooth, &scroll, scroll_max)) win_redraw(w);
     if (scroll > scroll_max) scroll = scroll_max;
 
     lay_begin(u, (float)w->width, (float)w->height);
@@ -275,12 +277,10 @@ static void scroll_center(const Event *e)
 {
     // Wheel over the calendar flips months, over the list it scrolls.
     if (cal_rect.height > 60 && CheckCollisionPointRec((Vector2){ e->x, e->y }, cal_rect))
-        shift_month(e->scroll > 0 ? 1 : -1);
-    else {
-        scroll += e->scroll * 3;
-        if (scroll < 0) scroll = 0;
-        if (scroll > scroll_max) scroll = scroll_max;
-    }
+    {
+        if (e->scroll) shift_month(e->scroll > 0 ? 1 : -1);
+    } else
+        smooth_event(&smooth, &scroll, e, scroll_max);
 }
 
 static bool key_center(const Event *e)

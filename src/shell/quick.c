@@ -185,7 +185,7 @@ static void drag_quick(const Hit *h, const Event *e)
 
 static void scroll_quick(const Event *e)
 {
-    if (!sys.has_volume) return;
+    if (!sys.has_volume || !e->scroll) return; // no step at the end of a touchpad scroll
     float v = sys.volume + (e->scroll < 0 ? 0.05f : -0.05f);
     sys_set_volume(v < 0 ? 0 : v > 1 ? 1 : v);
     taskbar_redraw();

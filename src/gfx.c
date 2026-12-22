@@ -627,7 +627,8 @@ static const struct {
     { "sort", 0xE8CB },        { "taskbar", 0xE952 },     { "taskview", 0xE7C4 },    { "terminal", 0xE756 },
     { "trash", 0xE74D },       { "unpin", 0xE77A },       { "video", 0xE714 },       { "view", 0xE890 },
     { "volume", 0xE995 },      { "volume-low", 0xE993 },  { "volume-mute", 0xE74F }, { "widgets", 0xF246 },
-    { "wifi", 0xE701 },        { "wifi-off", 0xF384 },
+    { "wifi", 0xE701 },        { "wifi-off", 0xF384 },    { "phone", 0xE8EA },       { "user", 0xE77B },
+    { "globe", 0xE774 },       { "shield", 0xEA18 },      { "send", 0xE724 },        { "message", 0xE8BD },
 };
 
 static unsigned segoe_icon(const char *name)

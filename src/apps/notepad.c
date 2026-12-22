@@ -8,6 +8,7 @@
 #include <unistd.h>
 
 #include "app.h"
+#include "../recent.h"
 
 #define MENU_H 40
 #define STATUS_H 28
@@ -29,6 +30,7 @@ static int len, cap, cursor, anchor = -1;
 static char path[1200];
 static bool modified, wrap = true, follow = true, quit_after_save;
 static float zoom = 1.0f, scroll, scroll_x, goal_x = -1;
+static Smooth smooth;
 static Line *lines;
 static int nlines, lines_cap;
 static float layout_width = -1;
@@ -477,6 +479,7 @@ static void load(const char *p)
             if (data[i] != '\r') data[m++] = data[i];
         str_copy(path, sizeof path, p);
         set_text(data, m);
+        recent_opened("winlose-notepad", p);
     }
     free(data);
     update_title();
@@ -510,6 +513,7 @@ static void save_path(const char *p)
         return;
     }
     str_copy(path, sizeof path, full);
+    recent_opened("winlose-notepad", full);
     modified = false;
     update_title();
     if (quit_after_save) app_quit();
@@ -665,6 +669,7 @@ static void paint_text(Rectangle area, const void *data)
 static void follow_cursor(void)
 {
     float lh = line_h();
+    if (smooth_step(&smooth, &scroll, fmaxf(0, nlines * lh - text_rect.height))) app_redraw();
     if (follow) {
         follow = false;
         int cl = line_of(cursor);
@@ -1098,8 +1103,8 @@ static bool key(const Event *e)
 static void scroll_text(const Event *e)
 {
     float max_scroll = fmaxf(0, nlines * line_h() - text_rect.height);
-    if (e->mods & MOD_CTRL) set_zoom(zoom + (e->scroll < 0 ? 0.1f : -0.1f));
-    else scroll = fmaxf(0, fminf(scroll + e->scroll * 3, max_scroll));
+    if (!(e->mods & MOD_CTRL)) smooth_event(&smooth, &scroll, e, max_scroll);
+    else if (e->scroll) set_zoom(zoom + (e->scroll < 0 ? 0.1f : -0.1f));
 }
 
 static void init(int argc, char **argv)

@@ -13,6 +13,7 @@
 #include <unistd.h>
 
 #include "app.h"
+#include "../pins.h"
 
 #define TRASH "trash:"
 #define TOOL_H 50
@@ -36,7 +37,7 @@ enum {
 enum {
     M_OPEN = 1, M_TERMINAL, M_EDIT, M_CUT, M_COPY, M_PASTE, M_RENAME, M_TRASH, M_DELETE, M_PROPS, M_NEW_FOLDER,
     M_NEW_FILE, M_SELECT_ALL, M_HIDDEN, M_REFRESH, M_RESTORE, M_EMPTY,
-    M_SORT_NAME, M_SORT_DATE, M_SORT_SIZE, M_ICONS, M_DETAILS, M_CHANGE_ICON
+    M_SORT_NAME, M_SORT_DATE, M_SORT_SIZE, M_ICONS, M_DETAILS, M_CHANGE_ICON, M_PIN
 };
 
 static Entry *entries;
@@ -51,6 +52,7 @@ static int nback, nfwd;
 static bool list_view, show_hidden, search_focus;
 static TextField search;
 static float scroll, scroll_max, side_scroll, side_max;
+static Smooth smooth, side_smooth;
 static int anchor = -1, cursor = -1; // the fixed and the moving end of a Shift selection
 static int cols = 1, sort_key;       // 0 name, 1 date, 2 size
 static time_t dir_mtime;
@@ -579,6 +581,16 @@ static void menu_action(int id)
     case M_TRASH: delete_selected(false); break;
     case M_DELETE: delete_selected(true); break;
     case M_PROPS: properties(); break;
+    case M_PIN:
+        if (e) {
+            pins_load();
+            PinItem it = pins_item_for_path(e->path);
+            int kid, at = pins_find(it.kind, it.value, &kid);
+            if (at >= 0) pins_remove(at, kid);
+            else pins_add(it.kind, it.value, NULL);
+            pins_save();
+        }
+        break;
     case M_CHANGE_ICON:
         if (e && e->is_dir) {
             char key[1500];
@@ -790,6 +802,7 @@ static void sidebar(Ui *u, float W, float height)
     int count = 0;
     for (int i = 0; i < (int)(sizeof places / sizeof *places); i++) count += place_shown(i);
     side_max = fmaxf(0, 28 + 34 * count - height);
+    if (smooth_step(&side_smooth, &side_scroll, side_max)) app_redraw();
     side_scroll = fminf(side_scroll, side_max);
 
     CLAY(CLAY_ID("places"), { .layout = { .layoutDirection = TTB, .sizing = { FIXED(sw), FIXED(height) },
@@ -930,6 +943,7 @@ static void content(Ui *u, float width, float height)
     if (cols < 1) cols = 1;
     float total = list_view ? nshown * ROW_H + 8 : (float)((nshown + cols - 1) / cols) * CELL + 16;
     scroll_max = fmaxf(0, total - view_h);
+    if (smooth_step(&smooth, &scroll, scroll_max)) app_redraw();
     scroll = fminf(scroll, scroll_max);
 
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(width), FIXED(height) } },
@@ -1131,7 +1145,7 @@ static void context(Ui *u, const Hit *h, const Event *e)
             app_menu(e->x, e->y, m, 4, menu_action);
             return;
         }
-        MenuItem m[12];
+        MenuItem m[14];
         int n = 0;
         m[n++] = (MenuItem){ "Open", "external", NULL, M_OPEN };
         if (en->is_dir) m[n++] = (MenuItem){ "Open in Terminal", "terminal", NULL, M_TERMINAL };
@@ -1143,6 +1157,10 @@ static void context(Ui *u, const Hit *h, const Event *e)
         m[n++] = (MenuItem){ "Rename", "rename", NULL, M_RENAME };
         m[n++] = (MenuItem){ "Move to Trash", "trash", NULL, M_TRASH, .danger = true };
         m[n++] = (MenuItem){ .separator = true };
+        pins_load();
+        PinItem it = pins_item_for_path(en->path);
+        m[n++] = pins_find(it.kind, it.value, NULL) >= 0 ? (MenuItem){ "Unpin from Start", "unpin", NULL, M_PIN }
+                                                         : (MenuItem){ "Pin to Start", "pin", NULL, M_PIN };
         if (en->is_dir) m[n++] = (MenuItem){ "Change icon…", "image", NULL, M_CHANGE_ICON };
         m[n++] = (MenuItem){ "Properties", "info", NULL, M_PROPS };
         app_menu(e->x, e->y, m, n, menu_action);
@@ -1330,11 +1348,10 @@ static bool key(const Event *e)
 static void scroll_view(const Event *e)
 {
     if (e->x < side_width(app_win->width) && e->y > TOOL_H + CMD_H) {
-        side_scroll = fmaxf(0, fminf(side_scroll + e->scroll * 3, side_max));
+        smooth_event(&side_smooth, &side_scroll, e, side_max);
         return;
     }
-    scroll += e->scroll * 3;
-    scroll = fmaxf(0, fminf(scroll, scroll_max));
+    smooth_event(&smooth, &scroll, e, scroll_max);
 }
 
 static void tick(void)

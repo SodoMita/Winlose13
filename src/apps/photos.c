@@ -8,6 +8,7 @@
 #include <unistd.h>
 
 #include "app.h"
+#include "../recent.h"
 
 #define TOOL_H 52
 
@@ -94,6 +95,7 @@ static void open_target(const char *target)
         index = nfiles - 1;
     }
     show(index);
+    if (file[0] && file_exists(file)) recent_opened("winlose-photos", file);
 }
 
 // In full screen (F11) only the picture is shown, edge to edge.
@@ -289,7 +291,7 @@ static bool key(const Event *e)
 static void scroll_zoom(const Event *e)
 {
     float z = zoom > 0 ? zoom : fit_zoom(app_win->width, app_win->height - bar_h());
-    set_zoom(z * (e->scroll < 0 ? 1.15f : 1 / 1.15f), e->x, e->y - bar_h());
+    if (e->scroll) set_zoom(z * (e->scroll < 0 ? 1.15f : 1 / 1.15f), e->x, e->y - bar_h());
 }
 
 static void init(int argc, char **argv)

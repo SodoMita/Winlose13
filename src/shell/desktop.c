@@ -8,6 +8,7 @@
 #include <sys/stat.h>
 
 #include "shell.h"
+#include "../pins.h"
 
 #define MAX_DESK 96
 
@@ -26,6 +27,7 @@ typedef struct {
     int kind;
     bool is_dir, selected;
     Rectangle cell;
+    App *app; // a shortcut to an application
 } DeskItem;
 
 typedef struct Background {
@@ -71,6 +73,7 @@ void desktop_refresh(void)
     int nsel = 0;
     for (int i = 0; i < nitems; i++)
         if (items[i].selected) str_copy(sel[nsel++], sizeof sel[0], items[i].label);
+    for (int i = 0; i < nitems; i++) free(items[i].app);
     nitems = 0;
     char trash[700];
     snprintf(trash, sizeof trash, "%s/Trash/files", xdg_data_home());
@@ -97,6 +100,13 @@ void desktop_refresh(void)
             snprintf(path, sizeof path, "%s/%s", desk, e->d_name);
             bool dir = dir_exists(path);
             add_item(e->d_name, path, "", D_ENTRY, dir);
+            App app;
+            if (nitems && is_shortcut(path) && apps_read(path, &app)) {
+                DeskItem *item = &items[nitems - 1];
+                str_copy(item->label, sizeof item->label, app.name);
+                item->app = malloc(sizeof app);
+                *item->app = app;
+            }
         }
         closedir(d);
     }
@@ -174,7 +184,8 @@ static void icon_cell(Background *b, int i)
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(CELL_W - 4), FIXED(CELL_H - 4) },
                                .padding = { 0, 0, 8, 0 }, .childAlignment.x = CENTER_X },
                    .custom = lay_decor(box) }) {
-        if (d->kind == D_ENTRY) lay_file(d->path, d->is_dir, icon_sizes[cfg.desktop_icons].icon);
+        if (d->app) lay_app(d->app, d->label, icon_sizes[cfg.desktop_icons].icon);
+        else if (d->kind == D_ENTRY) lay_file(d->path, d->is_dir, icon_sizes[cfg.desktop_icons].icon);
         else lay_appicon(d->icon, icon_sizes[cfg.desktop_icons].icon);
         lay_space(FIXED(0), FIXED(5));
         lay_paint(GROW, FIXED(31), paint_label, d->label, strlen(d->label) + 1);
@@ -217,7 +228,7 @@ static void open_item(int i)
 
 enum {
     M_OPEN = 1, M_TERMINAL, M_TRASH_ITEM, M_EMPTY_TRASH, M_REFRESH, M_NEW_FOLDER, M_NEW_TEXT,
-    M_WALLPAPER, M_DISPLAY, M_PERSONALIZE, M_DESK_TERMINAL, M_PROPERTIES, M_CHANGE_ICON,
+    M_WALLPAPER, M_DISPLAY, M_PERSONALIZE, M_DESK_TERMINAL, M_PROPERTIES, M_CHANGE_ICON, M_PIN,
     M_SMALL, M_MEDIUM, M_LARGE // in the order of cfg.desktop_icons
 };
 
@@ -269,6 +280,16 @@ static void menu_action(int id)
         break;
     }
     case M_REFRESH: desktop_refresh(); break;
+    case M_PIN:
+        if (i >= 0 && i < nitems) {
+            pins_load();
+            PinItem it = pins_item_for_path(items[i].path);
+            int kid, at = pins_find(it.kind, it.value, &kid);
+            if (at >= 0) pins_remove(at, kid);
+            else pins_add(it.kind, it.value, NULL);
+            pins_save();
+        }
+        break;
     case M_NEW_FOLDER:
         mkdir_p(user_dir("DESKTOP"));
         unique_path(path, sizeof path, user_dir("DESKTOP"), "New folder", "");
@@ -333,6 +354,13 @@ static void context_menu(float x, float y, int i)
                                  .disabled = !strcmp(d->icon, "trash"), .danger = true };
         }
         m[n++] = (MenuItem){ .separator = true };
+        if (d->kind != D_TRASH) {
+            pins_load();
+            PinItem it = pins_item_for_path(d->path);
+            m[n++] = pins_find(it.kind, it.value, NULL) >= 0
+                         ? (MenuItem){ "Unpin from Start", "unpin", NULL, M_PIN }
+                         : (MenuItem){ "Pin to Start", "pin", NULL, M_PIN };
+        }
         if (d->kind != D_ENTRY || d->is_dir) m[n++] = (MenuItem){ "Change icon…", "image", NULL, M_CHANGE_ICON };
         m[n++] = (MenuItem){ "Properties", "info", NULL, M_PROPERTIES };
         popup_desktop_menu(x, y, m, n, menu_action);

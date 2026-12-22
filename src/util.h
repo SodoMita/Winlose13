@@ -27,7 +27,8 @@ bool dir_exists(const char *path);
 
 void spawn(const char *cmd);             // detached, via /bin/sh -c
 const char *file_icon_name(const char *name, bool is_dir);
-void open_path(const char *path);        // folders, images, text, or xdg-open
+bool is_shortcut(const char *path);      // an executable .desktop file
+void open_path(const char *path);        // shortcuts, folders, images, text, or xdg-open
 bool have_cmd(const char *name);
 // The value after key on the first line of file that starts with it, unquoted.
 void read_key(const char *file, const char *key, char *out, size_t n);
