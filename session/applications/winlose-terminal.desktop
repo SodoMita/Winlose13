@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Comment=Command line
+Exec=winlose-terminal
+Icon=winlose-terminal
+Categories=System;TerminalEmulator;
+OnlyShowIn=Winlose13;
+StartupNotify=false

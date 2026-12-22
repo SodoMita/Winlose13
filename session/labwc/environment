@@ -1,0 +1,7 @@
+XDG_CURRENT_DESKTOP=Winlose13:wlroots
+XDG_SESSION_DESKTOP=winlose13
+XCURSOR_SIZE=24
+MOZ_ENABLE_WAYLAND=1
+# Keyboard layouts, for example English and Russian switched with Alt+Shift:
+# XKB_DEFAULT_LAYOUT=us,ru
+# XKB_DEFAULT_OPTIONS=grp:alt_shift_toggle

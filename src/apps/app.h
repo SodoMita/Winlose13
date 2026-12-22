@@ -1,0 +1,50 @@
+// Shared scaffolding for the bundled apps (one `winlose-app` binary).
+#ifndef WINLOSE_APP_H
+#define WINLOSE_APP_H
+
+#include <xkbcommon/xkbcommon-keysyms.h>
+
+#include "../apps.h"
+#include "../config.h"
+#include "../gfx.h"
+#include "../layout.h"
+#include "../sys.h"
+#include "../ui.h"
+#include "../util.h"
+#include "../wl.h"
+
+typedef struct {
+    const char *name;       // "files" -> app_id "winlose-files"
+    const char *title;
+    int width, height;
+    void (*init)(int argc, char **argv);    // arguments after the app name
+    void (*draw)(Win *w, Ui *u);
+    void (*click)(Ui *u, const Hit *h, const Event *e);
+    void (*press)(Ui *u, const Hit *h, const Event *e);
+    void (*drag)(const Hit *h, const Event *e);
+    void (*context)(Ui *u, const Hit *h, const Event *e);
+    bool (*key)(const Event *e);
+    void (*scroll)(const Event *e);
+    void (*tick)(void);                     // about twice a second
+    bool (*close)(void);                    // return false to stay open
+} AppDef;
+
+extern const AppDef files_app, settings_app, notepad_app, calc_app, monitor_app, photos_app;
+extern Win *app_win;
+
+void app_redraw(void);
+void app_set_title(const char *title);
+void app_quit(void);
+void app_menu(float x, float y, const MenuItem *items, int n, void (*action)(int id));
+void app_prompt(const char *title, const char *initial, const char *ok, void (*done)(const char *text));
+void app_confirm(const char *title, const char *message, const char *ok, bool danger, void (*done)(void));
+void app_confirm3(const char *title, const char *message, const char *ok, const char *alt, void (*done)(void),
+                  void (*other)(void));
+void app_alert(const char *title, const char *message);
+
+// A navigation row with glyph, label and the accent selection marker, as a
+// layout element. label NULL: icon only, for narrow sidebars.
+void app_nav_item(Ui *u, float width, float height, int id, int arg, const char *glyph, const char *label,
+                  bool selected);
+
+#endif

@@ -1,0 +1,44 @@
+#!/bin/sh
+# Start a Winlose13 session on labwc. Works from the source tree and after `cmake --install`.
+here=$(dirname "$(readlink -f "$0")")
+
+if [ -x "$here/../build/bin/winlose-shell" ]; then
+    root=$(readlink -f "$here/..")
+    share="$root/session"
+    export PATH="$root/build/bin:$root/session:$root/session/bin:$PATH"
+    export WINLOSE_ASSETS="$root/build/assets"
+    export XDG_DATA_DIRS="$root/session:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+else
+    share=$(readlink -f "$here/../share/winlose13")
+    export PATH="$here:$PATH"
+    export WINLOSE_ASSETS="$share/assets"
+    # A custom PREFIX has to be searched for our .desktop files too.
+    data_dir=$(readlink -f "$here/../share")
+    dirs=${XDG_DATA_DIRS:-/usr/local/share:/usr/share}
+    case ":$dirs:" in *":$data_dir:"*) ;; *) dirs="$data_dir:$dirs" ;; esac
+    export XDG_DATA_DIRS="$dirs"
+fi
+
+# Terminals and toolkits want a UTF-8 locale.
+case "${LC_ALL:-${LC_CTYPE:-$LANG}}" in "" | C | POSIX) export LANG=C.UTF-8 ;; esac
+export XDG_CURRENT_DESKTOP=Winlose13:wlroots
+export XDG_SESSION_TYPE=wayland
+
+# Let titlebars, the terminal and other toolkits find the bundled font and app icons.
+data="${XDG_DATA_HOME:-$HOME/.local/share}"
+mkdir -p "$data/fonts" "$data/icons/hicolor/scalable/apps"
+[ -e "$data/fonts/winlose13" ] || ln -sfn "$WINLOSE_ASSETS/fonts" "$data/fonts/winlose13"
+for name in files terminal notepad calc photos monitor settings; do
+    cp -u "$WINLOSE_ASSETS/icons/apps/$name.svg" "$data/icons/hicolor/scalable/apps/winlose-$name.svg" 2>/dev/null
+done
+
+# Apps launched from the desktop start in the home folder.
+cd "$HOME" || cd /
+
+config="${XDG_CONFIG_HOME:-$HOME/.config}/winlose13/labwc"
+[ -f "$config/rc.xml" ] || config="$share/labwc"
+
+if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null 2>&1; then
+    exec dbus-run-session -- labwc -C "$config" "$@"
+fi
+exec labwc -C "$config" "$@"

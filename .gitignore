@@ -1,0 +1,3 @@
+build/
+# Screenshots are never committed.
+screenshots/

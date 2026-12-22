@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Task Manager
+Comment=Processes and performance
+Exec=winlose-app monitor
+Icon=winlose-monitor
+Categories=System;Monitor;
+OnlyShowIn=Winlose13;
+StartupNotify=false

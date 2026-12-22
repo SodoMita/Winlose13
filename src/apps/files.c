@@ -1,0 +1,1265 @@
+// File manager: sidebar, breadcrumbs, grid/list views, search, clipboard,
+// rename, trash and restore.
+#include <dirent.h>
+#include <errno.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <sys/stat.h>
+#include <sys/statvfs.h>
+#include <time.h>
+#include <unistd.h>
+
+#include "app.h"
+
+#define TRASH "trash:"
+#define TOOL_H 50
+#define CMD_H 42
+#define SIDE_W 188
+#define STATUS_H 28
+
+typedef struct {
+    char name[256];
+    char path[1400];
+    char original[1200];    // trash view: where it came from
+    long long size, mtime;
+    bool is_dir, selected;
+} Entry;
+
+enum {
+    ID_BACK = 10, ID_FWD, ID_UP, ID_RELOAD, ID_CRUMB, ID_PATH, ID_SEARCH, ID_NEW, ID_CUT, ID_COPY, ID_PASTE,
+    ID_RENAME, ID_DELETE, ID_VIEW, ID_HIDDEN, ID_RESTORE, ID_EMPTY, ID_PLACE, ID_ITEM, ID_CONTENT, ID_SORT
+};
+
+enum {
+    M_OPEN = 1, M_TERMINAL, M_EDIT, M_CUT, M_COPY, M_PASTE, M_RENAME, M_TRASH, M_DELETE, M_PROPS, M_NEW_FOLDER,
+    M_NEW_FILE, M_SELECT_ALL, M_HIDDEN, M_REFRESH, M_RESTORE, M_EMPTY
+};
+
+static Entry *entries;
+static int nentries, cap;
+static int *shown;          // indices that pass the search filter
+static int nshown;
+
+static char cwd[1200];
+static char *back[64], *fwd[64];
+static int nback, nfwd;
+
+static bool list_view, show_hidden, search_focus;
+static TextField search;
+static float scroll, scroll_max, side_scroll, side_max;
+static int anchor = -1, cols = 1, sort_key; // 0 name, 1 date, 2 size
+static time_t dir_mtime;
+static int rescans;          // pending refreshes after async copies
+static char typed[64];
+static double typed_at;
+
+static char **clip;
+static int nclip;
+static bool clip_cut;
+
+static char crumb_paths[16][1200];
+
+/* ---------------------------------------------------------------- model */
+
+static bool in_trash(void) { return !strcmp(cwd, TRASH); }
+
+static void trash_dirs(char *files, char *info, size_t n)
+{
+    snprintf(files, n, "%s/Trash/files", xdg_data_home());
+    snprintf(info, n, "%s/Trash/info", xdg_data_home());
+}
+
+static void url_decode(char *s)
+{
+    char *o = s;
+    for (; *s; s++) {
+        unsigned v;
+        if (*s == '%' && sscanf(s + 1, "%2x", &v) == 1) {
+            *o++ = (char)v;
+            s += 2;
+        } else
+            *o++ = *s;
+    }
+    *o = 0;
+}
+
+static int compare(const void *a, const void *b)
+{
+    const Entry *x = a, *y = b;
+    if (x->is_dir != y->is_dir) return y->is_dir - x->is_dir;
+    if (sort_key == 1 && x->mtime != y->mtime) return x->mtime < y->mtime ? 1 : -1;
+    if (sort_key == 2 && x->size != y->size) return x->size < y->size ? 1 : -1;
+    return strcasecmp(x->name, y->name);
+}
+
+static void filter(void)
+{
+    free(shown);
+    shown = malloc(sizeof *shown * (nentries ? nentries : 1));
+    nshown = 0;
+    for (int i = 0; i < nentries; i++) {
+        if (search.text[0] && !str_icontains(entries[i].name, search.text)) {
+            entries[i].selected = false;
+            continue;
+        }
+        shown[nshown++] = i;
+    }
+}
+
+static void scan(void)
+{
+    // Keep the selection across refreshes.
+    char **keep = NULL;
+    int nkeep = 0;
+    for (int i = 0; i < nentries; i++)
+        if (entries[i].selected) {
+            keep = realloc(keep, sizeof *keep * (nkeep + 1));
+            keep[nkeep++] = strdup(entries[i].name);
+        }
+    nentries = 0;
+    char files[1200], info[1200];
+    trash_dirs(files, info, sizeof files);
+    const char *dir = in_trash() ? files : cwd;
+    DIR *d = opendir(dir);
+    if (d) {
+        struct dirent *e;
+        while ((e = readdir(d)) && nentries < 5000) {
+            if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+            if (e->d_name[0] == '.' && !show_hidden && !in_trash()) continue;
+            if (nentries == cap) {
+                cap = cap ? cap * 2 : 256;
+                entries = realloc(entries, sizeof *entries * cap);
+            }
+            Entry *en = &entries[nentries];
+            memset(en, 0, sizeof *en);
+            str_copy(en->name, sizeof en->name, e->d_name);
+            snprintf(en->path, sizeof en->path, "%s%s%s", dir, !strcmp(dir, "/") ? "" : "/", e->d_name);
+            struct stat st;
+            if (stat(en->path, &st) && lstat(en->path, &st)) continue;
+            en->is_dir = S_ISDIR(st.st_mode);
+            en->size = st.st_size;
+            en->mtime = st.st_mtime;
+            if (in_trash()) {
+                char meta[1600], line[1400];
+                snprintf(meta, sizeof meta, "%s/%s.trashinfo", info, e->d_name);
+                FILE *f = fopen(meta, "r");
+                while (f && fgets(line, sizeof line, f))
+                    if (!strncmp(line, "Path=", 5)) {
+                        line[strcspn(line, "\r\n")] = 0;
+                        url_decode(line + 5);
+                        str_copy(en->original, sizeof en->original, line + 5);
+                        const char *base = strrchr(en->original, '/');
+                        if (base) str_copy(en->name, sizeof en->name, base + 1);
+                    }
+                if (f) fclose(f);
+            }
+            nentries++;
+        }
+        closedir(d);
+    }
+    qsort(entries, nentries, sizeof *entries, compare);
+    for (int i = 0; i < nentries; i++)
+        for (int k = 0; k < nkeep; k++)
+            if (!strcmp(entries[i].name, keep[k])) entries[i].selected = true;
+    for (int k = 0; k < nkeep; k++) free(keep[k]);
+    free(keep);
+    struct stat st;
+    dir_mtime = stat(dir, &st) == 0 ? st.st_mtime : 0;
+    filter();
+    app_redraw();
+}
+
+static const char *place_name(const char *path)
+{
+    static const struct { const char *key, *name; } dirs[] = {
+        { "DESKTOP", "Desktop" }, { "DOCUMENTS", "Documents" }, { "DOWNLOAD", "Downloads" },
+        { "PICTURES", "Pictures" }, { "MUSIC", "Music" }, { "VIDEOS", "Videos" },
+    };
+    if (!strcmp(path, TRASH)) return "Trash";
+    if (!strcmp(path, "/")) return "Computer";
+    if (!strcmp(path, home_dir())) return "Home";
+    for (int i = 0; i < 6; i++)
+        if (!strcmp(path, user_dir(dirs[i].key))) return dirs[i].name;
+    const char *s = strrchr(path, '/');
+    return s ? s + 1 : path;
+}
+
+static void show_folder(const char *path)
+{
+    str_copy(cwd, sizeof cwd, path);
+    nentries = 0;
+    scroll = 0;
+    anchor = -1;
+    tf_set(&search, "");
+    search_focus = false;
+    char title[300];
+    snprintf(title, sizeof title, "%s — Files", place_name(cwd));
+    app_set_title(title);
+    scan();
+}
+
+static void push(char **stack, int *n, const char *path)
+{
+    if (*n == 64) {
+        free(stack[0]);
+        memmove(stack, stack + 1, sizeof *stack * 63);
+        (*n)--;
+    }
+    stack[(*n)++] = strdup(path);
+}
+
+static void go(const char *path)
+{
+    char target[1200];
+    str_copy(target, sizeof target, path);
+    if (!strcmp(target, cwd)) return;
+    if (strcmp(target, TRASH) && !dir_exists(target)) {
+        app_alert("Folder not found", target);
+        return;
+    }
+    if (strcmp(target, TRASH) && access(target, R_OK | X_OK)) {
+        app_alert("Access denied", "You don't have permission to open this folder.");
+        return;
+    }
+    if (cwd[0]) push(back, &nback, cwd);
+    while (nfwd) free(fwd[--nfwd]);
+    show_folder(target);
+}
+
+static void history(char **from, int *nfrom, char **to, int *nto)
+{
+    if (!*nfrom) return;
+    char *p = from[--(*nfrom)];
+    push(to, nto, cwd);
+    show_folder(p);
+    free(p);
+}
+
+static void go_up(void)
+{
+    if (in_trash() || !strcmp(cwd, "/")) return;
+    char up[1200];
+    str_copy(up, sizeof up, cwd);
+    char *s = strrchr(up, '/');
+    if (!s) return;
+    if (s == up) s[1] = 0;
+    else *s = 0;
+    go(up);
+}
+
+static int count_selected(long long *bytes)
+{
+    int n = 0;
+    long long total = 0;
+    for (int i = 0; i < nentries; i++)
+        if (entries[i].selected) {
+            n++;
+            if (!entries[i].is_dir) total += entries[i].size;
+        }
+    if (bytes) *bytes = total;
+    return n;
+}
+
+static Entry *first_selected(void)
+{
+    for (int i = 0; i < nshown; i++)
+        if (entries[shown[i]].selected) return &entries[shown[i]];
+    return NULL;
+}
+
+static void select_only(int index)
+{
+    for (int i = 0; i < nentries; i++) entries[i].selected = i == index;
+    anchor = index;
+}
+
+static void select_name(const char *name)
+{
+    for (int i = 0; i < nentries; i++) entries[i].selected = !strcmp(entries[i].name, name);
+    for (int i = 0; i < nshown; i++)
+        if (entries[shown[i]].selected) anchor = shown[i];
+}
+
+/* ---------------------------------------------------------------- actions */
+
+static void open_entry(const Entry *e)
+{
+    if (in_trash()) {
+        app_alert(e->name, "Restore this item to open it.");
+        return;
+    }
+    if (e->is_dir) go(e->path);
+    else open_path(e->path);
+}
+
+static void open_selected(void)
+{
+    Entry *e = first_selected();
+    if (e) open_entry(e);
+}
+
+static void clip_set(bool cut)
+{
+    for (int i = 0; i < nclip; i++) free(clip[i]);
+    nclip = 0;
+    clip_cut = cut;
+    char text[4096] = "";
+    for (int i = 0; i < nentries; i++)
+        if (entries[i].selected) {
+            clip = realloc(clip, sizeof *clip * (nclip + 1));
+            clip[nclip++] = strdup(entries[i].path);
+            size_t len = strlen(text);
+            snprintf(text + len, sizeof text - len, "%s%s", len ? "\n" : "", entries[i].path);
+        }
+    if (nclip) wl_copy(text);
+    app_redraw();
+}
+
+static void unique_name(char *out, size_t n, const char *dir, const char *name, const char *tag)
+{
+    snprintf(out, n, "%s/%s", dir, name);
+    if (access(out, F_OK)) return;
+    const char *dot = strrchr(name, '.');
+    if (dot == name) dot = NULL;
+    int stem = dot ? (int)(dot - name) : (int)strlen(name);
+    for (int i = 1;; i++) {
+        if (tag && i == 1) snprintf(out, n, "%s/%.*s - %s%s", dir, stem, name, tag, dot ? dot : "");
+        else snprintf(out, n, "%s/%.*s (%d)%s", dir, stem, name, i, dot ? dot : "");
+        if (access(out, F_OK)) return;
+    }
+}
+
+static void paste(void)
+{
+    if (in_trash() || !nclip) return;
+    for (int i = 0; i < nclip; i++) {
+        const char *src = clip[i];
+        const char *base = strrchr(src, '/');
+        base = base ? base + 1 : src;
+        size_t l = strlen(src);
+        if (!strncmp(cwd, src, l) && (cwd[l] == '/' || !cwd[l])) {
+            app_alert("Can't paste here", "The destination folder is inside the folder being pasted.");
+            continue;
+        }
+        char dest[1600], same[1600];
+        snprintf(same, sizeof same, "%s/%s", cwd, base);
+        if (clip_cut && !strcmp(same, src)) continue;
+        unique_name(dest, sizeof dest, cwd, base, "Copy");
+        if (clip_cut && rename(src, dest) == 0) continue;
+        char qs[1600], qd[1700], cmd[3600];
+        shell_quote(qs, sizeof qs, src);
+        shell_quote(qd, sizeof qd, dest);
+        if (clip_cut) snprintf(cmd, sizeof cmd, "mv -n -- %s %s", qs, qd);
+        else snprintf(cmd, sizeof cmd, "cp -a -- %s %s", qs, qd);
+        spawn(cmd);
+        rescans = 8;
+    }
+    if (clip_cut) {
+        for (int i = 0; i < nclip; i++) free(clip[i]);
+        nclip = 0;
+    }
+    scan();
+}
+
+static void trash_selected(void)
+{
+    int failed = 0;
+    for (int i = 0; i < nentries; i++)
+        if (entries[i].selected && !move_to_trash(entries[i].path)) failed++;
+    scan();
+    if (failed) app_alert("Couldn't move to Trash", "Some items are on another drive or are protected.");
+}
+
+static void delete_now(void)
+{
+    char files[1200], info[1200], meta[1800];
+    trash_dirs(files, info, sizeof files);
+    for (int i = 0; i < nentries; i++)
+        if (entries[i].selected) {
+            remove_recursive(entries[i].path);
+            if (in_trash()) {
+                const char *base = strrchr(entries[i].path, '/');
+                snprintf(meta, sizeof meta, "%s/%s.trashinfo", info, base + 1);
+                unlink(meta);
+            }
+        }
+    scan();
+}
+
+static void delete_selected(bool permanent)
+{
+    int n = count_selected(NULL);
+    if (!n) return;
+    if (!permanent && !in_trash()) {
+        trash_selected();
+        return;
+    }
+    char msg[400];
+    Entry *e = first_selected();
+    if (n == 1) snprintf(msg, sizeof msg, "\"%s\" will be permanently deleted. This can't be undone.", e->name);
+    else snprintf(msg, sizeof msg, "%d items will be permanently deleted. This can't be undone.", n);
+    app_confirm("Delete permanently?", msg, "Delete", true, delete_now);
+}
+
+static void restore_selected(void)
+{
+    char files[1200], info[1200], meta[1800];
+    trash_dirs(files, info, sizeof files);
+    for (int i = 0; i < nentries; i++)
+        if (entries[i].selected && entries[i].original[0]) {
+            char parent[1200], dest[1600];
+            str_copy(parent, sizeof parent, entries[i].original);
+            char *s = strrchr(parent, '/');
+            if (!s) continue;
+            *s = 0;
+            mkdir_p(parent[0] ? parent : "/");
+            unique_name(dest, sizeof dest, parent, s + 1, "Restored");
+            if (rename(entries[i].path, dest) == 0) {
+                const char *base = strrchr(entries[i].path, '/');
+                snprintf(meta, sizeof meta, "%s/%s.trashinfo", info, base + 1);
+                unlink(meta);
+            }
+        }
+    scan();
+}
+
+static void empty_trash(void)
+{
+    char files[1200], info[1200];
+    trash_dirs(files, info, sizeof files);
+    remove_recursive(files);
+    remove_recursive(info);
+    mkdir_p(files);
+    mkdir_p(info);
+    scan();
+}
+
+static void confirm_empty(void)
+{
+    app_confirm("Empty Trash?", "All items in the Trash will be permanently deleted.", "Empty", true, empty_trash);
+}
+
+static bool valid_name(const char *s)
+{
+    if (!*s || strchr(s, '/') || !strcmp(s, ".") || !strcmp(s, "..")) {
+        app_alert("Invalid name", "Names can't be empty or contain \"/\".");
+        return false;
+    }
+    return true;
+}
+
+static void make_folder(const char *name)
+{
+    if (!valid_name(name)) return;
+    char path[1600];
+    snprintf(path, sizeof path, "%s/%s", cwd, name);
+    if (mkdir(path, 0755)) app_alert("Couldn't create the folder", strerror(errno));
+    scan();
+    select_name(name);
+}
+
+static void make_file(const char *name)
+{
+    if (!valid_name(name)) return;
+    char path[1600];
+    snprintf(path, sizeof path, "%s/%s", cwd, name);
+    FILE *f = fopen(path, "wx");
+    if (!f) app_alert("Couldn't create the file", strerror(errno));
+    else fclose(f);
+    scan();
+    select_name(name);
+}
+
+static void rename_to(const char *name)
+{
+    Entry *e = first_selected();
+    if (!e || !strcmp(e->name, name) || !valid_name(name)) return;
+    char path[1600];
+    snprintf(path, sizeof path, "%s/%s", cwd, name);
+    if (!access(path, F_OK)) app_alert("Couldn't rename", "An item with that name already exists.");
+    else if (rename(e->path, path)) app_alert("Couldn't rename", strerror(errno));
+    scan();
+    select_name(name);
+}
+
+static void start_rename(void)
+{
+    Entry *e = first_selected();
+    if (e && !in_trash()) app_prompt("Rename", e->name, "Rename", rename_to);
+}
+
+static void new_folder(void)
+{
+    char path[1600], *name;
+    unique_name(path, sizeof path, cwd, "New folder", NULL);
+    name = strrchr(path, '/') + 1;
+    app_prompt("New folder", name, "Create", make_folder);
+}
+
+static void new_file(void)
+{
+    char path[1600], *name;
+    unique_name(path, sizeof path, cwd, "New text document.txt", NULL);
+    name = strrchr(path, '/') + 1;
+    app_prompt("New text document", name, "Create", make_file);
+}
+
+static void open_terminal(const char *dir)
+{
+    char q[1600], cmd[1700];
+    shell_quote(q, sizeof q, dir);
+    snprintf(cmd, sizeof cmd, "cd %s && exec winlose-terminal", q);
+    spawn(cmd);
+}
+
+static void properties(void)
+{
+    Entry *e = first_selected();
+    char body[800], size[32], when[64];
+    int n = count_selected(NULL);
+    if (n > 1) {
+        long long bytes;
+        count_selected(&bytes);
+        format_size(bytes, size, sizeof size);
+        snprintf(body, sizeof body, "%d items\nFiles total %s", n, size);
+        app_alert("Properties", body);
+        return;
+    }
+    const char *path = e ? (in_trash() ? e->original : e->path) : cwd;
+    struct stat st;
+    if (stat(e ? e->path : cwd, &st)) return;
+    time_t mt = st.st_mtime;
+    strftime(when, sizeof when, "%d.%m.%Y %H:%M", localtime(&mt));
+    if (S_ISDIR(st.st_mode)) {
+        int count = 0;
+        DIR *d = opendir(e ? e->path : cwd);
+        if (d) {
+            while (readdir(d)) count++;
+            closedir(d);
+        }
+        snprintf(size, sizeof size, "%d items", count > 2 ? count - 2 : 0);
+    } else
+        format_size(st.st_size, size, sizeof size);
+    snprintf(body, sizeof body, "Location: %s\nContains: %s\nModified: %s\nPermissions: %o", path, size, when,
+             (unsigned)(st.st_mode & 0777));
+    app_alert(e ? e->name : place_name(cwd), body);
+}
+
+static void select_all(void)
+{
+    for (int i = 0; i < nshown; i++) entries[shown[i]].selected = true;
+}
+
+static void menu_action(int id)
+{
+    Entry *e = first_selected();
+    switch (id) {
+    case M_OPEN: open_selected(); break;
+    case M_TERMINAL: open_terminal(e && e->is_dir ? e->path : cwd); break;
+    case M_EDIT:
+        if (e) {
+            char q[1600], cmd[1700];
+            shell_quote(q, sizeof q, e->path);
+            snprintf(cmd, sizeof cmd, "exec winlose-app notepad %s", q);
+            spawn(cmd);
+        }
+        break;
+    case M_CUT: clip_set(true); break;
+    case M_COPY: clip_set(false); break;
+    case M_PASTE: paste(); break;
+    case M_RENAME: start_rename(); break;
+    case M_TRASH: delete_selected(false); break;
+    case M_DELETE: delete_selected(true); break;
+    case M_PROPS: properties(); break;
+    case M_NEW_FOLDER: new_folder(); break;
+    case M_NEW_FILE: new_file(); break;
+    case M_SELECT_ALL: select_all(); break;
+    case M_HIDDEN:
+        show_hidden = !show_hidden;
+        scan();
+        break;
+    case M_REFRESH: scan(); break;
+    case M_RESTORE: restore_selected(); break;
+    case M_EMPTY: confirm_empty(); break;
+    }
+}
+
+/* ---------------------------------------------------------------- drawing */
+
+static const struct { const char *glyph, *key; } places[] = {
+    { "home", NULL }, { "monitor", "DESKTOP" }, { "document", "DOCUMENTS" }, { "download", "DOWNLOAD" },
+    { "image", "PICTURES" }, { "music", "MUSIC" }, { "video", "VIDEOS" }, { "drive", "/" }, { "trash", TRASH },
+};
+
+static const char *place_path(int i)
+{
+    if (!places[i].key) return home_dir();
+    if (!strcmp(places[i].key, "/") || !strcmp(places[i].key, TRASH)) return places[i].key;
+    return user_dir(places[i].key);
+}
+
+static void space(float w) { lay_space(FIXED(w), FIXED(0)); }
+
+// The folder path as buttons, trimmed from the left when too long.
+static void path_bar(Ui *u, float width)
+{
+    int n = 0;
+    if (in_trash() || !strcmp(cwd, "/")) {
+        str_copy(crumb_paths[n++], sizeof crumb_paths[0], cwd);
+    } else {
+        const char *home = home_dir();
+        size_t hl = strlen(home);
+        const char *rest = cwd;
+        if (!strncmp(cwd, home, hl) && (cwd[hl] == '/' || !cwd[hl])) {
+            str_copy(crumb_paths[n++], sizeof crumb_paths[0], home);
+            rest = cwd + hl;
+        } else {
+            str_copy(crumb_paths[n++], sizeof crumb_paths[0], "/");
+            rest = cwd;
+        }
+        while (*rest) {
+            const char *slash = strchr(rest + 1, '/');
+            int len = slash ? (int)(slash - cwd) : (int)strlen(cwd);
+            if (n == 16) n--;
+            snprintf(crumb_paths[n++], sizeof crumb_paths[0], "%.*s", len, cwd);
+            if (!slash) break;
+            rest = slash;
+        }
+    }
+    float widths[16], total = 0;
+    for (int i = 0; i < n; i++) {
+        widths[i] = fminf(gfx_text_w(FW_REGULAR, 13, place_name(crumb_paths[i])), 160) + 16;
+        total += widths[i] + (i ? 16 : 0);
+    }
+    int first = 0;
+    while (first < n - 1 && total > width - 24) total -= widths[first++] + 16;
+
+    Decor box = { .radius = 7, .fill = T.field, .border = 1, .line = T.stroke, .hit = ID_PATH };
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIXED(32) }, .padding = { 8, 0, 3, 0 } },
+                   .clip = { .horizontal = true }, .custom = lay_decor(box) }) {
+        for (int i = first; i < n; i++) {
+            if (i > first) CLAY_AUTO_ID({ .layout.padding = { 2, 2, 7, 0 } }) {
+                    lay_glyph("chevron-right", 12, T.text3);
+                }
+            Decor crumb = { .radius = 5, .fill = ui_hot(u, ID_CRUMB, i) ? T.card_hover : BLANK,
+                            .hit = ID_CRUMB, .arg = i };
+            CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(fminf(widths[i], width - 16)), FIXED(26) },
+                                       .padding = { 8, 4, 7, 0 } },
+                           .custom = lay_decor(crumb) }) {
+                lay_label(FW_REGULAR, 13, i == n - 1 ? T.text : T.text2, place_name(crumb_paths[i]));
+            }
+        }
+    }
+}
+
+static void toolbar(Ui *u, float W)
+{
+    // A narrow window keeps only Back and Up, and folds the search box into a button.
+    bool narrow = W < 560, searching = search_focus || search.text[0];
+    float nav_end = 8 + (narrow ? 2 : 4) * 34 + 6; // where the path starts
+    float sw = fminf(230, W * 0.28f), path_w = W - nav_end - sw - 20;
+    if (narrow) path_w = searching ? 0 : W - nav_end - 50;
+    LayField field = { .field = &search, .placeholder = "Search this folder", .focused = search_focus, .size = 13,
+                       .pad = 34, .glyph = "search", .glyph_x = 11 };
+
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(W), FIXED(TOOL_H) }, .padding = { 8, 10, 9, 0 } },
+                   .custom = lay_decor((Decor){ .fill = T.sidebar }) }) {
+        lay_icon_button(32, 32, ID_BACK, 0, "chevron-left", 16, nback > 0);
+        space(2);
+        if (!narrow) {
+            lay_icon_button(32, 32, ID_FWD, 0, "chevron-right", 16, nfwd > 0);
+            space(2);
+        }
+        lay_icon_button(32, 32, ID_UP, 0, "arrow-up", 16, !in_trash() && strcmp(cwd, "/"));
+        space(2);
+        if (!narrow) {
+            lay_icon_button(32, 32, ID_RELOAD, 0, "refresh", 15, true);
+            space(2);
+        }
+        space(6);
+        if (path_w > 0) path_bar(u, path_w);
+        lay_space(GROW, FIXED(0));
+        if (!narrow) lay_field(sw, 32, ID_SEARCH, field);
+        else if (searching) lay_field(W - nav_end - 10, 32, ID_SEARCH, field);
+        else lay_icon_button(32, 32, ID_SEARCH, 0, "search", 16, true);
+    }
+}
+
+static float command_width(const char *label) { return label ? gfx_text_w(FW_REGULAR, 12.5f, label) + 40 : 32; }
+
+static void command(Ui *u, int id, const char *glyph, const char *label, bool enabled)
+{
+    Color c = enabled ? T.text : T.text3;
+    Decor bg = { .radius = 7, .hit = enabled ? id : 0, .fill = enabled && ui_hot(u, id, 0) ? T.card_hover : BLANK };
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(command_width(label)), FIXED(30) }, .padding = { 8, 0, 0, 0 },
+                               .childGap = 6, .childAlignment.y = CENTER_Y },
+                   .custom = lay_decor(bg) }) {
+        lay_glyph(glyph, 16, c);
+        if (label) lay_text(FW_REGULAR, 12.5f, c, label);
+    }
+}
+
+static void commands(Ui *u, float W)
+{
+    bool sel = count_selected(NULL) > 0, trash = in_trash();
+    const char *view = list_view ? "Grid" : "List";
+    // Labels are dropped before the two groups of buttons would collide.
+    float left = trash ? command_width("Restore") + command_width("Delete") + command_width("Empty Trash") + 12
+                       : command_width("New") + 10 + 5 * 36;
+    bool labels = left + command_width(view) + 36 + 24 <= W;
+    float view_x = W - command_width(labels ? view : NULL) - 10;
+
+    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(W), FIXED(CMD_H) } },
+                   .custom = lay_decor((Decor){ .fill = T.sidebar }) }) {
+        CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(CMD_H - 1) }, .padding = { 10, 10, 6, 0 },
+                                   .childGap = 4 } }) {
+            float x = 10; // where the next command would go
+            if (trash) {
+                command(u, ID_RESTORE, "restart", labels ? "Restore" : NULL, sel);
+                command(u, ID_DELETE, "trash", labels ? "Delete" : NULL, sel);
+                command(u, ID_EMPTY, "close", labels ? "Empty Trash" : NULL, nentries > 0);
+                x += command_width(labels ? "Restore" : NULL) + command_width(labels ? "Delete" : NULL) +
+                     command_width(labels ? "Empty Trash" : NULL) + 12;
+            } else {
+                command(u, ID_NEW, "plus", labels ? "New" : NULL, true);
+                space(2);
+                x += command_width(labels ? "New" : NULL) + 10;
+                // Forced below the minimum size, buttons give way; all are in the context menu too.
+                int fit = (int)((W - 46 - x) / 36);
+                command(u, ID_CUT, "cut", NULL, sel);
+                command(u, ID_COPY, "copy", NULL, sel);
+                if (fit >= 4) command(u, ID_PASTE, "paste", NULL, nclip > 0);
+                if (fit >= 5) command(u, ID_RENAME, "rename", NULL, sel);
+                if (fit >= 3) command(u, ID_DELETE, "trash", NULL, sel);
+                x += 36 * (fit >= 5 ? 5 : fit >= 4 ? 4 : fit >= 3 ? 3 : 2);
+            }
+            lay_space(GROW, FIXED(0));
+            if (view_x - 36 >= x) command(u, ID_HIDDEN, show_hidden ? "eye" : "eye-off", NULL, !trash);
+            command(u, ID_VIEW, list_view ? "grid" : "list", labels ? view : NULL, true);
+        }
+        lay_line();
+    }
+}
+
+// The places bar shows icons only in narrow windows, and scrolls in short ones.
+static float side_width(float W) { return W < 600 ? 52 : SIDE_W; }
+
+static bool place_shown(int i)
+{
+    const char *p = place_path(i);
+    return !strcmp(p, TRASH) || dir_exists(p);
+}
+
+static void sidebar(Ui *u, float W, float height)
+{
+    float sw = side_width(W);
+    int count = 0;
+    for (int i = 0; i < (int)(sizeof places / sizeof *places); i++) count += place_shown(i);
+    side_max = fmaxf(0, 28 + 34 * count - height);
+    side_scroll = fminf(side_scroll, side_max);
+
+    CLAY(CLAY_ID("places"), { .layout = { .layoutDirection = TTB, .sizing = { FIXED(sw), FIXED(height) },
+                                          .padding = { 8, 8, 10, 10 }, .childGap = 2 },
+                              .clip = { .vertical = true, .childOffset = { 0, -side_scroll } },
+                              .custom = lay_decor((Decor){ .fill = T.sidebar }) }) {
+        for (int i = 0; i < (int)(sizeof places / sizeof *places); i++) {
+            if (!place_shown(i)) continue;
+            const char *p = place_path(i);
+            if (i == 7) // drives and Trash are set apart
+                CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(sw - 16), FIXED(8) }, .padding = { 8, 8, 4, 0 } } }) {
+                    lay_line();
+                }
+            app_nav_item(u, sw - 16, 32, ID_PLACE, i, places[i].glyph, sw == SIDE_W ? place_name(p) : NULL,
+                         !strcmp(cwd, p));
+        }
+    }
+}
+
+static void draw_name_lines(const char *name, Rectangle r)
+{
+    char one[260];
+    int rest = gfx_break_name(FW_REGULAR, 12, name, r.width, one, sizeof one);
+    gfx_text_center(FW_REGULAR, 12, (Rectangle){ r.x, r.y, r.width, 14 }, T.text, one);
+    if (name[rest]) gfx_text_center(FW_REGULAR, 12, (Rectangle){ r.x, r.y + 15, r.width, 14 }, T.text, name + rest);
+}
+
+static void paint_name(Rectangle r, const void *data) { draw_name_lines(data, r); }
+
+static const char *type_name(const Entry *e, char *buf, size_t n)
+{
+    if (e->is_dir) return "Folder";
+    const char *dot = strrchr(e->name, '.');
+    if (!dot || dot == e->name || !dot[1] || strlen(dot) > 8) return "File";
+    snprintf(buf, n, "%s file", dot + 1);
+    for (char *p = buf; *p && *p != ' '; p++)
+        if (*p >= 'a' && *p <= 'z') *p -= 32;
+    return buf;
+}
+
+static Decor item_decor(Ui *u, int i)
+{
+    Decor d = { .radius = 7, .hit = ID_ITEM, .arg = i };
+    if (entries[i].selected) {
+        d.fill = T.accent_soft;
+        d.border = 1;
+        d.line = gfx_fade(T.accent, 0.7f);
+    } else if (ui_hot(u, ID_ITEM, i))
+        d.fill = T.card_hover;
+    return d;
+}
+
+// The list view's columns, for a row w wide: Type and then Modified give way.
+typedef struct {
+    float w, name, date, type; // name width; date and type x, or -1
+} Columns;
+
+static Columns columns(float w)
+{
+    Columns c = { .w = w, .type = w >= 480 ? w - 160 : -1, .date = w >= 480 ? w - 290 : w >= 360 ? w - 200 : -1 };
+    c.name = c.date > 0 ? c.date : w - 82;
+    return c;
+}
+
+static void text_cell(float width, int top, FontWeight weight, Color c, const char *s)
+{
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIT }, .padding = { 0, 0, top, 0 } } }) {
+        lay_label(weight, 12, c, s);
+    }
+}
+
+static void list_row(Ui *u, int i, const Columns *c)
+{
+    const Entry *e = &entries[i];
+    CLAY_AUTO_ID({ .layout.sizing = { FIXED(c->w), FIXED(30) }, .custom = lay_decor(item_decor(u, i)) }) {
+        CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(c->name), GROW }, .padding = { 10, 12, 5, 0 }, .childGap = 10 } }) {
+            lay_appicon(file_icon_name(e->name, e->is_dir), 20);
+            CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 0, 0, 4, 0 } } }) {
+                lay_label(FW_REGULAR, 13, T.text, e->name);
+            }
+        }
+        char buf[64];
+        time_t mt = (time_t)e->mtime;
+        strftime(buf, sizeof buf, "%d.%m.%Y %H:%M", localtime(&mt));
+        if (c->date > 0) text_cell(c->type > 0 ? c->type - c->date : 120, 9, FW_REGULAR, T.text2, buf);
+        if (c->type > 0) text_cell(80, 9, FW_REGULAR, T.text2, type_name(e, buf, sizeof buf));
+        lay_space(GROW, FIXED(0));
+        if (!e->is_dir) {
+            format_size(e->size, buf, sizeof buf);
+            CLAY_AUTO_ID({ .layout.padding = { 0, 12, 9, 0 } }) { lay_text(FW_REGULAR, 12, T.text2, buf); }
+        }
+    }
+}
+
+static void list_header(const Columns *c)
+{
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(c->w + 8), FIT }, .padding = { 8, 0, 0, 0 } } }) {
+        CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(c->name), FIXED(26) }, .padding = { 40, 0, 7, 0 } },
+                       .custom = lay_decor((Decor){ .hit = ID_SORT, .arg = 0 }) }) {
+            lay_text(FW_MEDIUM, 12, T.text2, sort_key == 0 ? "Name ↑" : "Name");
+        }
+        if (c->date > 0)
+            CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(c->type > 0 ? c->type - c->date : 120), FIXED(26) },
+                                       .padding = { 0, 0, 7, 0 } },
+                           .custom = lay_decor((Decor){ .hit = ID_SORT, .arg = 1 }) }) {
+                lay_text(FW_MEDIUM, 12, T.text2, sort_key == 1 ? "Modified ↓" : "Modified");
+            }
+        if (c->type > 0) text_cell(80, 7, FW_MEDIUM, T.text2, "Type");
+        lay_space(GROW, FIXED(0));
+        CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(72), FIXED(26) }, .padding = { 0, 12, 7, 0 } },
+                       .custom = lay_decor((Decor){ .hit = ID_SORT, .arg = 2 }) }) {
+            lay_text_right(GROW, FW_MEDIUM, 12, T.text2, sort_key == 2 ? "Size ↓" : "Size");
+        }
+    }
+}
+
+static void empty_message(float width)
+{
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIXED(20) }, .childAlignment.y = CENTER_Y } }) {
+        lay_label_center(FW_REGULAR, 13, T.text3,
+                         search.text[0] ? "No items match your search"
+                         : in_trash()   ? "Trash is empty"
+                                        : "This folder is empty");
+    }
+}
+
+#define LIST_TOP 34
+#define ROW_H 32
+#define CELL 108
+
+// Only what is in view is declared: a folder can hold thousands of files.
+static void content(Ui *u, float width, float height)
+{
+    Columns c = columns(width - 16);
+    float view_h = list_view ? height - LIST_TOP : height;
+    cols = list_view ? 1 : (int)((width - 16) / CELL);
+    if (cols < 1) cols = 1;
+    float total = list_view ? nshown * ROW_H + 8 : (float)((nshown + cols - 1) / cols) * CELL + 16;
+    scroll_max = fmaxf(0, total - view_h);
+    scroll = fminf(scroll, scroll_max);
+
+    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(width), FIXED(height) } },
+                   .custom = lay_decor((Decor){ .hit = ID_CONTENT }) }) {
+        if (list_view) {
+            lay_space(FIXED(0), FIXED(4));
+            list_header(&c);
+            lay_space(FIXED(0), FIXED(1));
+            CLAY_AUTO_ID({ .layout.padding = { 8, 0, 0, 0 } }) {
+                CLAY_AUTO_ID({ .layout.sizing = { FIXED(c.w), FIT } }) { lay_line(); }
+            }
+            lay_space(FIXED(0), FIXED(2));
+        }
+        CLAY(CLAY_ID("items"), { .layout = { .layoutDirection = TTB, .sizing = { FIXED(width), FIXED(view_h) },
+                                             .padding = { 8, 0, list_view ? 0 : 8, 0 } },
+                                 .clip = { .vertical = true, .childOffset = { 0, -scroll } } }) {
+            if (!nshown) {
+                lay_space(FIXED(0), FIXED(list_view ? 40 : 32));
+                empty_message(width - 16);
+            } else if (list_view) {
+                int first = (int)(scroll / ROW_H);
+                lay_space(FIXED(0), FIXED(first * ROW_H));
+                for (int k = first; k < nshown && k * ROW_H - scroll <= view_h; k++)
+                    CLAY_AUTO_ID({ .layout = { .sizing = { FIT, FIXED(ROW_H) }, .padding = { 0, 0, 1, 0 } } }) {
+                        list_row(u, shown[k], &c);
+                    }
+            } else {
+                int rows = (nshown + cols - 1) / cols, first = (int)fmaxf(0, scroll / CELL - 1);
+                lay_space(FIXED(0), FIXED(first * CELL));
+                for (int row = first; row < rows && 8 + row * CELL - scroll <= view_h; row++)
+                    CLAY_AUTO_ID({ .layout = { .sizing = { FIT, FIXED(CELL) }, .childGap = 4 } }) {
+                        for (int k = row * cols; k < nshown && k < (row + 1) * cols; k++) {
+                            const Entry *e = &entries[shown[k]];
+                            CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB,
+                                                       .sizing = { FIXED(CELL - 4), FIXED(CELL - 4) },
+                                                       .padding = { 0, 0, 8, 0 }, .childAlignment.x = CENTER_X },
+                                           .custom = lay_decor(item_decor(u, shown[k])) }) {
+                                lay_appicon(file_icon_name(e->name, e->is_dir), 52);
+                                lay_space(FIXED(0), FIXED(8));
+                                lay_paint(FIXED(CELL - 16), FIXED(30), paint_name, e->name, strlen(e->name) + 1);
+                            }
+                        }
+                    }
+            }
+        }
+    }
+}
+
+static void status_bar(float width)
+{
+    char text[160], size[32], free_text[48] = "";
+    long long bytes;
+    int sel = count_selected(&bytes);
+    format_size(bytes, size, sizeof size);
+    if (sel && bytes) snprintf(text, sizeof text, "%d items     %d selected · %s", nshown, sel, size);
+    else if (sel) snprintf(text, sizeof text, "%d items     %d selected", nshown, sel);
+    else snprintf(text, sizeof text, "%d item%s", nshown, nshown == 1 ? "" : "s");
+    struct statvfs sv;
+    if (!in_trash() && statvfs(cwd, &sv) == 0) {
+        format_size((long long)sv.f_bavail * (long long)sv.f_frsize, size, sizeof size);
+        snprintf(free_text, sizeof free_text, "%s free", size);
+        if (12 + gfx_text_w(FW_REGULAR, 12, text) + 16 + gfx_text_w(FW_REGULAR, 12, free_text) + 12 > width)
+            free_text[0] = 0;
+    }
+
+    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(width), FIXED(STATUS_H) } },
+                   .custom = lay_decor((Decor){ .fill = T.window }) }) {
+        lay_line();
+        CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 12, 12, 7, 0 } } }) {
+            lay_text(FW_REGULAR, 12, T.text2, text);
+            lay_space(GROW, FIXED(0));
+            if (free_text[0]) lay_text(FW_REGULAR, 12, T.text3, free_text);
+        }
+    }
+}
+
+static void draw(Win *w, Ui *u)
+{
+    float W = (float)w->width, H = (float)w->height;
+    float side = side_width(W), body = H - TOOL_H - CMD_H;
+
+    lay_begin(u, W, H);
+    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(W), FIXED(H) } } }) {
+        toolbar(u, W);
+        commands(u, W);
+        CLAY_AUTO_ID({ .layout.sizing = { FIXED(W), FIXED(body) } }) {
+            sidebar(u, W, body);
+            CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(W - side), FIXED(body) } } }) {
+                content(u, W - side, body - STATUS_H);
+                status_bar(W - side);
+            }
+        }
+    }
+    lay_end();
+
+    ui_scrollbar((Rectangle){ 0, TOOL_H + CMD_H, side, body }, side_max + body, side_scroll);
+    float top = TOOL_H + CMD_H + (list_view ? LIST_TOP : 0);
+    float view_h = body - STATUS_H - (list_view ? LIST_TOP : 0);
+    ui_scrollbar((Rectangle){ side, top, W - side, view_h }, scroll_max + view_h, scroll);
+}
+
+/* ---------------------------------------------------------------- input */
+
+static void press(Ui *u, const Hit *h, const Event *e)
+{
+    search_focus = h->id == ID_SEARCH;
+    if (h->id == ID_ITEM) {
+        int i = h->arg;
+        if (e->mods & MOD_CTRL) {
+            entries[i].selected = !entries[i].selected;
+            anchor = i;
+        } else if ((e->mods & MOD_SHIFT) && anchor >= 0) {
+            int a = -1, b = -1;
+            for (int k = 0; k < nshown; k++) {
+                if (shown[k] == anchor) a = k;
+                if (shown[k] == i) b = k;
+            }
+            if (a < 0) a = b;
+            for (int k = 0; k < nshown; k++)
+                entries[shown[k]].selected = k >= (a < b ? a : b) && k <= (a < b ? b : a);
+        } else if (!entries[i].selected) {
+            select_only(i);
+        }
+    } else if (h->id == ID_CONTENT) {
+        for (int i = 0; i < nentries; i++) entries[i].selected = false;
+        anchor = -1;
+    }
+}
+
+static void click(Ui *u, const Hit *h, const Event *e)
+{
+    switch (h->id) {
+    case ID_BACK: history(back, &nback, fwd, &nfwd); break;
+    case ID_FWD: history(fwd, &nfwd, back, &nback); break;
+    case ID_UP: go_up(); break;
+    case ID_RELOAD: scan(); break;
+    case ID_CRUMB: go(crumb_paths[h->arg]); break;
+    case ID_PATH:
+        if (!in_trash()) app_prompt("Go to folder", cwd, "Go", go);
+        break;
+    case ID_NEW: {
+        MenuItem m[] = { { "Folder", "folder", NULL, M_NEW_FOLDER }, { "Text document", "document", NULL, M_NEW_FILE } };
+        app_menu(h->r.x, h->r.y + h->r.height + 2, m, 2, menu_action);
+        break;
+    }
+    case ID_CUT: clip_set(true); break;
+    case ID_COPY: clip_set(false); break;
+    case ID_PASTE: paste(); break;
+    case ID_RENAME: start_rename(); break;
+    case ID_DELETE: delete_selected(false); break;
+    case ID_VIEW:
+        list_view = !list_view;
+        scroll = 0;
+        break;
+    case ID_HIDDEN:
+        show_hidden = !show_hidden;
+        scan();
+        break;
+    case ID_RESTORE: restore_selected(); break;
+    case ID_EMPTY: confirm_empty(); break;
+    case ID_PLACE: go(place_path(h->arg)); break;
+    case ID_SORT:
+        sort_key = h->arg;
+        scan();
+        break;
+    case ID_ITEM:
+        if (!(e->mods & (MOD_CTRL | MOD_SHIFT))) {
+            select_only(h->arg);
+            if (e->clicks >= 2) open_entry(&entries[h->arg]);
+        }
+        break;
+    }
+}
+
+static void context(Ui *u, const Hit *h, const Event *e)
+{
+    if (h->id == ID_ITEM) {
+        Entry *en = &entries[h->arg];
+        if (!en->selected) select_only(h->arg);
+        if (in_trash()) {
+            MenuItem m[] = {
+                { "Restore", "restart", NULL, M_RESTORE },
+                { "Delete permanently", "trash", NULL, M_DELETE, .danger = true },
+                { .separator = true },
+                { "Properties", "info", NULL, M_PROPS },
+            };
+            app_menu(e->x, e->y, m, 4, menu_action);
+            return;
+        }
+        MenuItem m[12];
+        int n = 0;
+        m[n++] = (MenuItem){ "Open", "external", NULL, M_OPEN };
+        if (en->is_dir) m[n++] = (MenuItem){ "Open in Terminal", "terminal", NULL, M_TERMINAL };
+        else m[n++] = (MenuItem){ "Edit in Notepad", "rename", NULL, M_EDIT };
+        m[n++] = (MenuItem){ .separator = true };
+        m[n++] = (MenuItem){ "Cut", "cut", NULL, M_CUT };
+        m[n++] = (MenuItem){ "Copy", "copy", NULL, M_COPY };
+        m[n++] = (MenuItem){ .separator = true };
+        m[n++] = (MenuItem){ "Rename", "rename", NULL, M_RENAME };
+        m[n++] = (MenuItem){ "Move to Trash", "trash", NULL, M_TRASH, .danger = true };
+        m[n++] = (MenuItem){ .separator = true };
+        m[n++] = (MenuItem){ "Properties", "info", NULL, M_PROPS };
+        app_menu(e->x, e->y, m, n, menu_action);
+    } else if (h->id == ID_CONTENT) {
+        for (int i = 0; i < nentries; i++) entries[i].selected = false;
+        if (in_trash()) {
+            MenuItem m[] = { { "Empty Trash", "trash", NULL, M_EMPTY, .danger = true },
+                             { "Refresh", "refresh", NULL, M_REFRESH } };
+            app_menu(e->x, e->y, m, 2, menu_action);
+            return;
+        }
+        MenuItem m[] = {
+            { "New folder", "folder", NULL, M_NEW_FOLDER },
+            { "New text document", "document", NULL, M_NEW_FILE },
+            { .separator = true },
+            { "Paste", "paste", NULL, M_PASTE, .disabled = !nclip },
+            { "Select all", "check", NULL, M_SELECT_ALL },
+            { .separator = true },
+            { show_hidden ? "Hide hidden items" : "Show hidden items", "eye", NULL, M_HIDDEN },
+            { "Refresh", "refresh", NULL, M_REFRESH },
+            { "Open in Terminal", "terminal", NULL, M_TERMINAL },
+            { "Properties", "info", NULL, M_PROPS },
+        };
+        app_menu(e->x, e->y, m, 10, menu_action);
+    }
+}
+
+static void move_selection(int by)
+{
+    if (!nshown) return;
+    int k = -1;
+    for (int i = 0; i < nshown; i++)
+        if (shown[i] == anchor) k = i;
+    k = k < 0 ? 0 : k + by;
+    if (k < 0) k = 0;
+    if (k >= nshown) k = nshown - 1;
+    select_only(shown[k]);
+    float rh = list_view ? 32 : 108;
+    float y = (list_view ? k : k / cols) * rh;
+    if (y < scroll) scroll = y;
+    float view = app_win->height - TOOL_H - CMD_H - STATUS_H - (list_view ? 34 : 16);
+    if (y + rh > scroll + view) scroll = y + rh - view;
+}
+
+static bool key(const Event *e)
+{
+    bool ctrl = e->mods & MOD_CTRL, alt = e->mods & MOD_ALT;
+    if (search_focus) {
+        if (e->sym == XKB_KEY_Escape) {
+            tf_set(&search, "");
+            search_focus = false;
+            filter();
+            return true;
+        }
+        if (e->sym == XKB_KEY_Return || e->sym == XKB_KEY_Down) {
+            search_focus = false;
+            if (nshown) select_only(shown[0]);
+            return true;
+        }
+        bool used = tf_key(&search, e);
+        if (used) {
+            scroll = 0;
+            filter();
+        }
+        return used;
+    }
+    if (ctrl) {
+        switch (e->sym) {
+        case XKB_KEY_c: clip_set(false); return true;
+        case XKB_KEY_x: clip_set(true); return true;
+        case XKB_KEY_v: paste(); return true;
+        case XKB_KEY_a: select_all(); return true;
+        case XKB_KEY_h: show_hidden = !show_hidden; scan(); return true;
+        case XKB_KEY_l:
+            if (!in_trash()) app_prompt("Go to folder", cwd, "Go", go);
+            return true;
+        case XKB_KEY_f: search_focus = true; return true;
+        case XKB_KEY_n:
+            if (!in_trash()) new_folder();
+            return true;
+        default: return false;
+        }
+    }
+    if (alt) {
+        if (e->sym == XKB_KEY_Left) history(back, &nback, fwd, &nfwd);
+        else if (e->sym == XKB_KEY_Right) history(fwd, &nfwd, back, &nback);
+        else if (e->sym == XKB_KEY_Up) go_up();
+        else if (e->sym == XKB_KEY_Return) properties();
+        else return false;
+        return true;
+    }
+    switch (e->sym) {
+    case XKB_KEY_Return:
+    case XKB_KEY_KP_Enter: open_selected(); return true;
+    case XKB_KEY_BackSpace: history(back, &nback, fwd, &nfwd); return true;
+    case XKB_KEY_F2: start_rename(); return true;
+    case XKB_KEY_F5: scan(); return true;
+    case XKB_KEY_Delete: delete_selected(e->mods & MOD_SHIFT); return true;
+    case XKB_KEY_Left: move_selection(-1); return true;
+    case XKB_KEY_Right: move_selection(1); return true;
+    case XKB_KEY_Up: move_selection(-cols); return true;
+    case XKB_KEY_Down: move_selection(cols); return true;
+    case XKB_KEY_Home: move_selection(-100000); return true;
+    case XKB_KEY_End: move_selection(100000); return true;
+    case XKB_KEY_Escape:
+        for (int i = 0; i < nentries; i++) entries[i].selected = false;
+        return true;
+    }
+    if (e->text[0]) { // type to select by prefix
+        double now = now_s();
+        if (now - typed_at > 1.0) typed[0] = 0;
+        typed_at = now;
+        size_t len = strlen(typed);
+        snprintf(typed + len, sizeof typed - len, "%s", e->text);
+        for (int k = 0; k < nshown; k++)
+            if (!strncasecmp(entries[shown[k]].name, typed, strlen(typed))) {
+                anchor = shown[k];
+                move_selection(0);
+                break;
+            }
+        return true;
+    }
+    return false;
+}
+
+static void scroll_view(const Event *e)
+{
+    if (e->x < side_width(app_win->width) && e->y > TOOL_H + CMD_H) {
+        side_scroll = fmaxf(0, fminf(side_scroll + e->scroll * 3, side_max));
+        return;
+    }
+    scroll += e->scroll * 3;
+    scroll = fmaxf(0, fminf(scroll, scroll_max));
+}
+
+static void tick(void)
+{
+    char files[1200], info[1200];
+    trash_dirs(files, info, sizeof files);
+    struct stat st;
+    bool changed = stat(in_trash() ? files : cwd, &st) == 0 && st.st_mtime != dir_mtime;
+    if (rescans > 0) rescans--, changed = true;
+    if (changed) scan();
+}
+
+static void init(int argc, char **argv)
+{
+    char path[1200];
+    str_copy(path, sizeof path, argc > 0 ? argv[0] : home_dir());
+    if (!strncmp(path, "file://", 7)) memmove(path, path + 7, strlen(path + 7) + 1);
+    if (strcmp(path, TRASH) && !dir_exists(path)) str_copy(path, sizeof path, home_dir());
+    if (strcmp(path, TRASH)) {
+        char *real = realpath(path, NULL);
+        if (real) {
+            str_copy(path, sizeof path, real);
+            free(real);
+        }
+    }
+    show_folder(path);
+}
+
+const AppDef files_app = {
+    .name = "files", .title = "Files", .width = 900, .height = 560, .init = init, .draw = draw, .press = press,
+    .click = click, .context = context, .key = key, .scroll = scroll_view, .tick = tick,
+};

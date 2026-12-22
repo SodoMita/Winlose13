@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+Comment=Browse and manage files
+Exec=winlose-app files %f
+Icon=winlose-files
+Categories=System;FileTools;FileManager;
+MimeType=inode/directory;
+OnlyShowIn=Winlose13;
+StartupNotify=false

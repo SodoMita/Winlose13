@@ -1,0 +1,65 @@
+// Small retained-hit-region UI layer: views draw with gfx_* and register
+// clickable rectangles; input events are resolved against them.
+#ifndef WINLOSE_UI_H
+#define WINLOSE_UI_H
+
+#include <stdbool.h>
+#include "gfx.h"
+#include "wl.h"
+
+typedef struct {
+    Rectangle r;
+    int id, arg;
+} Hit;
+
+typedef struct {
+    Hit hits[700];
+    int nhit;
+    int hover_id, hover_arg;
+    int press_id, press_arg;
+    Rectangle press_rect;
+    bool pressing;
+    float mx, my;
+} Ui;
+
+typedef enum { UI_NONE, UI_CHANGED, UI_PRESS, UI_CLICK, UI_CONTEXT, UI_DRAG } UiResult;
+
+void ui_reset(Ui *u);
+void ui_hit(Ui *u, Rectangle r, int id, int arg);
+bool ui_hot(const Ui *u, int id, int arg);
+bool ui_held(const Ui *u, int id, int arg);
+const Hit *ui_find(const Ui *u, float x, float y);
+const Hit *ui_hit_of(const Ui *u, int id, int arg); // the area registered for id/arg, or NULL
+UiResult ui_input(Ui *u, const Event *e, Hit *out);
+
+// widgets
+void ui_card(Ui *u, Rectangle r, int id, int arg, float radius);
+void ui_button(Ui *u, Rectangle r, int id, int arg, const char *label, const char *glyph, bool primary);
+void ui_icon_button(Ui *u, Rectangle r, int id, int arg, const char *glyph, float glyph_size, bool enabled);
+void ui_switch(Ui *u, float x, float y, int id, int arg, bool on);
+void ui_slider(Ui *u, Rectangle r, int id, int arg, float value, bool enabled);
+float ui_slider_value(Rectangle r, float x);
+void ui_scrollbar(Rectangle view, float content_h, float scroll);
+
+typedef struct {
+    char text[1024];
+    int cursor;
+    bool select_all;
+} TextField;
+
+void tf_set(TextField *f, const char *s);
+bool tf_key(TextField *f, const Event *e);   // true if the key was used
+void tf_draw(Rectangle r, TextField *f, const char *placeholder, bool focused, float size, float pad_left);
+
+typedef struct {
+    const char *label, *glyph, *hint;
+    int id;
+    bool separator, disabled, danger;
+    void (*icon)(int id, float x, float y, float size); // instead of a glyph
+} MenuItem;
+
+float menu_height(const MenuItem *items, int n);
+float menu_width(const MenuItem *items, int n);
+void menu_draw(Ui *u, Rectangle r, const MenuItem *items, int n, int hit_id);
+
+#endif

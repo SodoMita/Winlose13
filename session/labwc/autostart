@@ -1,0 +1,9 @@
+# Run by labwc at startup: keep the shell running, restarting it if it crashes.
+(
+    tries=0
+    while [ "$tries" -lt 5 ]; do
+        winlose-shell && break
+        tries=$((tries + 1))
+        sleep 1
+    done
+) >"${XDG_RUNTIME_DIR:-/tmp}/winlose-shell.log" 2>&1 &

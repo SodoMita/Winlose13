@@ -1,0 +1,113 @@
+// Minimal Wayland + EGL backend used instead of GLFW so that raylib can draw
+// into wlr-layer-shell surfaces (panels, desktop, popups) and normal windows.
+#ifndef WINLOSE_WL_H
+#define WINLOSE_WL_H
+
+#include <stdbool.h>
+#include <stdint.h>
+#include <poll.h>
+#include <wayland-client.h>
+#include <wayland-egl.h>
+#include <EGL/egl.h>
+
+#include "raylib.h"
+#include "wlr-layer-shell-unstable-v1-client-protocol.h"
+
+#define MOD_CTRL  1u
+#define MOD_SHIFT 2u
+#define MOD_ALT   4u
+#define MOD_SUPER 8u
+
+// Linux input button codes (kept here to avoid clashing with raylib KEY_*).
+#define MOUSE_BTN_LEFT   0x110
+#define MOUSE_BTN_RIGHT  0x111
+#define MOUSE_BTN_MIDDLE 0x112
+
+typedef enum {
+    EV_ENTER, EV_LEAVE, EV_MOTION, EV_PRESS, EV_RELEASE, EV_SCROLL,
+    EV_KEY, EV_CONFIGURE, EV_CLOSE, EV_FOCUS_IN, EV_FOCUS_OUT
+} EventType;
+
+typedef struct {
+    EventType type;
+    float x, y;
+    uint32_t button;
+    float scroll;       // positive = down
+    uint32_t sym;       // xkb keysym (layout independent when Ctrl/Alt/Super held)
+    char text[32];      // UTF-8 produced by the key, empty for shortcuts
+    uint32_t mods;
+    int clicks;         // 1, 2 (double click), ...
+} Event;
+
+typedef struct Win Win;
+struct Win {
+    struct wl_surface *surface;
+    struct zwlr_layer_surface_v1 *layer;
+    struct xdg_surface *xsurf;
+    struct xdg_toplevel *toplevel;
+    struct zxdg_toplevel_decoration_v1 *deco;
+    struct wl_egl_window *egl_window;
+    EGLSurface egl_surface;
+    struct wl_callback *frame;
+    struct wl_output *output;
+    int width, height;              // logical size
+    int req_width, req_height;      // preferred toplevel size
+    int pending_width, pending_height;
+    int scale;
+    bool configured, dirty, dead, maximized, activated, fullscreen;
+    void (*draw)(Win *);
+    void (*event)(Win *, const Event *);
+    void *user;
+    Win *next;
+};
+
+typedef struct {
+    const char *ns;
+    uint32_t layer;
+    uint32_t anchor;
+    int width, height;
+    int exclusive_zone;
+    int margin_top, margin_right, margin_bottom, margin_left;
+    uint32_t keyboard;
+    struct wl_output *output;
+} LayerDesc;
+
+extern struct wl_display *g_display;
+extern struct wl_seat *g_seat;
+
+typedef void (*GlobalHook)(struct wl_registry *reg, uint32_t name, const char *iface, uint32_t version);
+
+bool wl_connect(GlobalHook hook);
+void wl_disconnect(void);
+Win *win_layer(const LayerDesc *d);
+Win *win_toplevel(const char *app_id, const char *title, int width, int height);
+void win_set_title(Win *w, const char *title);
+void win_set_fullscreen(Win *w, bool on);
+void win_resize_layer(Win *w, int width, int height);
+void win_destroy(Win *w);
+void win_redraw(Win *w);
+// Restrict pointer input to the given rectangles (n = 0 -> no input at all).
+void win_input_region(Win *w, const Rectangle *rects, int n);
+void win_interactive_move(Win *w);
+
+// Run one iteration of the event loop: render dirty windows, wait for Wayland
+// events or activity on the extra descriptors, then dispatch.
+bool wl_iterate(struct pollfd *extra, int nextra, int timeout_ms);
+
+// The active keyboard layout: its name in the keymap ("Russian") and short
+// code ("RU"). Both are "" until the compositor has sent a keymap.
+const char *wl_layout_name(void);
+const char *wl_layout_code(void);
+int wl_layout_count(void);
+int wl_layout_group(void); // the XKB group last reported
+extern void (*wl_layout_hook)(void); // the active layout changed
+
+void wl_set_cursor(const char *name);
+void wl_copy(const char *text);
+char *wl_paste(void);                        // caller frees
+int wl_outputs(struct wl_output **out, int max);
+const char *wl_output_describe(int index, int *w, int *h, int *hz, int *scale);
+extern void (*wl_output_added_hook)(struct wl_output *output);
+extern void (*wl_output_changed_hook)(void); // a mode or scale was (re)announced
+
+#endif

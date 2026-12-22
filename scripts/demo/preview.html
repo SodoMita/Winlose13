@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Winlose13 preview</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0e22; }
+  #screen { position: fixed; inset: 0; }
+  #status { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); padding: 8px 14px;
+            border-radius: 10px; background: #1d1c27ee; color: #f3f2f9; font: 14px system-ui, sans-serif; }
+  #status[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div id="screen"></div>
+<div id="status">Connecting to the desktop…</div>
+<script type="module">
+  // A full-window noVNC view that scales the desktop and reconnects by itself.
+  import RFB from './core/rfb.js';
+  import { encodings } from './core/encodings.js';
+
+  // Send characters rather than physical scancodes, so the browser's own
+  // keyboard layout (Russian, for example) decides what gets typed.
+  const setEncodings = RFB.messages.clientEncodings;
+  RFB.messages.clientEncodings = (sock, list) =>
+    setEncodings(sock, list.filter((e) => e !== encodings.pseudoEncodingQEMUExtendedKeyEvent));
+
+  const status = document.getElementById('status');
+  const dir = location.pathname.replace(/[^/]*$/, '');
+  const url = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${dir}websockify`;
+
+  // Ctrl/Alt/Super shortcuts typed on a non-Latin layout use the Latin letter of
+  // the same physical key (wayvnc would drop the modifier otherwise).
+  function latinShortcuts(rfb) {
+    const send = rfb.sendKey.bind(rfb);
+    const modifiers = new Set();
+    const pressed = new Map();
+    rfb.sendKey = (keysym, code, down) => {
+      if (down === undefined) return send(keysym, code, down);
+      if (keysym >= 0xffe3 && keysym <= 0xffec && keysym !== 0xffe5 && keysym !== 0xffe6) {
+        if (down) modifiers.add(keysym); else modifiers.delete(keysym);
+      }
+      const letter = keysym >= 0x100 && keysym < 0xfe00 && /^Key([A-Z])$/.exec(code || '');
+      if (down && letter && modifiers.size) pressed.set(code, letter[1].toLowerCase().charCodeAt(0));
+      const actual = pressed.get(code) ?? keysym;
+      if (!down) pressed.delete(code);
+      return send(actual, code, down);
+    };
+  }
+
+  function connect() {
+    const rfb = new RFB(document.getElementById('screen'), url);
+    rfb.scaleViewport = true;
+    rfb.background = '#0b0e22';
+    latinShortcuts(rfb);
+    rfb.addEventListener('connect', () => { status.hidden = true; rfb.focus(); });
+    rfb.addEventListener('disconnect', () => {
+      status.textContent = 'Reconnecting…';
+      status.hidden = false;
+      setTimeout(connect, 1500);
+    });
+  }
+  connect();
+</script>
+</body>
+</html>

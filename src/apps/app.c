@@ -1,0 +1,347 @@
+// Window, event loop, context menus and modal dialogs shared by the apps.
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+
+#include "app.h"
+
+enum { ID_MENU = 1, ID_OK, ID_CANCEL, ID_ALT, ID_SCRIM, ID_DIALOG };
+
+static const AppDef *def;
+Win *app_win;
+static Ui ui;
+static bool quit;
+
+static struct {
+    bool active;
+    MenuItem items[20];
+    char labels[20][96];
+    int n;
+    float x, y;
+    Rectangle r;
+    void (*action)(int);
+} menu;
+
+static struct {
+    bool active, prompt, danger;
+    char title[96], message[600], ok[32], alt[32];
+    TextField field;
+    void (*done_text)(const char *);
+    void (*done)(void);
+    void (*other)(void);
+} dialog;
+
+void app_redraw(void) { win_redraw(app_win); }
+void app_quit(void) { quit = true; }
+
+void app_set_title(const char *title)
+{
+    if (app_win) win_set_title(app_win, title);
+}
+
+void app_menu(float x, float y, const MenuItem *items, int n, void (*action)(int))
+{
+    if (n > 20) n = 20;
+    for (int i = 0; i < n; i++) {
+        menu.items[i] = items[i];
+        str_copy(menu.labels[i], sizeof menu.labels[i], items[i].label ? items[i].label : "");
+        menu.items[i].label = menu.labels[i];
+    }
+    menu.n = n;
+    menu.x = x;
+    menu.y = y;
+    menu.action = action;
+    menu.active = true;
+    app_redraw();
+}
+
+static void dialog_open(const char *title, const char *message, const char *ok, bool danger)
+{
+    memset(&dialog, 0, sizeof dialog);
+    dialog.active = true;
+    dialog.danger = danger;
+    str_copy(dialog.title, sizeof dialog.title, title);
+    str_copy(dialog.message, sizeof dialog.message, message);
+    str_copy(dialog.ok, sizeof dialog.ok, ok);
+    menu.active = false;
+    app_redraw();
+}
+
+void app_prompt(const char *title, const char *initial, const char *ok, void (*done)(const char *))
+{
+    dialog_open(title, "", ok, false);
+    dialog.prompt = true;
+    dialog.done_text = done;
+    tf_set(&dialog.field, initial);
+    dialog.field.select_all = initial[0] != 0;
+}
+
+void app_confirm(const char *title, const char *message, const char *ok, bool danger, void (*done)(void))
+{
+    dialog_open(title, message, ok, danger);
+    dialog.done = done;
+}
+
+void app_confirm3(const char *title, const char *message, const char *ok, const char *alt, void (*done)(void),
+                  void (*other)(void))
+{
+    dialog_open(title, message, ok, false);
+    str_copy(dialog.alt, sizeof dialog.alt, alt);
+    dialog.done = done;
+    dialog.other = other;
+}
+
+void app_alert(const char *title, const char *message) { dialog_open(title, message, "OK", false); }
+
+void app_nav_item(Ui *u, float width, float height, int id, int arg, const char *glyph, const char *label,
+                  bool selected)
+{
+    Decor bg = { .radius = 7, .hit = id, .arg = arg,
+                 .fill = selected ? T.card_hover : ui_hot(u, id, arg) ? T.card : BLANK };
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIXED(height) }, .padding = { label ? 13 : 0, label ? 6 : 0, 0, 0 },
+                               .childGap = 11,
+                               .childAlignment = { label ? CLAY_ALIGN_X_LEFT : CENTER_X, CENTER_Y } },
+                   .custom = lay_decor(bg) }) {
+        if (selected)
+            CLAY_AUTO_ID({ .layout.sizing = { FIXED(3), FIXED(16) },
+                           .floating = { .attachTo = CLAY_ATTACH_TO_PARENT, .clipTo = CLAY_CLIP_TO_ATTACHED_PARENT,
+                                         .attachPoints = { CLAY_ATTACH_POINT_LEFT_CENTER,
+                                                           CLAY_ATTACH_POINT_LEFT_CENTER } },
+                           .custom = lay_decor((Decor){ .radius = 1.5f, .fill = T.accent }) }) {}
+        lay_glyph(glyph, 16, selected ? T.accent : T.text);
+        if (label) lay_label(FW_REGULAR, 13, T.text, label);
+    }
+}
+
+static void dialog_finish(int choice) // ID_OK, ID_ALT or ID_CANCEL
+{
+    dialog.active = false;
+    char text[1024];
+    str_copy(text, sizeof text, dialog.field.text);
+    void (*done)(void) = dialog.done, (*other)(void) = dialog.other;
+    void (*done_text)(const char *) = dialog.done_text;
+    bool prompt = dialog.prompt;
+    app_redraw();
+    if (choice == ID_OK) {
+        if (prompt && done_text && text[0]) done_text(text);
+        else if (done) done();
+    } else if (choice == ID_ALT && other)
+        other();
+}
+
+static void paint_message(Rectangle r, const void *data)
+{
+    gfx_text_wrap(FW_REGULAR, 13, r.x, r.y, r.width, *(const int *)data, T.text2, dialog.message);
+}
+
+static void dialog_buttons(float bw)
+{
+    bool alert = !dialog.done && !dialog.done_text;
+    if (dialog.danger) {
+        Color red = ui_hot(&ui, ID_OK, 0) ? gfx_mix(T.danger, WHITE, 0.1f) : T.danger;
+        CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(bw), FIXED(34) }, .childAlignment.y = CENTER_Y },
+                       .custom = lay_decor((Decor){ .radius = 7, .fill = red, .hit = ID_OK }) }) {
+            lay_label_center(FW_MEDIUM, 13, WHITE, dialog.ok);
+        }
+    } else
+        lay_button(bw, 34, ID_OK, 0, dialog.ok, NULL, true);
+    if (dialog.alt[0]) lay_button(bw, 34, ID_ALT, 0, dialog.alt, NULL, false);
+    if (!alert) lay_button(bw, 34, ID_CANCEL, 0, "Cancel", NULL, false);
+}
+
+static void draw_dialog(Win *w)
+{
+    float W = (float)w->width, H = (float)w->height;
+    float pw = fminf(420, W - 24);
+    // A short window shows fewer lines of the message rather than losing the buttons.
+    int room = (int)((H - 16 - 136) / 18.2f), max_lines = room < 1 ? 1 : room > 8 ? 8 : room;
+    int lines = dialog.message[0]
+                    ? gfx_text_wrap(FW_REGULAR, 13, 0, 0, pw - 48, max_lines, BLANK, dialog.message)
+                    : 0;
+    float ph = 60 + (dialog.prompt ? 50 : lines * 18.2f + 8) + 68;
+    bool alert = !dialog.done && !dialog.done_text;
+    int nbuttons = alert ? 1 : dialog.alt[0] ? 3 : 2;
+    float bw = (pw - 48 - (nbuttons - 1) * 8) / (alert ? 2 : nbuttons);
+
+    lay_begin(&ui, W, H);
+    Decor scrim = { .fill = gfx_rgba(0x000000, T.dark ? 120 : 70), .hit = ID_SCRIM };
+    CLAY_AUTO_ID({ .layout.sizing = { FIXED(W), FIXED(H) }, .custom = lay_decor(scrim) }) {}
+    Decor panel = { .radius = 12, .shadow = 30, .shadow_dy = 10, .fill = T.dark ? gfx_rgb(0x262533) : WHITE,
+                    .border = 1, .line = T.stroke_strong, .hit = ID_DIALOG };
+    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(pw), FIXED(ph) }, .padding = { 24, 24, 22, 0 } },
+                   .floating = AT(roundf((W - pw) / 2), roundf((H - ph) / 2)), .custom = lay_decor(panel) }) {
+        lay_label(FW_SEMIBOLD, 17, T.text, dialog.title);
+        if (dialog.prompt) {
+            lay_space(FIXED(0), FIXED(19));
+            lay_field(pw - 48, 34, 0, (LayField){ .field = &dialog.field, .placeholder = "", .focused = true,
+                                                  .size = 13.5f, .pad = 10 });
+        } else if (lines) {
+            lay_space(FIXED(0), FIXED(17));
+            lay_paint(FIXED(pw - 48), FIXED(lines * 18.2f), paint_message, &max_lines, sizeof max_lines);
+        }
+        Decor foot = { .radius = 11, .fill = T.dark ? gfx_rgb(0x201f2b) : gfx_rgb(0xf2f1f7) };
+        CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(pw - 2), FIXED(61) }, .padding = { 23, 23, 14, 0 }, .childGap = 8,
+                                   .childAlignment.x = CLAY_ALIGN_X_RIGHT },
+                       .floating = { .attachTo = CLAY_ATTACH_TO_PARENT, .offset = { 1, -1 },
+                                     .attachPoints = { CLAY_ATTACH_POINT_LEFT_BOTTOM, CLAY_ATTACH_POINT_LEFT_BOTTOM } },
+                       .custom = lay_decor(foot) }) {
+            dialog_buttons(bw);
+        }
+    }
+    lay_end();
+}
+
+static void draw(Win *w)
+{
+    ui_reset(&ui);
+    gfx_fill((Rectangle){ 0, 0, (float)w->width, (float)w->height }, T.window);
+    def->draw(w, &ui);
+    if (dialog.active) draw_dialog(w);
+    if (menu.active) {
+        float mw = menu_width(menu.items, menu.n), mh = fminf(menu_height(menu.items, menu.n), w->height - 8);
+        float x = fminf(menu.x, w->width - mw - 4), y = menu.y + mh > w->height - 4 ? menu.y - mh : menu.y;
+        menu.r = (Rectangle){ roundf(fmaxf(4, x)), roundf(fmaxf(4, y)), mw, mh };
+        gfx_shadow(menu.r, 10, 18, 6, T.shadow);
+        gfx_rect(menu.r, 10, T.dark ? gfx_rgb(0x262533) : WHITE);
+        ui_hit(&ui, menu.r, ID_DIALOG, 0);
+        menu_draw(&ui, menu.r, menu.items, menu.n, ID_MENU);
+    }
+}
+
+static void request_close(void)
+{
+    if (!def->close || def->close()) quit = true;
+}
+
+static void event(Win *w, const Event *e)
+{
+    if (e->type == EV_CONFIGURE || e->type == EV_FOCUS_IN || e->type == EV_FOCUS_OUT) {
+        app_redraw();
+        return;
+    }
+    if (e->type == EV_CLOSE) {
+        request_close();
+        app_redraw();
+        return;
+    }
+    if (e->type == EV_KEY) {
+        if (e->sym == XKB_KEY_F11) {
+            win_set_fullscreen(w, !w->fullscreen);
+            return;
+        }
+        if (dialog.active) {
+            if (e->sym == XKB_KEY_Escape) dialog_finish(ID_CANCEL);
+            else if (e->sym == XKB_KEY_Return || e->sym == XKB_KEY_KP_Enter) dialog_finish(ID_OK);
+            else if (dialog.prompt) tf_key(&dialog.field, e);
+            app_redraw();
+            return;
+        }
+        if (menu.active) {
+            if (e->sym == XKB_KEY_Escape) menu.active = false;
+            app_redraw();
+            return;
+        }
+        if (def->key && def->key(e)) app_redraw();
+        else if ((e->mods & MOD_CTRL) && e->sym == XKB_KEY_w) request_close();
+        return;
+    }
+    if (e->type == EV_SCROLL) {
+        if (!menu.active && !dialog.active && def->scroll) {
+            def->scroll(e);
+            app_redraw();
+        }
+        return;
+    }
+
+    Hit h;
+    UiResult r = ui_input(&ui, e, &h);
+    if (r == UI_NONE) return;
+    app_redraw();
+    if (menu.active) {
+        if (r == UI_CLICK && h.id == ID_MENU) {
+            void (*action)(int) = menu.action;
+            menu.active = false;
+            if (action) action(h.arg);
+        } else if ((r == UI_PRESS || r == UI_CONTEXT) && !CheckCollisionPointRec((Vector2){ e->x, e->y }, menu.r)) {
+            menu.active = false;
+            ui.pressing = false;
+        }
+        return;
+    }
+    if (dialog.active) {
+        if (r == UI_CLICK && (h.id == ID_OK || h.id == ID_CANCEL || h.id == ID_ALT)) dialog_finish(h.id);
+        return;
+    }
+    switch (r) {
+    case UI_PRESS:
+        if (def->press) def->press(&ui, &h, e);
+        if (def->drag && h.id) def->drag(&h, e);
+        break;
+    case UI_DRAG:
+        if (def->drag) def->drag(&h, e);
+        break;
+    case UI_CLICK:
+        if (def->click) def->click(&ui, &h, e);
+        break;
+    case UI_CONTEXT:
+        if (def->context) def->context(&ui, &h, e);
+        break;
+    default: break;
+    }
+}
+
+static time_t settings_mtime(void)
+{
+    char path[700];
+    config_path(path, sizeof path);
+    struct stat st;
+    return stat(path, &st) == 0 ? st.st_mtime : 0;
+}
+
+static int app_run(const AppDef *d, int argc, char **argv)
+{
+    SetTraceLogLevel(LOG_ERROR);
+    config_load();
+    time_t seen = settings_mtime();
+    if (!wl_connect(NULL)) return 1;
+    gfx_init();
+    theme_set(cfg.dark, config_accent());
+    def = d;
+    char id[64];
+    snprintf(id, sizeof id, "winlose-%s", d->name);
+    app_win = win_toplevel(id, d->title, d->width, d->height);
+    app_win->draw = draw;
+    app_win->event = event;
+    if (d->init) d->init(argc, argv);
+
+    double ticked = now_s();
+    while (!quit) {
+        if (!wl_iterate(NULL, 0, 250)) break;
+        double now = now_s();
+        if (now - ticked >= 0.5) {
+            ticked = now;
+            time_t m = settings_mtime();
+            if (m != seen) {
+                seen = m;
+                config_load();
+                theme_set(cfg.dark, config_accent());
+                app_redraw();
+            }
+            if (d->tick) d->tick();
+        }
+    }
+    wl_disconnect();
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    static const AppDef *all[] = { &files_app, &settings_app, &notepad_app, &calc_app, &monitor_app, &photos_app };
+    const char *name = argc > 1 ? argv[1] : "";
+    for (size_t i = 0; i < sizeof all / sizeof *all; i++)
+        if (!strcmp(name, all[i]->name)) return app_run(all[i], argc - 2, argv + 2);
+    fprintf(stderr, "usage: winlose-app files|settings|notepad|calc|monitor|photos [argument]\n");
+    return 2;
+}

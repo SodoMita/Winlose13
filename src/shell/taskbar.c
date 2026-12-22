@@ -1,0 +1,726 @@
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+#include "shell.h"
+
+enum { TB_START = 10, TB_SEARCH, TB_TASKVIEW, TB_APP, TB_TRAY, TB_CLOCK, TB_WIDGETS, TB_DESKTOP, TB_PANEL, TB_MORE,
+       TB_LAYOUT };
+
+#define BTN_W 44
+#define SEARCH_W 172
+#define MAX_ENTRIES 32
+#define MAX_WINS 16
+
+typedef struct {
+    char key[128];
+    const App *app;
+    bool pinned, active, minimized_all;
+    int nwin, uids[MAX_WINS];
+    float x;
+} Entry;
+
+static Win *bar;
+static Ui ui;
+static Entry entries[MAX_ENTRIES];
+static int nentries;
+static int nshown; // entries on the bar; the rest are behind the overflow button
+static int menu_entry = -1;
+static char menu_key[128];
+static Rectangle islands[3];
+static int nislands;
+
+static const char *browser_ids[] = { "firefox", "firefox-esr", "org.mozilla.firefox", "chromium",
+                                     "chromium-browser", "google-chrome", "brave-browser", "org.gnome.Epiphany" };
+
+static const App *pinned_app(const char *id)
+{
+    if (strcmp(id, "winlose-browser")) return apps_find(id);
+    for (size_t i = 0; i < sizeof browser_ids / sizeof *browser_ids; i++) {
+        const App *a = apps_find(browser_ids[i]);
+        if (a) return a;
+    }
+    return NULL;
+}
+
+static Entry *entry_for(const char *key)
+{
+    for (int i = 0; i < nentries; i++)
+        if (!strcmp(entries[i].key, key)) return &entries[i];
+    return NULL;
+}
+
+static void collect(void)
+{
+    nentries = 0;
+    const char *p = cfg.pinned;
+    while (*p && nentries < MAX_ENTRIES) {
+        const char *e = strchr(p, ',');
+        char id[128];
+        snprintf(id, sizeof id, "%.*s", (int)(e ? e - p : (long)strlen(p)), p);
+        p = e ? e + 1 : p + strlen(p);
+        const App *a = pinned_app(id);
+        if (!a || entry_for(a->id)) continue;
+        Entry *en = &entries[nentries++];
+        memset(en, 0, sizeof *en);
+        str_copy(en->key, sizeof en->key, a->id);
+        en->app = a;
+        en->pinned = true;
+    }
+    for (Toplevel *t = toplevels; t; t = t->next) {
+        if (!t->ready) continue;
+        const App *a = apps_match(t->app_id);
+        const char *key = a ? a->id : (t->app_id[0] ? t->app_id : t->title);
+        Entry *en = entry_for(key);
+        if (!en) {
+            if (nentries >= MAX_ENTRIES) continue;
+            en = &entries[nentries++];
+            memset(en, 0, sizeof *en);
+            str_copy(en->key, sizeof en->key, key);
+            en->app = a;
+            en->minimized_all = true;
+        }
+        if (!en->nwin) en->minimized_all = true;
+        if (en->nwin < MAX_WINS) en->uids[en->nwin++] = t->uid;
+        if (t->activated && !t->minimized) en->active = true;
+        if (!t->minimized) en->minimized_all = false;
+    }
+}
+
+void taskbar_redraw(void) { win_redraw(bar); }
+
+static bool popup_is(PopupKind k) { return popup_kind() == k; }
+
+/* ---------------------------------------------------------------- layout */
+
+// What fits on the taskbar. Narrow screens, such as portrait monitors, get a
+// search icon, a small widgets button, slimmer buttons and so on, in that
+// order, and finally an overflow button for the apps that still do not fit.
+typedef struct {
+    int search;  // 0 hidden, 1 icon, 2 box
+    int widgets; // 0 hidden, 1 icon, 2 with stats
+    float bw;    // width of one button
+    bool date, taskview;
+    int napps;
+} BarLayout;
+
+typedef struct {
+    bool hot, held, open;
+} ButtonState;
+
+static void paint_button(Rectangle r, const void *data)
+{
+    const ButtonState *s = data;
+    if (s->held) gfx_rect(r, 8, T.card_press);
+    else if (s->hot || s->open) gfx_box(r, 8, T.card_hover, 1, T.stroke);
+}
+
+// A 40px taskbar button with hover, pressed and "flyout open" states.
+static Clay_ElementDeclaration button(int id, int arg, float width, bool open)
+{
+    ButtonState s = { ui_hot(&ui, id, arg), ui_held(&ui, id, arg), open };
+    return (Clay_ElementDeclaration){
+        .layout = { .sizing = { FIXED(width), FIXED(40) }, .childAlignment = { CENTER_X, CENTER_Y } },
+        .custom = lay_decor((Decor){ .hit = id, .arg = arg, .paint = paint_button, .data = lay_copy(&s, sizeof s) }),
+    };
+}
+
+// An island: a glass pill when the taskbar floats, and the input area then.
+static Clay_ElementDeclaration island(float height, Clay_Padding padding, uint16_t gap)
+{
+    Decor d = { .hit = TB_PANEL };
+    if (cfg.floating_taskbar)
+        d = (Decor){ .hit = TB_PANEL, .radius = 14, .shadow = 14, .shadow_dy = 5,
+                     .shadow_color = gfx_fade(T.shadow, 0.8f), .glass = 0.97f };
+    if (nislands < 3) d.out = &islands[nislands++];
+    return (Clay_ElementDeclaration){
+        .layout = { .sizing = { FIT, FIXED(height) }, .padding = padding, .childGap = gap,
+                    .childAlignment.y = CENTER_Y },
+        .custom = lay_decor(d),
+    };
+}
+
+static void widgets_island(const BarLayout *l, float height)
+{
+    if (!l->widgets) return;
+    CLAY(CLAY_ID("bar-widgets"), island(height, (Clay_Padding){ 5, 5, 0, 0 }, 0)) {
+        Clay_ElementDeclaration b = button(TB_WIDGETS, 0, l->widgets == 2 ? 122 : 40, popup_is(POP_WIDGETS));
+        if (l->widgets == 2) {
+            b.layout.childAlignment.x = CLAY_ALIGN_X_LEFT;
+            b.layout.padding.left = 9;
+            b.layout.childGap = 9;
+        }
+        CLAY_AUTO_ID(b) {
+            lay_glyph("widgets", 20, T.accent);
+            if (l->widgets == 2)
+                CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(40) },
+                                           .padding = { 0, 0, 6, 0 }, .childGap = 4 } }) {
+                    lay_label(FW_MEDIUM, 12, T.text, TextFormat("CPU %d%%", (int)lroundf(sys.cpu * 100)));
+                    lay_label(FW_REGULAR, 11.5f, T.text2, TextFormat("%.1f GB", sys.mem_used_gb));
+                }
+        }
+    }
+}
+
+static void search_box(void)
+{
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(SEARCH_W + 2), FIXED(40) }, .padding = { 2, 0, 0, 0 },
+                               .childAlignment.y = CENTER_Y } }) {
+        bool hot = ui_hot(&ui, TB_SEARCH, 0) || popup_is(POP_SEARCH);
+        CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(SEARCH_W), FIXED(36) }, .padding = { 12, 0, 0, 0 },
+                                   .childGap = 8, .childAlignment.y = CENTER_Y },
+                       .custom = lay_decor((Decor){ .radius = 18, .fill = hot ? T.card_hover : T.card,
+                                                    .border = 1, .line = T.stroke, .hit = TB_SEARCH }) }) {
+            lay_glyph("search", 16, T.text2);
+            lay_text(FW_REGULAR, 13, T.text2, "Search");
+        }
+    }
+}
+
+static void running_mark(const Entry *en)
+{
+    Color c = en->active ? T.accent : T.text3;
+    int bars = en->nwin > 1 && !en->active ? 2 : 1;
+    CLAY_AUTO_ID({ .layout.childGap = 4,
+                   .floating = { .attachTo = CLAY_ATTACH_TO_PARENT, .offset = { 0, -1 },
+                                 .attachPoints = { CLAY_ATTACH_POINT_CENTER_BOTTOM,
+                                                   CLAY_ATTACH_POINT_CENTER_BOTTOM } } }) {
+        for (int k = 0; k < bars; k++)
+            CLAY_AUTO_ID({ .layout.sizing = { FIXED(en->active ? 16 : 6), FIXED(3) },
+                           .custom = lay_decor((Decor){ .fill = c, .radius = 1.5f }) }) {}
+    }
+}
+
+static void center_island(const BarLayout *l, float height)
+{
+    CLAY(CLAY_ID("bar-center"), island(height, (Clay_Padding){ 6, 8, 0, 0 }, 2)) {
+        CLAY_AUTO_ID(button(TB_START, 0, l->bw, popup_is(POP_START))) {
+            lay_appicon("winlose", ui_held(&ui, TB_START, 0) ? 24 : 28);
+        }
+        if (l->search == 2) search_box();
+        else if (l->search == 1)
+            CLAY_AUTO_ID(button(TB_SEARCH, 0, l->bw, popup_is(POP_SEARCH))) { lay_glyph("search", 20, T.text); }
+        if (l->taskview)
+            CLAY_AUTO_ID(button(TB_TASKVIEW, 0, l->bw, popup_is(POP_TASKVIEW))) { lay_glyph("taskview", 22, T.text); }
+        for (int i = 0; i < l->napps; i++) {
+            const Entry *en = &entries[i];
+            Clay_ElementDeclaration b = button(TB_APP, i, l->bw, en->active);
+            if (en->nwin) b.layout.padding.bottom = 4; // room for the running mark
+            CLAY_AUTO_ID(b) {
+                lay_app(en->app, en->key, ui_held(&ui, TB_APP, i) ? 24 : 28);
+                if (en->nwin) running_mark(en);
+            }
+        }
+        if (l->napps < nentries)
+            CLAY_AUTO_ID(button(TB_MORE, 0, l->bw, false)) { lay_glyph("more", 20, T.text); }
+    }
+}
+
+static const char *net_glyph(void) { return sys.net == 2 ? "wifi" : sys.net == 1 ? "ethernet" : "wifi-off"; }
+static const char *vol_glyph(void)
+{
+    return !sys.has_volume || sys.muted || sys.volume < 0.01f ? "volume-mute" : sys.volume < 0.5f ? "volume-low" : "volume";
+}
+
+static void paint_battery(Rectangle r, const void *data)
+{
+    float x = r.x, y = r.y - 4;
+    gfx_box((Rectangle){ x, y + 4, 20, 10 }, 3, BLANK, 1.2f, T.text);
+    gfx_rect((Rectangle){ x + 21, y + 7, 2, 4 }, 1, T.text);
+    float fill = 16 * sys.battery / 100.0f;
+    Color fc = sys.charging ? T.success : sys.battery <= 20 ? T.danger : T.text;
+    gfx_rect((Rectangle){ x + 2, y + 6, fill, 6 }, 1.5f, fc);
+}
+
+static void tray_button(void)
+{
+    Clay_ElementDeclaration b = button(TB_TRAY, 0, sys.battery >= 0 ? 114 : 80, popup_is(POP_QUICK));
+    b.layout.childAlignment.x = CLAY_ALIGN_X_LEFT;
+    b.layout.padding.left = 12;
+    CLAY_AUTO_ID(b) {
+        lay_glyph(net_glyph(), 17, T.text);
+        lay_space(FIXED(11), FIXED(0));
+        lay_glyph(vol_glyph(), 17, sys.has_volume ? T.text : T.text2);
+        if (sys.battery >= 0) {
+            lay_space(FIXED(13), FIXED(0));
+            lay_paint(FIXED(23), FIXED(10), paint_battery, NULL, 0);
+        }
+    }
+}
+
+static void paint_badge(Rectangle r, const void *data)
+{
+    gfx_circle(r.x + r.width / 2, r.y + r.height / 2, 9, T.accent);
+    gfx_text_center(FW_SEMIBOLD, 11, r, T.on_accent, data);
+}
+
+static void clock_button(bool show_date)
+{
+    time_t t = time(NULL);
+    struct tm tm;
+    localtime_r(&t, &tm);
+    char hm[16], date[24];
+    strftime(hm, sizeof hm, cfg.clock24 ? "%H:%M" : "%I:%M %p", &tm);
+    strftime(date, sizeof date, "%d.%m.%Y", &tm);
+    bool badge = nnotes || cfg.dnd;
+    float width = (show_date ? (cfg.clock24 ? 86 : 100) : (cfg.clock24 ? 52 : 74)) + (badge ? 24 : 0);
+
+    Clay_ElementDeclaration b = button(TB_CLOCK, 0, width, popup_is(POP_CENTER));
+    b.layout.layoutDirection = TTB;
+    b.layout.childAlignment = (Clay_ChildAlignment){ CLAY_ALIGN_X_RIGHT, CLAY_ALIGN_Y_TOP };
+    b.layout.padding = (Clay_Padding){ 0, badge ? 30 : 10, show_date ? 6 : 14, 0 };
+    CLAY_AUTO_ID(b) {
+        lay_text(FW_MEDIUM, 12.5f, T.text, hm);
+        if (show_date) {
+            lay_space(FIXED(0), FIXED(4.5f));
+            lay_text(FW_REGULAR, 11.5f, T.text2, date);
+        }
+        if (badge) {
+            Clay_FloatingElementConfig at = { .attachTo = CLAY_ATTACH_TO_PARENT,
+                                              .attachPoints = { CLAY_ATTACH_POINT_RIGHT_TOP,
+                                                                CLAY_ATTACH_POINT_RIGHT_TOP } };
+            if (cfg.dnd) {
+                at.offset = (Clay_Vector2){ -7, 12 };
+                CLAY_AUTO_ID({ .floating = at }) { lay_glyph("focus", 16, T.text2); }
+            } else {
+                at.offset = (Clay_Vector2){ -6, 11 };
+                const char *n = lay_str(TextFormat("%d", nnotes > 9 ? 9 : nnotes));
+                CLAY_AUTO_ID({ .layout.sizing = { FIXED(18), FIXED(18) }, .floating = at,
+                               .custom = lay_decor((Decor){ .paint = paint_badge, .data = n }) }) {}
+            }
+        }
+    }
+}
+
+// "EN", "RU", ...: the layout that typing uses now. As on Windows, it shows
+// only when there is more than one to choose from.
+static void layout_button(void)
+{
+    if (wl_layout_count() < 2) return;
+    CLAY_AUTO_ID(button(TB_LAYOUT, 0, 36, false)) { lay_text(FW_SEMIBOLD, 12, T.text, wl_layout_code()); }
+    lay_space(FIXED(4), FIXED(0));
+}
+
+static void paint_desktop_strip(Rectangle r, const void *data)
+{
+    if (ui_hot(&ui, TB_DESKTOP, 0)) gfx_rect((Rectangle){ r.x + 1, r.y + 8, 7, r.height - 16 }, 3, T.card_hover);
+    gfx_fill((Rectangle){ r.x + 1, r.y + 12, 1, r.height - 24 }, T.stroke_strong);
+}
+
+// Layout indicator, tray, clock and the "show desktop" sliver.
+static void right_island(const BarLayout *l, float height)
+{
+    CLAY(CLAY_ID("bar-right"), island(height, (Clay_Padding){ 6, 0, 0, 0 }, 0)) {
+        layout_button();
+        tray_button();
+        lay_space(FIXED(4), FIXED(0));
+        clock_button(l->date);
+        lay_space(FIXED(2), FIXED(0));
+        CLAY_AUTO_ID({ .layout.sizing = { FIXED(10), FIXED(height) },
+                       .custom = lay_decor((Decor){ .hit = TB_DESKTOP, .paint = paint_desktop_strip }) }) {}
+    }
+}
+
+// Island widths for a candidate layout, as Clay sizes them.
+static void measure(const BarLayout *l, float height, float *widgets, float *center, float *right)
+{
+    lay_begin(&ui, 8000, 200); // wide enough that nothing is squeezed
+    CLAY_AUTO_ID({ .layout.childGap = 8 }) {
+        widgets_island(l, height);
+        center_island(l, height);
+        right_island(l, height);
+    }
+    lay_compute();
+    *widgets = l->widgets ? lay_rect(CLAY_ID("bar-widgets")).width : 0;
+    *center = lay_rect(CLAY_ID("bar-center")).width;
+    *right = lay_rect(CLAY_ID("bar-right")).width;
+}
+
+static BarLayout fit_bar(float width, float height, float *widgets, float *center, float *right)
+{
+    BarLayout l = { .search = cfg.show_search ? 2 : 0, .widgets = cfg.show_widgets ? 2 : 0, .bw = BTN_W,
+                    .date = true, .taskview = cfg.show_taskview, .napps = nentries };
+    for (int step = 0;; step++) {
+        measure(&l, height, widgets, center, right);
+        if (8 + (*widgets ? *widgets + 8 : 0) + *center + 8 + *right + 8 <= width) return l;
+        switch (step) {
+        case 0: if (l.search == 2) l.search = 1; break;
+        case 1: if (l.widgets == 2) l.widgets = 1; break;
+        case 2: l.bw = 40; break;
+        case 3: l.date = false; break;
+        case 4: l.bw = 36; break;
+        case 5: l.taskview = false; break;
+        default:
+            if (l.napps <= 1) return l;
+            l.napps--;
+        }
+    }
+}
+
+static void tooltip(const char *text, float cx, float island_y)
+{
+    if (!text || !*text) return;
+    float w = fminf(gfx_text_w(FW_REGULAR, 12, text) + 24, 360);
+    float x = cx - w / 2;
+    if (x < 6) x = 6;
+    if (x + w > bar->width - 6) x = bar->width - 6 - w;
+    lay_begin(&ui, (float)bar->width, (float)bar->height);
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(w), FIXED(28) }, .padding = { 12, 8, 8, 0 } },
+                   .floating = { .attachTo = CLAY_ATTACH_TO_ROOT, .offset = { x, island_y - 38 } },
+                   .custom = lay_decor((Decor){ .radius = 7, .shadow = 8, .shadow_dy = 3,
+                                                .shadow_color = gfx_fade(T.shadow, 0.7f), .glass = 1 }) }) {
+        lay_label(FW_REGULAR, 12, T.text, text);
+    }
+    lay_end();
+}
+
+// The shortcut that switches layouts, from XKB_DEFAULT_OPTIONS.
+static const char *layout_shortcut(void)
+{
+    static const struct {
+        const char *option, *keys;
+    } known[] = {
+        { "grp:alt_shift_toggle", "Alt+Shift" },   { "grp:ctrl_shift_toggle", "Ctrl+Shift" },
+        { "grp:win_space_toggle", "Super+Space" }, { "grp:alt_space_toggle", "Alt+Space" },
+        { "grp:ctrl_alt_toggle", "Ctrl+Alt" },     { "grp:caps_toggle", "Caps Lock" },
+        { "grp:shifts_toggle", "both Shift keys" },
+    };
+    const char *o = getenv("XKB_DEFAULT_OPTIONS");
+    for (size_t i = 0; o && i < sizeof known / sizeof *known; i++)
+        if (strstr(o, known[i].option)) return known[i].keys;
+    return NULL;
+}
+
+static const char *tooltip_text(const BarLayout *l)
+{
+    static char buf[300];
+    switch (ui.hover_id) {
+    case TB_APP: {
+        if (ui.hover_arg >= nentries) return NULL;
+        Entry *en = &entries[ui.hover_arg];
+        Toplevel *t = en->nwin == 1 ? toplevel_by_uid(en->uids[0]) : NULL;
+        const char *name = en->app ? en->app->name : en->key;
+        if (t && t->title[0]) return t->title;
+        if (en->nwin <= 1) return name;
+        snprintf(buf, sizeof buf, "%s — %d windows", name, en->nwin);
+        return buf;
+    }
+    case TB_START: return "Start";
+    case TB_SEARCH: return l->search == 1 ? "Search" : NULL;
+    case TB_MORE: return "More apps";
+    case TB_WIDGETS: return l->widgets == 1 ? "Widgets" : NULL;
+    case TB_LAYOUT: {
+        const char *keys = layout_shortcut();
+        if (!keys) return wl_layout_name();
+        snprintf(buf, sizeof buf, "%s · switch with %s", wl_layout_name(), keys);
+        return buf;
+    }
+    case TB_TRAY:
+        snprintf(buf, sizeof buf, "%s · %s", sys.net ? sys.net_name : "Offline",
+                 sys.has_volume ? TextFormat("Volume %d%%", (int)lroundf(sys.volume * 100)) : "No audio device");
+        return buf;
+    case TB_CLOCK: {
+        time_t now = time(NULL);
+        strftime(buf, sizeof buf, "%A, %d %B %Y", localtime(&now));
+        return buf;
+    }
+    case TB_DESKTOP: return "Show desktop";
+    default: return NULL;
+    }
+}
+
+static void bar_draw(Win *w)
+{
+    collect();
+    ui_reset(&ui);
+    float W = (float)w->width, H = (float)w->height;
+    gfx_set_origin(0, (float)(screen_height - w->height));
+    bool floating = cfg.floating_taskbar;
+    float ih = floating ? 50 : 56, iy = H - ih - (floating ? 8 : 0);
+    float ww, cw, rw;
+    BarLayout l = fit_bar(W, ih, &ww, &cw, &rw);
+    nshown = l.napps;
+    // The window in front stays on the bar.
+    for (int i = nshown; i < nentries && nshown > 0; i++)
+        if (entries[i].active) {
+            Entry t = entries[i];
+            entries[i] = entries[nshown - 1];
+            entries[nshown - 1] = t;
+        }
+
+    // The apps are centred on the screen, but keep clear of the widgets and clock.
+    float cx = roundf((W - cw) / 2);
+    cx = fmaxf(ww ? ww + 16 : 8, fminf(cx, W - 8 - rw - 8 - cw));
+
+    lay_begin(&ui, W, H);
+    nislands = 0;
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(W), FIXED(H) }, .padding = { 0, 0, 0, floating ? 8 : 0 },
+                               .childAlignment.y = CLAY_ALIGN_Y_BOTTOM } }) {
+        if (!floating) // one strip across the bottom, behind the islands
+            CLAY_AUTO_ID({ .layout.sizing = { FIXED(W + 4), FIXED(58) },
+                           .floating = { .attachTo = CLAY_ATTACH_TO_ROOT, .offset = { -2, H - 56 }, .zIndex = -1 },
+                           .custom = lay_decor((Decor){ .glass = 0.98f, .hit = TB_PANEL }) }) {}
+        if (cfg.center_taskbar) {
+            CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(cx), FIT }, .padding = { 8, 0, 0, 0 } } }) {
+                widgets_island(&l, ih);
+            }
+            center_island(&l, ih);
+            lay_space(GROW, FIXED(0));
+        } else {
+            lay_space(FIXED(8), FIXED(0));
+            center_island(&l, ih);
+            lay_space(GROW, FIXED(0));
+            widgets_island(&l, ih);
+            lay_space(FIXED(8), FIXED(0));
+        }
+        right_island(&l, ih);
+        // Lets the screen corner reach "show desktop" when the bar is not floating.
+        CLAY_AUTO_ID({ .layout.sizing = { FIXED(8), FIXED(ih) },
+                       .custom = lay_decor((Decor){ .hit = TB_DESKTOP }) }) {}
+    }
+    lay_end();
+
+    for (int i = 0; i < nshown; i++) {
+        const Hit *h = ui_hit_of(&ui, TB_APP, i);
+        if (h) entries[i].x = h->r.x + h->r.width / 2;
+    }
+
+    if (floating)
+        win_input_region(w, islands, nislands);
+    else {
+        Rectangle full = { 0, iy, W, ih };
+        win_input_region(w, &full, 1);
+    }
+
+    if (popup_kind() == POP_NONE && !ui.pressing) {
+        const Hit *h = ui_hit_of(&ui, ui.hover_id, ui.hover_arg);
+        const char *tip = h ? tooltip_text(&l) : NULL;
+        if (tip) {
+            float tx = ui.hover_id == TB_WIDGETS ? 0 : ui.hover_id == TB_DESKTOP ? W : h->r.x + h->r.width / 2;
+            tooltip(tip, tx, iy);
+        }
+    }
+}
+
+/* ---------------------------------------------------------------- actions */
+
+static int by_focus(int uid)
+{
+    Toplevel *t = toplevel_by_uid(uid);
+    return t ? (int)t->focus_seq : 0;
+}
+
+static void activate_entry(Entry *en)
+{
+    if (!en->nwin) {
+        if (en->app) apps_launch(en->app);
+        return;
+    }
+    int active = -1;
+    for (int i = 0; i < en->nwin; i++) {
+        Toplevel *t = toplevel_by_uid(en->uids[i]);
+        if (t && t->activated && !t->minimized) active = i;
+    }
+    Toplevel *t;
+    if (active >= 0 && en->nwin == 1) {
+        t = toplevel_by_uid(en->uids[0]);
+        if (t) toplevel_minimize(t);
+    } else if (active >= 0) {
+        t = toplevel_by_uid(en->uids[(active + 1) % en->nwin]);
+        if (t) toplevel_activate(t);
+    } else {
+        int best = 0;
+        for (int i = 1; i < en->nwin; i++)
+            if (by_focus(en->uids[i]) > by_focus(en->uids[best])) best = i;
+        t = toplevel_by_uid(en->uids[best]);
+        if (t) toplevel_activate(t);
+    }
+}
+
+enum { M_PIN = 1, M_UNPIN, M_NEW, M_CLOSE, M_FILES, M_TERMINAL, M_TASKMGR, M_SETTINGS, M_SLEEP, M_RESTART,
+       M_SHUTDOWN, M_SIGNOUT, M_LOCK, M_SHOWDESK, M_OVERFLOW = 100 };
+
+static char hidden_keys[16][128]; // entries listed in the overflow menu
+
+static void menu_action(int id)
+{
+    collect();
+    if (id >= M_OVERFLOW) {
+        Entry *hidden = entry_for(hidden_keys[id - M_OVERFLOW]);
+        if (hidden) activate_entry(hidden);
+        taskbar_redraw();
+        return;
+    }
+    Entry *en = entry_for(menu_key);
+    switch (id) {
+    case M_PIN: config_set_pinned(menu_key, true); config_save(); break;
+    case M_UNPIN:
+        config_set_pinned(menu_key, false);
+        for (size_t i = 0; i < sizeof browser_ids / sizeof *browser_ids; i++)
+            if (!strcmp(browser_ids[i], menu_key)) config_set_pinned("winlose-browser", false);
+        config_save();
+        break;
+    case M_NEW:
+        if (en && en->app) apps_launch(en->app);
+        break;
+    case M_CLOSE:
+        if (en)
+            for (int i = 0; i < en->nwin; i++) {
+                Toplevel *t = toplevel_by_uid(en->uids[i]);
+                if (t) toplevel_close(t);
+            }
+        break;
+    case M_FILES: shell_launch("winlose-files"); break;
+    case M_TERMINAL: shell_launch("winlose-terminal"); break;
+    case M_TASKMGR: shell_launch("winlose-monitor"); break;
+    case M_SETTINGS: shell_launch("winlose-settings"); break;
+    case M_LOCK: shell_power("lock"); break;
+    case M_SLEEP: shell_power("sleep"); break;
+    case M_RESTART: shell_power("restart"); break;
+    case M_SHUTDOWN: shell_power("shutdown"); break;
+    case M_SIGNOUT: shell_power("signout"); break;
+    case M_SHOWDESK: toplevel_show_desktop(); break;
+    }
+    taskbar_redraw();
+}
+
+static void app_menu(int i)
+{
+    Entry *en = &entries[i];
+    menu_entry = i;
+    str_copy(menu_key, sizeof menu_key, en->key);
+    MenuItem m[8];
+    int n = 0;
+    m[n++] = (MenuItem){ en->app ? en->app->name : en->key, NULL, NULL, 0, .disabled = true };
+    m[n++] = (MenuItem){ .separator = true };
+    if (en->app) {
+        m[n++] = (MenuItem){ "New window", "plus", NULL, M_NEW };
+        bool pinned = en->pinned;
+        m[n++] = pinned ? (MenuItem){ "Unpin from taskbar", "unpin", NULL, M_UNPIN }
+                        : (MenuItem){ "Pin to taskbar", "pin", NULL, M_PIN };
+    }
+    if (en->nwin)
+        m[n++] = (MenuItem){ en->nwin > 1 ? "Close all windows" : "Close window", "close", NULL, M_CLOSE,
+                             .danger = true };
+    menu_show(en->x - 110, 100000, m, n, menu_action);
+}
+
+static void overflow_icon(int id, float x, float y, float size)
+{
+    Entry *en = entry_for(hidden_keys[id - M_OVERFLOW]);
+    if (en) apps_draw_icon(en->app, en->key, x, y, size);
+}
+
+static void overflow_menu(float x)
+{
+    MenuItem m[16];
+    int n = 0;
+    for (int i = nshown; i < nentries && n < 16; i++, n++) {
+        Entry *en = &entries[i];
+        str_copy(hidden_keys[n], sizeof hidden_keys[n], en->key);
+        m[n] = (MenuItem){ en->app ? en->app->name : en->key, NULL, en->nwin ? "Open" : NULL, M_OVERFLOW + n, .icon = overflow_icon };
+    }
+    menu_show(x - 100, 100000, m, n, menu_action);
+}
+
+static void start_menu_x(float x)
+{
+    MenuItem m[] = {
+        { "Files", "folder", "Super+E", M_FILES },
+        { "Terminal", "terminal", "Super+Enter", M_TERMINAL },
+        { "Task Manager", "cpu", "Ctrl+Shift+Esc", M_TASKMGR },
+        { "Settings", "gear", "Super+I", M_SETTINGS },
+        { "Show desktop", "monitor", "Super+D", M_SHOWDESK },
+        { .separator = true },
+        { "Lock", "lock", "Super+L", M_LOCK, .disabled = !shell_power_available("lock") },
+        { "Sleep", "sleep", NULL, M_SLEEP, .disabled = !shell_power_available("sleep") },
+        { "Restart", "restart", NULL, M_RESTART, .disabled = !shell_power_available("restart") },
+        { "Shut down", "power", NULL, M_SHUTDOWN, .disabled = !shell_power_available("shutdown") },
+        { "Sign out", "logout", NULL, M_SIGNOUT },
+    };
+    menu_show(x, 100000, m, sizeof m / sizeof m[0], menu_action);
+}
+
+static void bar_event(Win *w, const Event *e)
+{
+    if (e->type == EV_CONFIGURE) return;
+    if (e->type == EV_CLOSE) {
+        win_destroy(w);
+        bar = NULL;
+        return;
+    }
+    if (e->type == EV_SCROLL && ui.hover_id == TB_TRAY && sys.has_volume) {
+        float v = sys.volume + (e->scroll < 0 ? 0.05f : -0.05f);
+        sys_set_volume(v < 0 ? 0 : v > 1 ? 1 : v);
+        win_redraw(w);
+        return;
+    }
+    Hit h;
+    UiResult r = ui_input(&ui, e, &h);
+    if (r == UI_NONE) return;
+    win_redraw(w);
+    if (r == UI_CONTEXT) {
+        popup_close();
+        if (h.id == TB_APP && h.arg < nentries) app_menu(h.arg);
+        else if (h.id == TB_START) start_menu_x(h.r.x);
+        else if (h.id == TB_PANEL) {
+            MenuItem m[] = {
+                { "Task Manager", "cpu", NULL, M_TASKMGR },
+                { "Taskbar settings", "gear", NULL, M_SETTINGS },
+                { "Show desktop", "monitor", NULL, M_SHOWDESK },
+            };
+            menu_show(e->x - 100, 100000, m, 3, menu_action);
+        }
+        return;
+    }
+    if (r == UI_PRESS && popup_kind() == POP_MENU) popup_close();
+    if (r != UI_CLICK) return;
+    switch (h.id) {
+    case TB_START: popup_toggle(POP_START); break;
+    case TB_MORE: overflow_menu(h.r.x); break;
+    case TB_SEARCH: popup_toggle(POP_SEARCH); break;
+    case TB_TASKVIEW: popup_toggle(POP_TASKVIEW); break;
+    case TB_TRAY: popup_toggle(POP_QUICK); break;
+    case TB_CLOCK: popup_toggle(POP_CENTER); break;
+    case TB_WIDGETS: popup_toggle(POP_WIDGETS); break;
+    case TB_DESKTOP:
+        popup_close();
+        toplevel_show_desktop();
+        break;
+    case TB_APP:
+        popup_close();
+        if (h.arg < nentries) activate_entry(&entries[h.arg]);
+        break;
+    case TB_PANEL:
+    case TB_LAYOUT:
+        popup_close();
+        break;
+    }
+}
+
+void taskbar_init(void)
+{
+    LayerDesc d = {
+        .ns = "winlose-taskbar",
+        .layer = ZWLR_LAYER_SHELL_V1_LAYER_TOP,
+        .anchor = ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM | ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT |
+                  ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT,
+        .height = TASKBAR_SURFACE_H,
+        .exclusive_zone = cfg.floating_taskbar ? TASKBAR_ZONE : 56,
+    };
+    bar = win_layer(&d);
+    if (!bar) return;
+    wl_layout_hook = taskbar_redraw;
+    bar->draw = bar_draw;
+    bar->event = bar_event;
+}
+
+void taskbar_recreate(void)
+{
+    if (bar) win_destroy(bar);
+    bar = NULL;
+    memset(&ui, 0, sizeof ui);
+    taskbar_init();
+}

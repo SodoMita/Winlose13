@@ -1,0 +1,16 @@
+#!/bin/sh
+# Save the whole desktop to Pictures/Screenshots as lossless WebP and say where it went.
+pictures=$(xdg-user-dir PICTURES 2>/dev/null)
+[ -n "$pictures" ] && [ "$pictures" != "$HOME" ] || pictures="$HOME/Pictures"
+dir="$pictures/Screenshots"
+mkdir -p "$dir"
+name="Screenshot $(date '+%Y-%m-%d %H-%M-%S').webp"
+file="$dir/$name"
+# grim cannot write WebP itself, so pipe raw pixels into cwebp.
+if command -v grim >/dev/null 2>&1 && command -v cwebp >/dev/null 2>&1 &&
+    grim -t ppm - | cwebp -quiet -lossless -o "$file" -- - && [ -s "$file" ]; then
+    notify-send -a Screenshot -i "$file" "Screenshot saved to ${dir##*/}" "$name"
+else
+    rm -f "$file"
+    notify-send -a Screenshot -i winlose "Couldn't take a screenshot" "Install grim and cwebp (libwebp tools)."
+fi

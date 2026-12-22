@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Winlose13
+Comment=Glass desktop on labwc
+Exec=winlose-session
+Type=Application
+DesktopNames=Winlose13;wlroots

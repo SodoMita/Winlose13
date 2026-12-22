@@ -1,0 +1,153 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "shell.h"
+#include "wlr-foreign-toplevel-management-unstable-v1-client-protocol.h"
+
+Toplevel *toplevels;
+static struct zwlr_foreign_toplevel_manager_v1 *manager;
+static uint64_t focus_counter;
+static int uid_counter;
+static int *shown_desktop;
+static int nshown;
+
+static void changed(void)
+{
+    taskbar_redraw();
+    toasts_update();
+    if (popup_kind() == POP_TASKVIEW) popup_redraw();
+}
+
+static void h_title(void *d, struct zwlr_foreign_toplevel_handle_v1 *h, const char *title)
+{
+    str_copy(((Toplevel *)d)->title, sizeof((Toplevel *)d)->title, title);
+}
+static void h_app_id(void *d, struct zwlr_foreign_toplevel_handle_v1 *h, const char *app_id)
+{
+    str_copy(((Toplevel *)d)->app_id, sizeof((Toplevel *)d)->app_id, app_id);
+}
+static void h_output_enter(void *d, struct zwlr_foreign_toplevel_handle_v1 *h, struct wl_output *o) {}
+static void h_output_leave(void *d, struct zwlr_foreign_toplevel_handle_v1 *h, struct wl_output *o) {}
+static void h_state(void *d, struct zwlr_foreign_toplevel_handle_v1 *h, struct wl_array *state)
+{
+    Toplevel *t = d;
+    bool was_active = t->activated;
+    t->maximized = t->minimized = t->activated = t->fullscreen = false;
+    uint32_t *s;
+    wl_array_for_each(s, state) {
+        if (*s == ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_STATE_MAXIMIZED) t->maximized = true;
+        if (*s == ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_STATE_MINIMIZED) t->minimized = true;
+        if (*s == ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_STATE_ACTIVATED) t->activated = true;
+        if (*s == ZWLR_FOREIGN_TOPLEVEL_HANDLE_V1_STATE_FULLSCREEN) t->fullscreen = true;
+    }
+    if (t->activated && !was_active) t->focus_seq = ++focus_counter;
+}
+static void h_done(void *d, struct zwlr_foreign_toplevel_handle_v1 *h)
+{
+    ((Toplevel *)d)->ready = true;
+    changed();
+}
+static void h_closed(void *d, struct zwlr_foreign_toplevel_handle_v1 *h)
+{
+    Toplevel *t = d;
+    for (Toplevel **pp = &toplevels; *pp; pp = &(*pp)->next)
+        if (*pp == t) {
+            *pp = t->next;
+            break;
+        }
+    zwlr_foreign_toplevel_handle_v1_destroy(h);
+    free(t);
+    changed();
+}
+static void h_parent(void *d, struct zwlr_foreign_toplevel_handle_v1 *h,
+                     struct zwlr_foreign_toplevel_handle_v1 *parent) {}
+
+static const struct zwlr_foreign_toplevel_handle_v1_listener handle_listener = {
+    .title = h_title, .app_id = h_app_id, .output_enter = h_output_enter, .output_leave = h_output_leave,
+    .state = h_state, .done = h_done, .closed = h_closed, .parent = h_parent,
+};
+
+static void m_toplevel(void *d, struct zwlr_foreign_toplevel_manager_v1 *m,
+                       struct zwlr_foreign_toplevel_handle_v1 *h)
+{
+    Toplevel *t = calloc(1, sizeof *t);
+    t->handle = h;
+    t->uid = ++uid_counter;
+    Toplevel **pp = &toplevels;
+    while (*pp) pp = &(*pp)->next; // keep creation order
+    *pp = t;
+    zwlr_foreign_toplevel_handle_v1_add_listener(h, &handle_listener, t);
+}
+static void m_finished(void *d, struct zwlr_foreign_toplevel_manager_v1 *m) { manager = NULL; }
+static const struct zwlr_foreign_toplevel_manager_v1_listener manager_listener = {
+    .toplevel = m_toplevel, .finished = m_finished,
+};
+
+void toplevel_bind(struct wl_registry *reg, uint32_t name, const char *iface, uint32_t ver)
+{
+    if (strcmp(iface, zwlr_foreign_toplevel_manager_v1_interface.name) || manager) return;
+    manager = wl_registry_bind(reg, name, &zwlr_foreign_toplevel_manager_v1_interface, ver < 3 ? ver : 3);
+    zwlr_foreign_toplevel_manager_v1_add_listener(manager, &manager_listener, NULL);
+}
+
+void toplevel_activate(Toplevel *t)
+{
+    if (t->minimized) zwlr_foreign_toplevel_handle_v1_unset_minimized(t->handle);
+    zwlr_foreign_toplevel_handle_v1_activate(t->handle, g_seat);
+}
+void toplevel_minimize(Toplevel *t) { zwlr_foreign_toplevel_handle_v1_set_minimized(t->handle); }
+void toplevel_close(Toplevel *t) { zwlr_foreign_toplevel_handle_v1_close(t->handle); }
+
+Toplevel *toplevel_by_uid(int uid)
+{
+    for (Toplevel *t = toplevels; t; t = t->next)
+        if (t->uid == uid) return t;
+    return NULL;
+}
+
+Toplevel *toplevel_last_focused(void)
+{
+    Toplevel *best = NULL;
+    for (Toplevel *t = toplevels; t; t = t->next)
+        if (!t->minimized && (!best || t->focus_seq > best->focus_seq)) best = t;
+    return best;
+}
+
+// First call minimises everything; the next one brings those windows back.
+bool toplevel_fullscreen_focused(void)
+{
+    for (Toplevel *t = toplevels; t; t = t->next)
+        if (t->activated && t->fullscreen && !t->minimized) return true;
+    return false;
+}
+
+void toplevel_show_desktop(void)
+{
+    bool any_visible = false;
+    for (Toplevel *t = toplevels; t; t = t->next)
+        if (!t->minimized) any_visible = true;
+    if (any_visible) {
+        free(shown_desktop);
+        int n = 0;
+        for (Toplevel *t = toplevels; t; t = t->next) n++;
+        shown_desktop = calloc(n ? n : 1, sizeof *shown_desktop);
+        nshown = 0;
+        Toplevel *last = toplevel_last_focused();
+        for (Toplevel *t = toplevels; t; t = t->next)
+            if (!t->minimized && t != last) {
+                shown_desktop[nshown++] = t->uid;
+                toplevel_minimize(t);
+            }
+        if (last) { // restored last so it regains focus
+            shown_desktop[nshown++] = last->uid;
+            toplevel_minimize(last);
+        }
+    } else {
+        for (int i = 0; i < nshown; i++) {
+            Toplevel *t = toplevel_by_uid(shown_desktop[i]);
+            if (t) toplevel_activate(t);
+        }
+        nshown = 0;
+    }
+}

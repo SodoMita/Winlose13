@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Photos
+Comment=View pictures
+Exec=winlose-app photos %f
+Icon=winlose-photos
+Categories=Graphics;Viewer;
+MimeType=image/png;image/jpeg;image/gif;image/qoi;
+OnlyShowIn=Winlose13;
+StartupNotify=false

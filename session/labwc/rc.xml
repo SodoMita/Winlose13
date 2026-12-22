@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- labwc settings for Winlose13. To customise, copy this folder to
+     ~/.config/winlose13/labwc/ and edit it there. -->
+<labwc_config>
+
+  <core>
+    <decoration>server</decoration>
+    <gap>6</gap>
+  </core>
+
+  <placement>
+    <policy>cascade</policy>
+  </placement>
+
+  <!-- "Winlose13" is written by winlose-shell to follow light/dark mode and the accent colour. -->
+  <theme>
+    <name>Winlose13</name>
+    <cornerRadius>10</cornerRadius>
+    <dropShadows>yes</dropShadows>
+    <titlebar>
+      <layout>icon:iconify,max,close</layout>
+      <showTitle>yes</showTitle>
+    </titlebar>
+    <font place="ActiveWindow"><name>Inter</name><size>10</size></font>
+    <font place="InactiveWindow"><name>Inter</name><size>10</size></font>
+    <font place="MenuItem"><name>Inter</name><size>10</size></font>
+    <font place="OnScreenDisplay"><name>Inter</name><size>10</size></font>
+  </theme>
+
+  <windowSwitcher show="yes" preview="yes" outlines="yes" allWorkspaces="no">
+    <fields>
+      <field content="title" width="100%" />
+    </fields>
+  </windowSwitcher>
+
+  <snapping>
+    <range>8</range>
+    <overlay enabled="yes"><delay inner="250" outer="250" /></overlay>
+    <topMaximize>yes</topMaximize>
+  </snapping>
+
+  <!-- Snap layouts. The names and keys match zones[] in src/shell/snap.c. -->
+  <regions>
+    <region name="snap-a" x="0%"  y="0%"  width="50%"  height="100%" />
+    <region name="snap-b" x="50%" y="0%"  width="50%"  height="100%" />
+    <region name="snap-c" x="0%"  y="0%"  width="67%"  height="100%" />
+    <region name="snap-d" x="67%" y="0%"  width="33%"  height="100%" />
+    <region name="snap-e" x="0%"  y="0%"  width="33%"  height="100%" />
+    <region name="snap-f" x="33%" y="0%"  width="34%"  height="100%" />
+    <region name="snap-g" x="50%" y="0%"  width="50%"  height="50%" />
+    <region name="snap-h" x="50%" y="50%" width="50%"  height="50%" />
+    <region name="snap-i" x="0%"  y="0%"  width="50%"  height="50%" />
+    <region name="snap-j" x="0%"  y="50%" width="50%"  height="50%" />
+    <region name="snap-k" x="0%"  y="0%"  width="25%"  height="100%" />
+    <region name="snap-l" x="25%" y="0%"  width="50%"  height="100%" />
+    <region name="snap-m" x="75%" y="0%"  width="25%"  height="100%" />
+    <region name="snap-n" x="0%" y="0%" width="100%" height="50%" />
+    <region name="snap-o" x="0%" y="50%" width="100%" height="50%" />
+    <region name="snap-p" x="0%" y="0%" width="100%" height="67%" />
+    <region name="snap-q" x="0%" y="67%" width="100%" height="33%" />
+    <region name="snap-r" x="0%" y="0%" width="100%" height="33%" />
+    <region name="snap-s" x="0%" y="33%" width="100%" height="34%" />
+    <region name="snap-t" x="0%" y="0%" width="100%" height="25%" />
+    <region name="snap-u" x="0%" y="25%" width="100%" height="50%" />
+    <region name="snap-v" x="0%" y="75%" width="100%" height="25%" />
+  </regions>
+
+  <keyboard>
+    <default />
+    <repeatRate>30</repeatRate>
+    <repeatDelay>400</repeatDelay>
+
+    <!-- Super on its own opens Start. -->
+    <keybind key="Super_L" onRelease="yes"><action name="Execute" command="winlose-shell start" /></keybind>
+    <keybind key="Super_R" onRelease="yes"><action name="Execute" command="winlose-shell start" /></keybind>
+
+    <keybind key="W-s"><action name="Execute" command="winlose-shell search" /></keybind>
+    <keybind key="W-a"><action name="Execute" command="winlose-shell quick" /></keybind>
+    <keybind key="W-n"><action name="Execute" command="winlose-shell center" /></keybind>
+    <keybind key="W-w"><action name="Execute" command="winlose-shell widgets" /></keybind>
+    <keybind key="W-Tab"><action name="Execute" command="winlose-shell overview" /></keybind>
+    <keybind key="W-z"><action name="Execute" command="winlose-shell snap" /></keybind>
+    <keybind key="W-d"><action name="Execute" command="winlose-shell show-desktop" /></keybind>
+    <keybind key="W-m"><action name="Execute" command="winlose-shell show-desktop" /></keybind>
+    <keybind key="W-l"><action name="Execute" command="winlose-shell lock" /></keybind>
+    <keybind key="W-e"><action name="Execute" command="winlose-app files" /></keybind>
+    <keybind key="W-i"><action name="Execute" command="winlose-app settings" /></keybind>
+    <keybind key="W-Return"><action name="Execute" command="winlose-terminal" /></keybind>
+    <keybind key="C-S-Escape"><action name="Execute" command="winlose-app monitor" /></keybind>
+    <keybind key="Print"><action name="Execute" command="winlose-screenshot" /></keybind>
+
+    <!-- Win+Up maximises; Win+Down restores, or minimises a normal window. -->
+    <keybind key="W-Up">
+      <action name="If">
+        <query maximized="both" />
+        <else><action name="Maximize" /></else>
+      </action>
+    </keybind>
+    <keybind key="W-Down">
+      <action name="If">
+        <query maximized="both" />
+        <then><action name="UnMaximize" /></then>
+        <else><action name="Iconify" /></else>
+      </action>
+    </keybind>
+
+    <keybind key="W-C-A-a"><action name="SnapToRegion" region="snap-a" /></keybind>
+    <keybind key="W-C-A-b"><action name="SnapToRegion" region="snap-b" /></keybind>
+    <keybind key="W-C-A-c"><action name="SnapToRegion" region="snap-c" /></keybind>
+    <keybind key="W-C-A-d"><action name="SnapToRegion" region="snap-d" /></keybind>
+    <keybind key="W-C-A-e"><action name="SnapToRegion" region="snap-e" /></keybind>
+    <keybind key="W-C-A-f"><action name="SnapToRegion" region="snap-f" /></keybind>
+    <keybind key="W-C-A-g"><action name="SnapToRegion" region="snap-g" /></keybind>
+    <keybind key="W-C-A-h"><action name="SnapToRegion" region="snap-h" /></keybind>
+    <keybind key="W-C-A-i"><action name="SnapToRegion" region="snap-i" /></keybind>
+    <keybind key="W-C-A-j"><action name="SnapToRegion" region="snap-j" /></keybind>
+    <keybind key="W-C-A-k"><action name="SnapToRegion" region="snap-k" /></keybind>
+    <keybind key="W-C-A-l"><action name="SnapToRegion" region="snap-l" /></keybind>
+    <keybind key="W-C-A-m"><action name="SnapToRegion" region="snap-m" /></keybind>
+    <keybind key="W-C-A-n"><action name="SnapToRegion" region="snap-n" /></keybind>
+    <keybind key="W-C-A-o"><action name="SnapToRegion" region="snap-o" /></keybind>
+    <keybind key="W-C-A-p"><action name="SnapToRegion" region="snap-p" /></keybind>
+    <keybind key="W-C-A-q"><action name="SnapToRegion" region="snap-q" /></keybind>
+    <keybind key="W-C-A-r"><action name="SnapToRegion" region="snap-r" /></keybind>
+    <keybind key="W-C-A-s"><action name="SnapToRegion" region="snap-s" /></keybind>
+    <keybind key="W-C-A-t"><action name="SnapToRegion" region="snap-t" /></keybind>
+    <keybind key="W-C-A-u"><action name="SnapToRegion" region="snap-u" /></keybind>
+    <keybind key="W-C-A-v"><action name="SnapToRegion" region="snap-v" /></keybind>
+
+    <keybind key="XF86AudioRaiseVolume"><action name="Execute" command="winlose-shell volume-up" /></keybind>
+    <keybind key="XF86AudioLowerVolume"><action name="Execute" command="winlose-shell volume-down" /></keybind>
+    <keybind key="XF86AudioMute"><action name="Execute" command="winlose-shell mute" /></keybind>
+    <keybind key="XF86MonBrightnessUp"><action name="Execute" command="winlose-shell brightness-up" /></keybind>
+    <keybind key="XF86MonBrightnessDown"><action name="Execute" command="winlose-shell brightness-down" /></keybind>
+  </keyboard>
+
+  <libinput>
+    <device category="touchpad">
+      <tap>yes</tap>
+      <naturalScroll>yes</naturalScroll>
+    </device>
+  </libinput>
+
+</labwc_config>

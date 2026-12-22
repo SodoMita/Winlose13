@@ -1,0 +1,45 @@
+#ifndef WINLOSE_UTIL_H
+#define WINLOSE_UTIL_H
+
+#include <stdbool.h>
+#include <stddef.h>
+
+double now_s(void);
+long long now_ms(void);
+void str_copy(char *dst, size_t n, const char *src);
+bool str_icontains(const char *hay, const char *needle);   // UTF-8, Latin + Cyrillic
+int str_match_score(const char *name, const char *query);  // higher is better, 0 = none
+int utf8_prev(const char *s, int pos);
+int utf8_next(const char *s, int pos);
+
+const char *home_dir(void);
+const char *user_name(void);
+const char *xdg_data_home(void);
+const char *xdg_config_home(void);
+const char *xdg_cache_home(void);
+const char *user_dir(const char *key);   // "DESKTOP", "DOCUMENTS", "DOWNLOAD", "PICTURES", "MUSIC", "VIDEOS"
+const char *asset_dir(void);
+const char *exe_dir(void);
+void mkdir_p(const char *path);
+bool file_exists(const char *path);
+bool dir_exists(const char *path);
+
+void spawn(const char *cmd);             // detached, via /bin/sh -c
+const char *file_icon_name(const char *name, bool is_dir);
+void open_path(const char *path);        // folders, images, text, or xdg-open
+bool have_cmd(const char *name);
+bool run_capture(const char *cmd, char *out, size_t n);
+
+void shell_quote(char *dst, size_t n, const char *s);
+bool move_to_trash(const char *path);
+int remove_recursive(const char *path);
+bool eval_expr(const char *s, double *out);   // + - * / ^ % ( ), × ÷
+void format_number(double v, char *out, size_t n);
+void format_size(long long bytes, char *out, size_t n);
+void format_ago(long long t, char *out, size_t n);
+
+// Send one command line to the running shell. Returns false if it isn't running.
+bool shell_socket_path(char *out, size_t n);
+bool shell_send(const char *line);
+
+#endif

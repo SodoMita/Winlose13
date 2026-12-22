@@ -1,0 +1,373 @@
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <xkbcommon/xkbcommon-keysyms.h>
+
+#include "layout.h"
+#include "ui.h"
+#include "util.h"
+
+void ui_reset(Ui *u) { u->nhit = 0; }
+
+void ui_hit(Ui *u, Rectangle r, int id, int arg)
+{
+    if (u->nhit >= (int)(sizeof u->hits / sizeof u->hits[0])) return;
+    Rectangle c = gfx_clip();
+    float x0 = fmaxf(r.x, c.x), y0 = fmaxf(r.y, c.y);
+    float x1 = fminf(r.x + r.width, c.x + c.width), y1 = fminf(r.y + r.height, c.y + c.height);
+    if (x1 <= x0 || y1 <= y0) return;
+    u->hits[u->nhit++] = (Hit){ { x0, y0, x1 - x0, y1 - y0 }, id, arg };
+}
+
+bool ui_hot(const Ui *u, int id, int arg) { return u->hover_id == id && u->hover_arg == arg; }
+bool ui_held(const Ui *u, int id, int arg) { return u->pressing && u->press_id == id && u->press_arg == arg; }
+
+const Hit *ui_find(const Ui *u, float x, float y)
+{
+    for (int i = u->nhit - 1; i >= 0; i--)
+        if (CheckCollisionPointRec((Vector2){ x, y }, u->hits[i].r)) return &u->hits[i];
+    return NULL;
+}
+
+const Hit *ui_hit_of(const Ui *u, int id, int arg)
+{
+    for (int i = u->nhit - 1; i >= 0; i--)
+        if (u->hits[i].id == id && u->hits[i].arg == arg) return &u->hits[i];
+    return NULL;
+}
+
+UiResult ui_input(Ui *u, const Event *e, Hit *out)
+{
+    const Hit *h;
+    if (out) *out = (Hit){ 0 };
+    switch (e->type) {
+    case EV_ENTER:
+    case EV_MOTION: {
+        u->mx = e->x;
+        u->my = e->y;
+        h = ui_find(u, e->x, e->y);
+        int id = h ? h->id : 0, arg = h ? h->arg : 0;
+        bool changed = id != u->hover_id || arg != u->hover_arg;
+        u->hover_id = id;
+        u->hover_arg = arg;
+        if (u->pressing && u->press_id) {
+            if (out) *out = (Hit){ u->press_rect, u->press_id, u->press_arg };
+            return UI_DRAG;
+        }
+        return changed ? UI_CHANGED : UI_NONE;
+    }
+    case EV_LEAVE:
+        u->mx = u->my = -1000;
+        if (!u->hover_id) return UI_NONE;
+        u->hover_id = u->hover_arg = 0;
+        return UI_CHANGED;
+    case EV_PRESS:
+        u->mx = e->x;
+        u->my = e->y;
+        h = ui_find(u, e->x, e->y);
+        if (e->button == MOUSE_BTN_RIGHT) {
+            if (out && h) *out = *h;
+            return UI_CONTEXT;
+        }
+        if (e->button != MOUSE_BTN_LEFT) return UI_NONE;
+        u->pressing = true;
+        u->press_id = h ? h->id : 0;
+        u->press_arg = h ? h->arg : 0;
+        u->press_rect = h ? h->r : (Rectangle){ 0 };
+        if (out && h) *out = *h;
+        return UI_PRESS;
+    case EV_RELEASE: {
+        if (e->button != MOUSE_BTN_LEFT || !u->pressing) return UI_NONE;
+        u->pressing = false;
+        h = ui_find(u, e->x, e->y);
+        if (h && h->id == u->press_id && h->arg == u->press_arg) {
+            if (out) *out = *h;
+            return UI_CLICK;
+        }
+        return UI_CHANGED;
+    }
+    default:
+        return UI_NONE;
+    }
+}
+
+/* ---------------------------------------------------------------- widgets */
+
+void ui_card(Ui *u, Rectangle r, int id, int arg, float radius)
+{
+    Color c = id && ui_held(u, id, arg) ? T.card_press : id && ui_hot(u, id, arg) ? T.card_hover : T.card;
+    gfx_box(r, radius, c, 1, T.stroke);
+    if (id) ui_hit(u, r, id, arg);
+}
+
+void ui_button(Ui *u, Rectangle r, int id, int arg, const char *label, const char *glyph, bool primary)
+{
+    bool hot = ui_hot(u, id, arg), held = ui_held(u, id, arg);
+    Color fg = T.text;
+    if (primary) {
+        Color bg = held ? gfx_fade(T.accent, 0.8f) : hot ? gfx_mix(T.accent, WHITE, 0.1f) : T.accent;
+        gfx_rect(r, 7, bg);
+        fg = T.on_accent;
+    } else
+        gfx_box(r, 7, held ? T.card_press : hot ? T.card_hover : T.card, 1, T.stroke);
+    float tw = label ? gfx_text_w(FW_MEDIUM, 13, label) : 0;
+    float total = tw + (glyph ? 16 + (label ? 8 : 0) : 0);
+    float x = r.x + (r.width - total) / 2;
+    if (glyph) {
+        gfx_glyph(glyph, x, r.y + (r.height - 16) / 2, 16, fg);
+        x += 24;
+    }
+    if (label) gfx_text(FW_MEDIUM, 13, x, r.y + (r.height - 13) / 2, fg, label);
+    ui_hit(u, r, id, arg);
+}
+
+void ui_icon_button(Ui *u, Rectangle r, int id, int arg, const char *glyph, float size, bool enabled)
+{
+    if (enabled && (ui_hot(u, id, arg) || ui_held(u, id, arg)))
+        gfx_rect(r, 7, ui_held(u, id, arg) ? T.card_press : T.card_hover);
+    gfx_glyph(glyph, r.x + (r.width - size) / 2, r.y + (r.height - size) / 2, size, enabled ? T.text : T.text3);
+    if (enabled) ui_hit(u, r, id, arg);
+}
+
+void ui_switch(Ui *u, float x, float y, int id, int arg, bool on)
+{
+    Rectangle r = { x, y, 40, 20 };
+    bool hot = ui_hot(u, id, arg);
+    if (on)
+        gfx_rect(r, 10, hot ? gfx_mix(T.accent, WHITE, 0.12f) : T.accent);
+    else
+        gfx_box(r, 10, hot ? T.card_hover : T.card, 1, T.text3);
+    float k = hot ? 14 : 12;
+    gfx_circle(on ? x + 30 : x + 10, y + 10, k / 2, on ? T.on_accent : T.text2);
+    ui_hit(u, (Rectangle){ x - 4, y - 4, 48, 28 }, id, arg);
+}
+
+void ui_slider(Ui *u, Rectangle r, int id, int arg, float value, bool enabled)
+{
+    value = value < 0 ? 0 : value > 1 ? 1 : value;
+    float cy = r.y + r.height / 2;
+    gfx_rect((Rectangle){ r.x, cy - 2, r.width, 4 }, 2, T.stroke_strong);
+    Color fill = enabled ? T.accent : T.text3;
+    gfx_rect((Rectangle){ r.x, cy - 2, r.width * value, 4 }, 2, fill);
+    float kx = r.x + 10 + (r.width - 20) * value;
+    gfx_circle(kx, cy, 10, T.dark ? gfx_rgb(0x3b394b) : WHITE);
+    gfx_circle(kx, cy, enabled && (ui_hot(u, id, arg) || ui_held(u, id, arg)) ? 7 : 5, fill);
+    if (enabled) ui_hit(u, r, id, arg);
+}
+
+float ui_slider_value(Rectangle r, float x)
+{
+    float v = (x - r.x - 10) / (r.width - 20);
+    return v < 0 ? 0 : v > 1 ? 1 : v;
+}
+
+void ui_scrollbar(Rectangle view, float content_h, float scroll)
+{
+    if (content_h <= view.height + 1) return;
+    float h = fmaxf(30, view.height * view.height / content_h);
+    float y = view.y + (view.height - h) * (scroll / (content_h - view.height));
+    gfx_rect((Rectangle){ view.x + view.width - 5, y, 3, h }, 1.5f, T.stroke_strong);
+}
+
+/* ---------------------------------------------------------------- text field */
+
+void tf_set(TextField *f, const char *s)
+{
+    str_copy(f->text, sizeof f->text, s);
+    f->cursor = (int)strlen(f->text);
+    f->select_all = false;
+}
+
+static void tf_insert(TextField *f, const char *s)
+{
+    if (f->select_all) {
+        f->text[0] = 0;
+        f->cursor = 0;
+        f->select_all = false;
+    }
+    size_t len = strlen(f->text), add = strlen(s);
+    if (len + add >= sizeof f->text) return;
+    memmove(f->text + f->cursor + add, f->text + f->cursor, len - f->cursor + 1);
+    memcpy(f->text + f->cursor, s, add);
+    f->cursor += (int)add;
+}
+
+bool tf_key(TextField *f, const Event *e)
+{
+    int len = (int)strlen(f->text);
+    if (f->cursor > len) f->cursor = len;
+    if (e->mods & MOD_CTRL) {
+        if (e->sym == XKB_KEY_a) {
+            f->select_all = len > 0;
+            return true;
+        }
+        if (e->sym == XKB_KEY_c && f->select_all) {
+            wl_copy(f->text);
+            return true;
+        }
+        if (e->sym == XKB_KEY_v) {
+            char *p = wl_paste();
+            if (p) {
+                p[strcspn(p, "\r\n")] = 0;
+                tf_insert(f, p);
+                free(p);
+            }
+            return true;
+        }
+        if (e->sym == XKB_KEY_BackSpace) {
+            int i = f->cursor;
+            while (i > 0 && f->text[i - 1] == ' ') i--;
+            while (i > 0 && f->text[i - 1] != ' ') i = utf8_prev(f->text, i);
+            memmove(f->text + i, f->text + f->cursor, len - f->cursor + 1);
+            f->cursor = i;
+            f->select_all = false;
+            return true;
+        }
+        return false;
+    }
+    switch (e->sym) {
+    case XKB_KEY_BackSpace:
+    case XKB_KEY_Delete:
+        if (f->select_all) {
+            tf_set(f, "");
+            return true;
+        }
+        if (e->sym == XKB_KEY_BackSpace && f->cursor > 0) {
+            int p = utf8_prev(f->text, f->cursor);
+            memmove(f->text + p, f->text + f->cursor, len - f->cursor + 1);
+            f->cursor = p;
+        } else if (e->sym == XKB_KEY_Delete && f->cursor < len) {
+            int n = utf8_next(f->text, f->cursor);
+            memmove(f->text + f->cursor, f->text + n, len - n + 1);
+        }
+        return true;
+    case XKB_KEY_Left:
+        f->cursor = utf8_prev(f->text, f->cursor);
+        f->select_all = false;
+        return true;
+    case XKB_KEY_Right:
+        f->cursor = utf8_next(f->text, f->cursor);
+        f->select_all = false;
+        return true;
+    case XKB_KEY_Home:
+        f->cursor = 0;
+        f->select_all = false;
+        return true;
+    case XKB_KEY_End:
+        f->cursor = len;
+        f->select_all = false;
+        return true;
+    default:
+        if (e->text[0]) {
+            tf_insert(f, e->text);
+            return true;
+        }
+        return false;
+    }
+}
+
+void tf_draw(Rectangle r, TextField *f, const char *placeholder, bool focused, float size, float pad)
+{
+    gfx_box(r, 8, T.field, 1, T.stroke);
+    if (focused) gfx_rect((Rectangle){ r.x + 8, r.y + r.height - 2, r.width - 16, 2 }, 1, T.accent);
+    float tx = r.x + pad, ty = r.y + (r.height - size) / 2, maxw = r.width - pad - 12;
+    gfx_push_clip((Rectangle){ tx - 1, r.y, maxw + 2, r.height });
+    if (!f->text[0]) {
+        gfx_text(FW_REGULAR, size, tx, ty, T.text3, placeholder);
+        if (focused) gfx_fill((Rectangle){ tx, ty, 1, size + 1 }, T.text);
+    } else {
+        char before[1024];
+        snprintf(before, sizeof before, "%.*s", f->cursor, f->text);
+        float cw = gfx_text_w(FW_REGULAR, size, before);
+        float off = cw > maxw - 2 ? cw - maxw + 2 : 0;
+        if (f->select_all)
+            gfx_fill((Rectangle){ tx - off, ty - 2, gfx_text_w(FW_REGULAR, size, f->text), size + 4 }, T.accent_soft);
+        gfx_text(FW_REGULAR, size, tx - off, ty, T.text, f->text);
+        if (focused) gfx_fill((Rectangle){ tx - off + cw, ty, 1.2f, size + 1 }, T.text);
+    }
+    gfx_pop_clip();
+}
+
+/* ---------------------------------------------------------------- menus */
+
+#define MENU_ROW 32
+#define MENU_SEP 9
+#define MENU_PAD 5
+
+float menu_height(const MenuItem *items, int n)
+{
+    float h = MENU_PAD * 2;
+    for (int i = 0; i < n; i++) h += items[i].separator ? MENU_SEP : MENU_ROW;
+    return h;
+}
+
+float menu_width(const MenuItem *items, int n)
+{
+    float w = 190;
+    for (int i = 0; i < n; i++) {
+        if (items[i].separator) continue;
+        float iw = 56 + gfx_text_w(FW_REGULAR, 13, items[i].label);
+        if (items[i].hint) iw += 24 + gfx_text_w(FW_REGULAR, 12, items[i].hint);
+        if (iw > w) w = iw;
+    }
+    return w > 320 ? 320 : w;
+}
+
+typedef struct {
+    void (*icon)(int id, float x, float y, float size);
+    int id;
+} MenuIcon;
+
+static void paint_menu_icon(Rectangle r, const void *data)
+{
+    const MenuIcon *i = data;
+    i->icon(i->id, r.x, r.y, r.width);
+}
+
+static void menu_row(Ui *u, const MenuItem *m, float height, int hit_id)
+{
+    bool hot = !m->disabled && ui_hot(u, hit_id, m->id);
+    Color fg = m->disabled ? T.text3 : m->danger ? T.danger : T.text;
+    CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(height) }, .padding = { 0, m->hint ? 10 : 8, 0, 0 },
+                               .childAlignment.y = CENTER_Y },
+                   .custom = lay_decor((Decor){ .radius = 6, .fill = hot ? T.card_hover : BLANK,
+                                                .hit = m->disabled ? 0 : hit_id, .arg = m->id }) }) {
+        // A 36px column for the icon, so labels line up.
+        CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(36), FIT }, .padding = { m->icon ? 8 : 9, 0, 0, 0 } } }) {
+            if (m->icon) {
+                MenuIcon icon = { m->icon, m->id };
+                lay_paint(FIXED(18), FIXED(18), paint_menu_icon, &icon, sizeof icon);
+            } else if (m->glyph)
+                lay_glyph(m->glyph, 16, fg);
+        }
+        lay_label(FW_REGULAR, 13, fg, m->label);
+        if (m->hint) lay_text(FW_REGULAR, 12, T.text3, m->hint);
+    }
+}
+
+void menu_draw(Ui *u, Rectangle r, const MenuItem *items, int n, int hit_id)
+{
+    // A window too short for the menu passes a smaller r: the rows shrink to fit.
+    int rows = 0, seps = 0;
+    for (int i = 0; i < n; i++) items[i].separator ? seps++ : rows++;
+    float rh = rows ? fminf(MENU_ROW, (r.height - MENU_PAD * 2 - seps * MENU_SEP) / rows) : MENU_ROW;
+
+    lay_begin(u, r.x + r.width, r.y + r.height);
+    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(r.width), FIXED(r.height) },
+                               .padding = CLAY_PADDING_ALL(MENU_PAD) },
+                   .floating = AT(r.x, r.y),
+                   .custom = lay_decor((Decor){ .radius = 10, .shadow = 18, .shadow_dy = 6, .glass = 1 }) }) {
+        for (int i = 0; i < n; i++) {
+            if (!items[i].separator) {
+                menu_row(u, &items[i], rh, hit_id);
+                continue;
+            }
+            CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(MENU_SEP) },
+                                       .padding = { MENU_PAD, MENU_PAD, MENU_SEP / 2, 0 } } }) {
+                lay_line();
+            }
+        }
+    }
+    lay_end();
+}

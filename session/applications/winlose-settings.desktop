@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+Comment=Personalise Winlose13
+Exec=winlose-app settings
+Icon=winlose-settings
+Categories=Settings;
+OnlyShowIn=Winlose13;
+StartupNotify=false

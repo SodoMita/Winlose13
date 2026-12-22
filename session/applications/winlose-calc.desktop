@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Comment=Everyday arithmetic
+Exec=winlose-app calc
+Icon=winlose-calc
+Categories=Utility;Calculator;
+OnlyShowIn=Winlose13;
+StartupNotify=false

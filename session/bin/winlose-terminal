@@ -1,0 +1,41 @@
+#!/bin/sh
+# winlose-terminal [-e command [args...]]: a terminal styled like Winlose13, started in the current folder.
+[ "$1" = "-e" ] && shift
+
+ini="${XDG_CONFIG_HOME:-$HOME/.config}/winlose13/settings.ini"
+theme=$(sed -n 's/^theme=//p' "$ini" 2>/dev/null)
+accent=$(sed -n 's/^accent=#//p' "$ini" 2>/dev/null)
+[ -n "$accent" ] || accent=7C6CFF
+
+if command -v foot >/dev/null 2>&1; then
+    if [ "$theme" = light ]; then
+        bg=fbfaff fg=1f1e2b black=2a2839 red=c4314b green=1e8a5a yellow=a86b00 blue=3563d9 magenta=8b46c9 cyan=087f8c white=d9d7e3 bright=6b6880
+    else
+        bg=17161f fg=e6e4f0 black=2b2a37 red=ff6b7d green=4ee0a0 yellow=f5c264 blue=7aa2ff magenta=c38cff cyan=4fd6e0 white=d5d3e0 bright=6f6c85
+    fi
+    [ $# -gt 0 ] && set -- -- "$@"
+    exec foot --app-id=winlose-terminal --title=Terminal \
+        -o main.font=monospace:size=10.5 -o main.pad=12x10 -o main.initial-window-size-chars=96x28 \
+        -o cursor.style=beam -o "cursor.color=$bg $accent" \
+        -o colors.background=$bg -o colors.foreground=$fg -o colors.selection-background=$accent \
+        -o colors.selection-foreground=ffffff \
+        -o colors.regular0=$black -o colors.regular1=$red -o colors.regular2=$green -o colors.regular3=$yellow \
+        -o colors.regular4=$blue -o colors.regular5=$magenta -o colors.regular6=$cyan -o colors.regular7=$white \
+        -o colors.bright0=$bright -o colors.bright1=$red -o colors.bright2=$green -o colors.bright3=$yellow \
+        -o colors.bright4=$blue -o colors.bright5=$magenta -o colors.bright6=$cyan -o colors.bright7=$fg \
+        "$@"
+fi
+
+# Fall back to whatever else is installed.
+if command -v alacritty >/dev/null 2>&1; then
+    [ $# -gt 0 ] && exec alacritty --class winlose-terminal -e "$@"
+    exec alacritty --class winlose-terminal
+fi
+command -v kitty >/dev/null 2>&1 && exec kitty --class winlose-terminal "$@"
+if command -v xterm >/dev/null 2>&1; then
+    [ $# -gt 0 ] && exec xterm -class winlose-terminal -e "$@"
+    exec xterm -class winlose-terminal
+fi
+command -v weston-terminal >/dev/null 2>&1 && exec weston-terminal
+notify-send -a Terminal "No terminal emulator" "Install foot to use the terminal." 2>/dev/null
+exit 1

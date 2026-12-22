@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Notepad
+Comment=Edit text files
+Exec=winlose-app notepad %f
+Icon=winlose-notepad
+Categories=Utility;TextEditor;
+MimeType=text/plain;text/markdown;
+OnlyShowIn=Winlose13;
+StartupNotify=false
