@@ -19,7 +19,8 @@ pkg_check_modules(DEPS REQUIRED IMPORTED_TARGET
 pkg_check_modules(DBUS REQUIRED IMPORTED_TARGET dbus-1)
 find_program(WAYLAND_SCANNER wayland-scanner REQUIRED)
 find_program(RSVG_CONVERT rsvg-convert REQUIRED)   # librsvg2-bin
-find_program(CWEBP cwebp REQUIRED)                 # webp
+find_program(CWEBP cwebp)                          # webp encoder (optional)
+find_program(FFMPEG ffmpeg)                       # webp encoder fallback
 
 # ---------------------------------------------------------------- raylib
 
@@ -116,7 +117,7 @@ foreach(kind IN ITEMS glyphs apps)
         set(out ${ASSETS}/icons/webp/${kind}/${name}.webp)
         add_custom_command(OUTPUT ${out}
             COMMAND ${CMAKE_COMMAND} -DKIND=${kind} -DSVG=${svg} -DOUT=${out}
-                    -DRSVG_CONVERT=${RSVG_CONVERT} -DCWEBP=${CWEBP}
+                    -DRSVG_CONVERT=${RSVG_CONVERT} -DCWEBP=${CWEBP} -DFFMPEG=${FFMPEG}
                     -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/icon.cmake
             DEPENDS ${svg} cmake/icon.cmake
             COMMENT "Icon ${kind}/${name}"
