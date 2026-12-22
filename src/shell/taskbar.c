@@ -542,7 +542,7 @@ static void activate_entry(Entry *en)
 }
 
 enum { M_PIN = 1, M_UNPIN, M_NEW, M_CLOSE, M_FILES, M_TERMINAL, M_TASKMGR, M_SETTINGS, M_SLEEP, M_RESTART,
-       M_SHUTDOWN, M_SIGNOUT, M_LOCK, M_SHOWDESK, M_SYSTEM, M_SEARCH, M_RUN, M_POWER, M_OVERFLOW = 100 };
+       M_SHUTDOWN, M_SIGNOUT, M_LOCK, M_SHOWDESK, M_SYSTEM, M_SEARCH, M_RUN, M_POWER, M_ICON, M_OVERFLOW = 100 };
 
 static char hidden_keys[16][128]; // entries listed in the overflow menu
 
@@ -579,6 +579,13 @@ static void menu_action(int id)
         for (size_t i = 0; i < sizeof browser_ids / sizeof *browser_ids; i++)
             if (!strcmp(browser_ids[i], menu_app)) config_set_pinned("winlose-browser", false);
         config_save();
+        break;
+    case M_ICON:
+        if (en && en->app) {
+            char key[160];
+            snprintf(key, sizeof key, "app:%s", en->app->id);
+            icons_choose(key);
+        }
         break;
     case M_NEW:
         if (en && en->app) apps_launch(en->app);
@@ -622,6 +629,7 @@ static void app_menu(int i)
         bool pinned = en->pinned;
         m[n++] = pinned ? (MenuItem){ "Unpin from taskbar", "unpin", NULL, M_UNPIN }
                         : (MenuItem){ "Pin to taskbar", "pin", NULL, M_PIN };
+        m[n++] = (MenuItem){ "Change icon…", "image", NULL, M_ICON };
     }
     if (en->nwin)
         m[n++] = (MenuItem){ en->nwin > 1 ? "Close all windows" : "Close window", "close", NULL, M_CLOSE,

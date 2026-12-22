@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 
 #include "config.h"
 #include "gfx.h"
@@ -19,7 +20,9 @@ static void defaults(void)
         .show_search = true,
         .show_taskview = true,
         .clock24 = true,
+        .desktop_icons = 1,
     };
+    str_copy(cfg.icon_theme, sizeof cfg.icon_theme, "winlose");
     str_copy(cfg.wallpaper, sizeof cfg.wallpaper, "auto");
     str_copy(cfg.start_pinned, sizeof cfg.start_pinned, "auto");
     str_copy(cfg.start_view, sizeof cfg.start_view, "category");
@@ -31,6 +34,23 @@ void config_path(char *out, size_t n)
 {
     snprintf(out, n, "%s/winlose13/settings.ini", xdg_config_home());
 }
+
+static long long file_stamp(const char *path)
+{
+    struct stat st;
+    return stat(path, &st) == 0 ? (long long)st.st_mtim.tv_sec * 1000000000 + st.st_mtim.tv_nsec : 0;
+}
+
+long long config_stamp(void)
+{
+    char path[700];
+    config_path(path, sizeof path);
+    unsigned long long stamp = (unsigned long long)file_stamp(path);
+    snprintf(path, sizeof path, "%s/winlose13/icons.conf", xdg_config_home());
+    return (long long)(stamp * 31 + (unsigned long long)file_stamp(path)); // a mix: may wrap
+}
+
+static const char *const sizes[] = { "small", "medium", "large" };
 
 static bool parse_bool(const char *v) { return !strcmp(v, "true") || !strcmp(v, "1") || !strcmp(v, "yes"); }
 
@@ -61,6 +81,10 @@ void config_load(void)
         else if (!strcmp(k, "pinned")) str_copy(cfg.pinned, sizeof cfg.pinned, v);
         else if (!strcmp(k, "start_pinned")) str_copy(cfg.start_pinned, sizeof cfg.start_pinned, v);
         else if (!strcmp(k, "start_view")) str_copy(cfg.start_view, sizeof cfg.start_view, v);
+        else if (!strcmp(k, "icon_theme")) str_copy(cfg.icon_theme, sizeof cfg.icon_theme, v);
+        else if (!strcmp(k, "icon_symbols")) cfg.theme_symbols = !strcmp(v, "theme");
+        else if (!strcmp(k, "desktop_icons"))
+            cfg.desktop_icons = !strcmp(v, sizes[0]) ? 0 : !strcmp(v, sizes[2]) ? 2 : 1;
     }
     fclose(f);
 }
@@ -89,6 +113,9 @@ void config_save(void)
     fprintf(f, "pinned=%s\n", cfg.pinned);
     fprintf(f, "start_pinned=%s\n", cfg.start_pinned);
     fprintf(f, "start_view=%s\n", cfg.start_view);
+    fprintf(f, "icon_theme=%s\n", cfg.icon_theme);
+    fprintf(f, "icon_symbols=%s\n", cfg.theme_symbols ? "theme" : "windows");
+    fprintf(f, "desktop_icons=%s\n", sizes[cfg.desktop_icons]);
     fclose(f);
     rename(tmp, path);
 }

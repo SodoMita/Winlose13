@@ -12,7 +12,7 @@ CMake downloads raylib and Clay when it configures. On Debian 13:
 
 ```sh
 sudo apt install build-essential cmake git pkg-config python3 libwayland-dev libwayland-bin \
-    libxkbcommon-dev libegl-dev libgles-dev libwebp-dev libfreetype-dev libdbus-1-dev librsvg2-bin webp
+    libxkbcommon-dev libegl-dev libgles-dev libwebp-dev libfreetype-dev libdbus-1-dev librsvg2-dev librsvg2-bin webp
 cmake -S . -B build
 cmake --build build --parallel
 ```
@@ -35,8 +35,9 @@ Lucide icons.
 
 ## Run
 
-Running needs labwc. `foot` (terminal), `swaylock` (lock screen), `grim` (screenshots), `slurp`
-(screenshots of a region) and `wl-clipboard` (copying screenshots) are optional. The terminal uses Cascadia Mono if it is installed.
+Running needs labwc. These are optional: `foot` (terminal), `swaylock` (lock screen), `grim` and
+`cwebp` (screenshots), `slurp` (screenshots of a region), `wl-clipboard` (copying screenshots) and
+`unzip` (adding icon themes from `.zip` files). The terminal uses Cascadia Mono if it is installed.
 
 ```sh
 session/winlose-session                          # from the source tree
@@ -45,6 +46,25 @@ sudo cmake --install build --prefix /usr/local   # or install, then pick Winlose
 
 `scripts/preview.sh` runs the desktop headless and serves it to a web browser. It needs labwc,
 wayvnc, wlr-randr, websockify and noVNC.
+
+## Icons
+
+Icons are configurable as in KDE. **Settings → Icons** lets you:
+
+- **pick a theme**: any installed freedesktop icon theme, such as Breeze, Papirus or Adwaita
+  (`sudo apt install breeze-icon-theme papirus-icon-theme`). The default is the built-in Windows 11
+  style, which also fills in whatever a theme lacks;
+- **add a theme** from a `.tar.xz`, `.tar.gz` or `.zip` file, such as one from the KDE Store. It goes
+  into `~/.local/share/icons`, and themes there can be removed again (to the Trash);
+- **use the theme's symbols** on the taskbar and in menus and toolbars (title bar buttons keep
+  their Windows 11 look);
+- set the **desktop icon size**;
+- **change single icons**: Start button, This computer, Home, Trash, folders and the built-in apps.
+
+**Change icon…** in the right-click menu (taskbar, Start, desktop, Files) gives an app or folder an
+icon of its own: one from a theme, from the built-in art, or a picture of yours. Folder icons are
+kept in the folder's `.directory` file, as KDE does. **Your icons** on the same Settings page lists
+what you changed and resets it.
 
 ## Keys
 

@@ -61,6 +61,7 @@ static const struct {
       "screen resolution scale brightness sound volume network wi-fi bluetooth devices" },
     { "Personalization", "palette", "exec winlose-app settings personalization",
       "theme accent color colour background wallpaper picture" },
+    { "Icon settings", "grid", "exec winlose-app settings icons", "icon theme change folder trash desktop size symbols" },
     { "Taskbar settings", "taskbar", "exec winlose-app settings taskbar",
       "alignment search task view widgets clock 24-hour" },
     { "Notification settings", "bell", "exec winlose-app settings notifications", "do not disturb focus alerts" },
@@ -621,7 +622,7 @@ static void activate_result(int i)
 
 enum {
     A_OPEN = 1, A_PIN, A_UNPIN, A_TASKBAR, A_UNTASKBAR, A_LOCATION, A_COPYPATH, A_HIDE, A_FRONT, A_LEFT, A_RIGHT,
-    A_ACCOUNT, A_LOCK, A_SIGNOUT, A_SLEEP, A_SHUTDOWN, A_RESTART, A_CATEGORY, A_GRID, A_LIST,
+    A_ACCOUNT, A_LOCK, A_SIGNOUT, A_SLEEP, A_SHUTDOWN, A_RESTART, A_CATEGORY, A_GRID, A_LIST, A_ICON,
 };
 
 // What the context menu or preview pane acts on.
@@ -647,6 +648,7 @@ static int result_actions(const Result *r, Action *out)
                                      : (Action){ A_PIN, "pin", "Pin to Start" };
         out[n++] = taskbar_pinned(a) ? (Action){ A_UNTASKBAR, "unpin", "Unpin from taskbar" }
                                      : (Action){ A_TASKBAR, "pin", "Pin to taskbar" };
+        out[n++] = (Action){ A_ICON, "image", "Change icon" };
         out[n++] = (Action){ A_LOCATION, "folder", "Open file location" };
     } else if (r->type == R_FILE) {
         out[n++] = (Action){ A_LOCATION, "folder", "Open file location" };
@@ -674,6 +676,13 @@ static void act(int id)
     case A_TASKBAR:
     case A_UNTASKBAR: taskbar_pin(a, id == A_TASKBAR); break;
     case A_LOCATION: open_location(a ? a->path : target_path); break;
+    case A_ICON: {
+        char key[160];
+        snprintf(key, sizeof key, "app:%s", a->id);
+        popup_close();
+        icons_choose(key);
+        break;
+    }
     case A_COPYPATH:
         wl_copy(target_path);
         popup_close();
@@ -777,7 +786,7 @@ static void rec_item(Ui *u, int i, float width)
                    .custom = lay_decor((Decor){ .radius = 4, .hit = ID_RECENT, .arg = i,
                                                 .fill = ui_hot(u, ID_RECENT, i) ? T.card_hover : BLANK }) }) {
         if (r->app) lay_app(r->app, name, 32);
-        else lay_appicon(file_icon_name(name, false), 32);
+        else lay_file(r->file->path, r->file->dir, 32);
         CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT }, .childGap = 5 } }) {
             lay_label(FW_REGULAR, 13, T.text, name);
             lay_label(FW_REGULAR, 12, T.text2, detail);
@@ -1034,7 +1043,7 @@ static void result_icon(const Result *res, float size)
 {
     switch (res->type) {
     case R_APP: lay_app(apps_get(res->index), res->title, size); break;
-    case R_FILE: lay_appicon(file_icon_name(files[res->index].name, files[res->index].dir), size); break;
+    case R_FILE: lay_file(files[res->index].path, files[res->index].dir, size); break;
     case R_MATH: lay_appicon("calc", size); break;
     default:
         CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(size), FIXED(size) }, .childAlignment = { CENTER_X, CENTER_Y } },
@@ -1471,6 +1480,7 @@ static void app_context(const App *a, float x, float y, bool in_pins)
     m[n++] = (MenuItem){ .separator = true };
     m[n++] = taskbar_pinned(a) ? (MenuItem){ "Unpin from taskbar", "unpin", NULL, A_UNTASKBAR }
                                : (MenuItem){ "Pin to taskbar", "pin", NULL, A_TASKBAR };
+    m[n++] = (MenuItem){ "Change icon…", "image", NULL, A_ICON };
     m[n++] = (MenuItem){ "Open file location", "folder", NULL, A_LOCATION };
     menu_show(x, y, m, n, act);
 }

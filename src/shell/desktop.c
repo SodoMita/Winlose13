@@ -9,16 +9,20 @@
 
 #include "shell.h"
 
-#define CELL_W 92
-#define CELL_H 98
 #define MAX_DESK 96
+
+static const struct { int cell_w, cell_h; float icon; } icon_sizes[] = { // cfg.desktop_icons
+    { 82, 82, 32 }, { 92, 98, 48 }, { 112, 122, 72 },
+};
+#define CELL_W (icon_sizes[cfg.desktop_icons].cell_w)
+#define CELL_H (icon_sizes[cfg.desktop_icons].cell_h)
 
 enum { D_COMPUTER, D_HOME, D_TRASH, D_ENTRY };
 
 typedef struct {
     char label[160];
     char path[1024];
-    char icon[32];
+    char icon[32]; // for Computer, Home and Trash; files have their own
     int kind;
     bool is_dir, selected;
     Rectangle cell;
@@ -92,7 +96,7 @@ void desktop_refresh(void)
             char path[1400];
             snprintf(path, sizeof path, "%s/%s", desk, e->d_name);
             bool dir = dir_exists(path);
-            add_item(e->d_name, path, file_icon_name(e->d_name, dir), D_ENTRY, dir);
+            add_item(e->d_name, path, "", D_ENTRY, dir);
         }
         closedir(d);
     }
@@ -170,7 +174,8 @@ static void icon_cell(Background *b, int i)
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(CELL_W - 4), FIXED(CELL_H - 4) },
                                .padding = { 0, 0, 8, 0 }, .childAlignment.x = CENTER_X },
                    .custom = lay_decor(box) }) {
-        lay_appicon(d->icon, 48);
+        if (d->kind == D_ENTRY) lay_file(d->path, d->is_dir, icon_sizes[cfg.desktop_icons].icon);
+        else lay_appicon(d->icon, icon_sizes[cfg.desktop_icons].icon);
         lay_space(FIXED(0), FIXED(5));
         lay_paint(GROW, FIXED(31), paint_label, d->label, strlen(d->label) + 1);
     }
@@ -212,7 +217,8 @@ static void open_item(int i)
 
 enum {
     M_OPEN = 1, M_TERMINAL, M_TRASH_ITEM, M_EMPTY_TRASH, M_REFRESH, M_NEW_FOLDER, M_NEW_TEXT,
-    M_WALLPAPER, M_DISPLAY, M_PERSONALIZE, M_DESK_TERMINAL, M_PROPERTIES
+    M_WALLPAPER, M_DISPLAY, M_PERSONALIZE, M_DESK_TERMINAL, M_PROPERTIES, M_CHANGE_ICON,
+    M_SMALL, M_MEDIUM, M_LARGE // in the order of cfg.desktop_icons
 };
 
 static void unique_path(char *out, size_t n, const char *dir, const char *stem, const char *ext)
@@ -281,6 +287,21 @@ static void menu_action(int id)
     case M_DISPLAY: spawn("exec winlose-app settings system"); break;
     case M_PERSONALIZE: spawn("exec winlose-app settings personalization"); break;
     case M_DESK_TERMINAL: open_terminal_at(user_dir("DESKTOP")); break;
+    case M_CHANGE_ICON:
+        if (i >= 0 && i < nitems) {
+            char key[1200];
+            snprintf(key, sizeof key, "%s:%s", items[i].kind == D_ENTRY ? "folder" : "kind",
+                     items[i].kind == D_ENTRY ? items[i].path : items[i].icon);
+            icons_choose(key);
+        }
+        break;
+    case M_SMALL:
+    case M_MEDIUM:
+    case M_LARGE:
+        cfg.desktop_icons = id - M_SMALL;
+        config_save();
+        shell_reload();
+        break;
     case M_PROPERTIES:
         if (i >= 0 && i < nitems) {
             struct stat st;
@@ -298,7 +319,7 @@ static void context_menu(float x, float y, int i)
     menu_item = i;
     if (i >= 0) {
         DeskItem *d = &items[i];
-        MenuItem m[8];
+        MenuItem m[10];
         int n = 0;
         m[n++] = (MenuItem){ "Open", "external", "Enter", M_OPEN };
         if (d->is_dir && d->kind != D_TRASH) m[n++] = (MenuItem){ "Open in Terminal", "terminal", NULL, M_TERMINAL };
@@ -312,10 +333,16 @@ static void context_menu(float x, float y, int i)
                                  .disabled = !strcmp(d->icon, "trash"), .danger = true };
         }
         m[n++] = (MenuItem){ .separator = true };
+        if (d->kind != D_ENTRY || d->is_dir) m[n++] = (MenuItem){ "Change icon…", "image", NULL, M_CHANGE_ICON };
         m[n++] = (MenuItem){ "Properties", "info", NULL, M_PROPERTIES };
         popup_desktop_menu(x, y, m, n, menu_action);
     } else {
+        int size = cfg.desktop_icons;
         MenuItem m[] = {
+            { "Large icons", size == 2 ? "check" : NULL, NULL, M_LARGE },
+            { "Medium icons", size == 1 ? "check" : NULL, NULL, M_MEDIUM },
+            { "Small icons", size == 0 ? "check" : NULL, NULL, M_SMALL },
+            { .separator = true },
             { "Refresh", "refresh", NULL, M_REFRESH },
             { .separator = true },
             { "New folder", "folder", NULL, M_NEW_FOLDER },

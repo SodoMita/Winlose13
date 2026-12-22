@@ -640,7 +640,7 @@ static unsigned segoe_icon(const char *name)
     return 0;
 }
 
-void gfx_glyph(const char *name, float x, float y, float size, Color tint)
+void gfx_symbol_builtin(const char *name, float x, float y, float size, Color tint)
 {
     unsigned cp = segoe_icon(name);
     if (cp && font_icon(cp, x, y, size, gfx_fade(tint, gfx_alpha), surf_scale)) return;
@@ -655,14 +655,14 @@ static void appicon_path(const char *name, char *path, size_t n)
     snprintf(path, n, "%s/icons/webp/apps/%s.webp", asset_dir(), name);
 }
 
-bool gfx_has_appicon(const char *name)
+bool gfx_has_art(const char *name)
 {
     char path[900];
     appicon_path(name, path, sizeof path);
     return file_exists(path);
 }
 
-void gfx_appicon(const char *name, float x, float y, float size)
+void gfx_art_builtin(const char *name, float x, float y, float size)
 {
     char path[900];
     appicon_path(name, path, sizeof path);

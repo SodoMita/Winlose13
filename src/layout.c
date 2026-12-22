@@ -4,6 +4,7 @@
 #include <string.h>
 
 #define CLAY_IMPLEMENTATION
+#include "icons.h"
 #include "layout.h"
 
 #define ARENA_SIZE (256 * 1024)
@@ -284,6 +285,23 @@ void lay_app(const App *a, const char *label, float size)
 {
     AppIcon i = { a, lay_str(label) };
     lay_paint(FIXED(size), FIXED(size), paint_app, &i, sizeof i);
+}
+
+typedef struct {
+    const char *path;
+    bool is_dir;
+} FileIcon;
+
+static void paint_file(Rectangle r, const void *data)
+{
+    const FileIcon *f = data;
+    icons_draw_file(f->path, f->is_dir, r.x, r.y, r.width);
+}
+
+void lay_file(const char *path, bool is_dir, float size)
+{
+    FileIcon i = { lay_str(path), is_dir };
+    lay_paint(FIXED(size), FIXED(size), paint_file, &i, sizeof i);
 }
 
 void lay_space(Clay_SizingAxis w, Clay_SizingAxis h)

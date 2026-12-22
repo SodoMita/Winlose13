@@ -1,4 +1,5 @@
-// Settings: display & sound, personalization, taskbar, notifications, about.
+// Settings: display & sound, personalization, icons, taskbar, notifications,
+// about.
 #include <dirent.h>
 #include <math.h>
 #include <stdio.h>
@@ -12,10 +13,11 @@
 
 #define SIDE 220
 
-enum { PAGE_SYSTEM, PAGE_PERSONAL, PAGE_TASKBAR, PAGE_NOTIFY, PAGE_ABOUT, PAGE_COUNT };
+enum { PAGE_SYSTEM, PAGE_PERSONAL, PAGE_ICONS, PAGE_TASKBAR, PAGE_NOTIFY, PAGE_ABOUT, PAGE_COUNT };
 enum {
     ID_NAV = 10, ID_VOL, ID_MUTE, ID_BRIGHT, ID_WIFI, ID_BT, ID_NIGHT, ID_THEME, ID_ACCENT, ID_WALL, ID_BROWSE,
-    ID_ALIGN, ID_FLOAT, ID_SEARCH, ID_TASKVIEW, ID_WIDGETS, ID_CLOCK, ID_DND, ID_TEST, ID_PINS, ID_FIND
+    ID_ALIGN, ID_FLOAT, ID_SEARCH, ID_TASKVIEW, ID_WIDGETS, ID_CLOCK, ID_DND, ID_TEST, ID_PINS, ID_FIND,
+    ID_ICONTHEME, ID_REMOVETHEME, ID_GETTHEME, ID_SYMBOLS, ID_DESKSIZE, ID_ICON, ID_RESET, ID_RESETALL
 };
 
 // keywords: what "Find a setting" matches besides the page name.
@@ -24,6 +26,8 @@ static const struct { const char *glyph, *label, *arg; unsigned color; const cha
       "display resolution scale brightness night light sound volume mute network wi-fi bluetooth devices" },
     { "palette", "Personalization", "personalization", 0xCA5010,
       "theme mode dark light accent color colour background wallpaper picture" },
+    { "grid", "Icons", "icons", 0x8764B8,
+      "icon theme kde breeze papirus adwaita install symbols desktop size change custom start button folder trash" },
     { "taskbar", "Taskbar", "taskbar", 0x038387,
       "alignment start center left floating search box task view widgets clock 24-hour" },
     { "bell", "Notifications", "notifications", 0xC19C00, "do not disturb focus alerts test" },
@@ -363,6 +367,218 @@ static void align_control(float width, const void *data)
     }
 }
 
+/* ------------------------------------------------------------------ icons */
+
+// The single icons offered here; any other is changed by right-clicking it.
+static const char *const fixed_icons[] = {
+    "kind:start", "kind:computer", "kind:home", "kind:trash", "kind:trash-full", "kind:folder", "app:winlose-files",
+    "app:winlose-notepad", "app:winlose-calc", "app:winlose-photos", "app:winlose-settings", "app:winlose-monitor",
+    "app:winlose-terminal",
+};
+
+// Themes previewed so far: one more each frame, as reading a theme from disk
+// for the first time can take a while and the page should appear at once.
+static int previews;
+
+static void paint_samples(Rectangle r, const void *data)
+{
+    const IconTheme *t;
+    int i = *(const int *)data;
+    if (i >= icons_themes(&t) || i >= previews) return;
+    static const char *const kinds[] = { "folder", "home", "trash-full", "file-text", "settings" };
+    int n = (int)((r.width + 8) / 40);
+    for (int k = 0; k < n && k < 5; k++) icons_draw_theme_sample(t[i].id, kinds[k], r.x + k * 40, r.y, 32);
+}
+
+static void paint_radio(Rectangle r, const void *data)
+{
+    bool on = *(const bool *)data;
+    float cx = r.x + r.width / 2, cy = r.y + r.height / 2;
+    gfx_circle(cx, cy, 10, on ? T.accent : T.text3);
+    gfx_circle(cx, cy, on ? 4.5f : 8.8f, on ? T.on_accent : T.card);
+}
+
+static void theme_card(Flow *f, int i, const IconTheme *t)
+{
+    bool on = !strcmp(t->id, icons_themed() ? cfg.icon_theme : ICONS_BUILTIN);
+    bool below = f->w < 480; // the samples go under the name
+    float side = t->user ? 40 : 0; // the remove button
+    float sample_w = below ? fminf(192, f->w - 62 - side) : 192;
+    float text_w = f->w - 62 - side - (below ? 0 : sample_w + 16);
+    Decor card = { .radius = 4, .hit = ID_ICONTHEME, .arg = i, .border = 1, .line = on ? T.accent : T.stroke,
+                   .fill = ui_hot(f->u, ID_ICONTHEME, i) ? T.card_hover : T.card };
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(f->w), FIXED(below ? 100 : 62) } }, .custom = lay_decor(card) }) {
+        CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(48), FIXED(62) }, .padding = { 16, 0, 20, 0 } } }) {
+            lay_paint(FIXED(22), FIXED(22), paint_radio, &on, sizeof on);
+        }
+        CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(text_w), FIT },
+                                   .padding = { 0, 0, t->comment[0] ? 14 : 24, 0 } } }) {
+            lay_label(FW_REGULAR, 14, T.text, t->name);
+            if (t->comment[0]) {
+                space(0, 5.5f);
+                lay_label(FW_REGULAR, 12, T.text2, t->comment);
+            }
+            if (below) {
+                space(0, 8);
+                lay_paint(FIXED(sample_w), FIXED(32), paint_samples, &i, sizeof i);
+            }
+        }
+        if (!below) {
+            lay_space(GROW, FIXED(0));
+            CLAY_AUTO_ID({ .layout.padding = { 0, 16, 15, 0 } }) {
+                lay_paint(FIXED(sample_w), FIXED(32), paint_samples, &i, sizeof i);
+            }
+        }
+        if (t->user) {
+            if (below) lay_space(GROW, FIXED(0));
+            CLAY_AUTO_ID({ .layout.padding = { 0, 8, 15, 0 } }) {
+                lay_icon_button(32, 32, ID_REMOVETHEME, i, "trash", 15, true);
+            }
+        }
+    }
+    space(0, 5);
+}
+
+static char doomed[64]; // the theme the dialog asks about
+
+static void remove_theme(void)
+{
+    bool in_use = icons_themed() && !strcmp(cfg.icon_theme, doomed);
+    if (!icons_remove(doomed)) {
+        app_alert("Could not remove the theme", "Its folder could not be moved to the Trash.");
+        return;
+    }
+    if (in_use) str_copy(cfg.icon_theme, sizeof cfg.icon_theme, ICONS_BUILTIN);
+    previews = 0;
+    save();
+}
+
+static void ask_remove_theme(const IconTheme *t)
+{
+    char title[96];
+    snprintf(title, sizeof title, "Remove %.80s?", t->name);
+    str_copy(doomed, sizeof doomed, t->id);
+    app_confirm(title, icons_themed() && !strcmp(cfg.icon_theme, t->id)
+                           ? "The theme is moved to the Trash, and the built-in icons are used instead."
+                           : "The theme is moved to the Trash.",
+                "Remove", true, remove_theme);
+}
+
+static void get_theme_control(float width, const void *data)
+{
+    (void)data;
+    lay_button(width, 32, ID_GETTHEME, 0, "Browse…", NULL, false);
+}
+
+static void desk_size_control(float width, const void *data)
+{
+    (void)width, (void)data;
+    static const char *const labels[] = { "Small", "Medium", "Large" };
+    CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
+        for (int i = 0; i < 3; i++) lay_button(72, 30, ID_DESKSIZE, i, labels[i], NULL, cfg.desktop_icons == i);
+    }
+}
+
+static void paint_key(Rectangle r, const void *data)
+{
+    icons_draw_key(data, r.x, r.y, r.width);
+}
+
+static void icon_tile(Flow *f, int i)
+{
+    const char *key = fixed_icons[i];
+    char label[96];
+    icons_label(key, label, sizeof label);
+    Decor box = { .radius = 6, .hit = ID_ICON, .arg = i, .fill = ui_hot(f->u, ID_ICON, i) ? T.card_hover : T.card,
+                  .border = 1, .line = icons_custom(key) ? T.accent : T.stroke };
+    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(96), FIXED(84) }, .padding = { 4, 4, 12, 0 },
+                               .childGap = 9, .childAlignment.x = CENTER_X },
+                   .custom = lay_decor(box) }) {
+        lay_paint(FIXED(36), FIXED(36), paint_key, key, strlen(key) + 1);
+        lay_label_center(FW_REGULAR, 11.5f, T.text, label);
+    }
+}
+
+static void custom_row(Flow *f, int i, const char *key)
+{
+    char label[96];
+    icons_label(key, label, sizeof label);
+    const char *value = icons_custom(key);
+    const char *shown = !strncmp(key, "folder:", 7)     ? key + 7
+                        : !value                        ? ""
+                        : !strncmp(value, "winlose:", 8) ? "Built-in art"
+                                                         : value;
+    Decor card = { .radius = 4, .fill = T.card, .border = 1, .line = T.stroke };
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(f->w), FIXED(54) }, .childAlignment.y = CENTER_Y },
+                   .custom = lay_decor(card) }) {
+        CLAY_AUTO_ID({ .layout.padding = { 14, 14, 0, 0 } }) { lay_paint(FIXED(28), FIXED(28), paint_key, key, strlen(key) + 1); }
+        CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(f->w - 160), FIT }, .childGap = 6 } }) {
+            lay_label(FW_REGULAR, 13.5f, T.text, label);
+            lay_label(FW_REGULAR, 11.5f, T.text2, shown);
+        }
+        lay_space(GROW, FIXED(0));
+        lay_button(80, 30, ID_RESET, i, "Reset", NULL, false);
+        space(12, 0);
+    }
+    space(0, 5);
+}
+
+static void page_icons(Flow *f)
+{
+    heading("Icon theme");
+    const IconTheme *themes;
+    int n = icons_themes(&themes);
+    for (int i = 0; i < n; i++) theme_card(f, i, &themes[i]);
+    row(f, "download", "Add a theme", "Install a .tar.xz, .tar.gz or .zip file, such as one from the KDE Store", 108,
+        get_theme_control, NULL);
+
+    space(0, 8);
+    heading("Options");
+    toggle_row(f, "palette", "Theme icons in menus and toolbars",
+               icons_themed() ? "The taskbar, menus and toolbars use the theme's symbols" : "Choose an icon theme first",
+               ID_SYMBOLS, cfg.theme_symbols && icons_themed(), icons_themed());
+    row(f, "monitor", "Desktop icon size", NULL, 224, desk_size_control, NULL);
+
+    space(0, 8);
+    heading("Single icons");
+    int per = (int)((f->w + 8) / 104), count = (int)(sizeof fixed_icons / sizeof *fixed_icons);
+    if (per < 1) per = 1;
+    for (int first = 0; first < count; first += per) {
+        CLAY_AUTO_ID({ .layout.childGap = 8 }) {
+            for (int i = first; i < first + per && i < count; i++) icon_tile(f, i);
+        }
+        space(0, 8);
+    }
+    CLAY_AUTO_ID({ .layout.sizing = { FIXED(f->w), FIT } }) {
+        lay_paint(FIXED(f->w), FIXED(34), paint_sub,
+                  "For any other app or folder, right-click it and choose Change icon.", 68);
+    }
+
+    const char *const *keys;
+    int nk = icons_custom_keys(&keys);
+    if (nk) {
+        space(0, 4);
+        heading("Your icons");
+        for (int i = 0; i < nk; i++) custom_row(f, i, keys[i]);
+        CLAY_AUTO_ID({ .layout.padding = { 0, 0, 4, 0 } }) { lay_button(110, 32, ID_RESETALL, 0, "Reset all", NULL, false); }
+    }
+    space(0, 8);
+}
+
+static void reset_all(void)
+{
+    const char *const *keys;
+    int n = icons_custom_keys(&keys);
+    char **copy = calloc(n, sizeof *copy); // each reset changes the list
+    for (int i = 0; i < n; i++) copy[i] = strdup(keys[i]);
+    for (int i = 0; i < n; i++) {
+        icons_set_custom(copy[i], NULL);
+        free(copy[i]);
+    }
+    free(copy);
+    shell_send("reload");
+}
+
 static void page_taskbar(Flow *f)
 {
     heading("Layout");
@@ -558,6 +774,7 @@ static void draw(Win *w, Ui *u)
                     switch (page) {
                     case PAGE_SYSTEM: page_system(&f); break;
                     case PAGE_PERSONAL: page_personal(&f); break;
+                    case PAGE_ICONS: page_icons(&f); break;
                     case PAGE_TASKBAR: page_taskbar(&f); break;
                     case PAGE_NOTIFY: page_notify(&f); break;
                     default: page_about(&f); break;
@@ -567,6 +784,12 @@ static void draw(Win *w, Ui *u)
         }
     }
     lay_end();
+
+    const IconTheme *t;
+    if (page == PAGE_ICONS && previews < icons_themes(&t)) {
+        previews++;
+        app_redraw();
+    }
 
     float content = lay_rect(CLAY_ID("page")).height + 24;
     scroll_max = fmaxf(0, content - view.height);
@@ -609,6 +832,41 @@ static void click(Ui *u, const Hit *h, const Event *e)
     case ID_WIDGETS: cfg.show_widgets = !cfg.show_widgets; save(); break;
     case ID_CLOCK: cfg.clock24 = !cfg.clock24; save(); break;
     case ID_DND: cfg.dnd = !cfg.dnd; save(); break;
+    case ID_ICONTHEME: {
+        const IconTheme *t;
+        if (h->arg >= icons_themes(&t)) break;
+        str_copy(cfg.icon_theme, sizeof cfg.icon_theme, t[h->arg].id);
+        save();
+        icons_reload();
+        break;
+    }
+    case ID_REMOVETHEME: {
+        const IconTheme *t;
+        if (h->arg < icons_themes(&t)) ask_remove_theme(&t[h->arg]);
+        break;
+    }
+    case ID_GETTHEME: icons_choose("theme-file"); break;
+    case ID_SYMBOLS:
+        if (!icons_themed()) break;
+        cfg.theme_symbols = !cfg.theme_symbols;
+        save();
+        icons_reload();
+        break;
+    case ID_DESKSIZE: cfg.desktop_icons = h->arg; save(); break;
+    case ID_ICON: icons_choose(fixed_icons[h->arg]); break;
+    case ID_RESET: {
+        const char *const *keys;
+        if (h->arg >= icons_custom_keys(&keys)) break;
+        char key_copy[1300];
+        str_copy(key_copy, sizeof key_copy, keys[h->arg]);
+        icons_set_custom(key_copy, NULL);
+        shell_send("reload");
+        break;
+    }
+    case ID_RESETALL:
+        app_confirm("Reset all icons?", "Every app, folder and item goes back to its default icon.", "Reset all", false,
+                    reset_all);
+        break;
     case ID_TEST:
         spawn("notify-send -a Settings -i winlose 'Notifications are working' 'This came through org.freedesktop.Notifications.'");
         break;
@@ -641,6 +899,7 @@ static void init(int argc, char **argv)
 {
     sys_refresh();
     sys_sample_load();
+    apps_scan(); // the Icons page names applications
     for (int i = 0; argc > 0 && i < PAGE_COUNT; i++)
         if (!strcmp(argv[0], pages[i].arg)) page = i;
     load_walls();

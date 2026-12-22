@@ -390,7 +390,7 @@ static void process_row(Ui *u, const Proc *p, const Columns *c)
         CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(c->name), FIXED(ROW_H) }, .padding = { 16, 0, 6, 0 },
                                    .childGap = 10 } }) {
             // Processes without an icon get the generic one, as in Windows.
-            if (app && (app->builtin[0] || app->icon_file[0])) lay_app(app, app->name, 16);
+            if (app && icons_app_known(app)) lay_app(app, app->name, 16);
             else lay_appicon("app", 16);
             CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(c->name - 48), FIT }, .padding = { 0, 0, 1, 0 } } }) {
                 lay_label(FW_REGULAR, 12.5f, T.text, app ? app->name : p->name);

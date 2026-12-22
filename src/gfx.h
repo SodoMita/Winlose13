@@ -62,9 +62,14 @@ int gfx_text_wrap(FontWeight w, float size, float x, float y, float maxw, int ma
 Image gfx_load_image(const char *path);             // raylib formats plus WebP
 void gfx_crop_cover(Image *img, int w, int h);       // to the aspect ratio of w x h
 Texture2D gfx_texture_file(const char *path);       // cached; id 0 on failure
+// Icons follow the icon theme and the user's choices; see icons.h, which
+// implements these two.
 void gfx_glyph(const char *name, float x, float y, float size, Color tint);
 void gfx_appicon(const char *name, float x, float y, float size);
-bool gfx_has_appicon(const char *name);
+// The bundled symbols and art: the default theme, and what themes fall back to.
+void gfx_symbol_builtin(const char *name, float x, float y, float size, Color tint);
+void gfx_art_builtin(const char *name, float x, float y, float size);
+bool gfx_has_art(const char *name);
 void gfx_letter_icon(const char *label, float x, float y, float size);
 
 void gfx_push_clip(Rectangle r);

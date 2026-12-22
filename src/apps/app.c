@@ -30,6 +30,7 @@ static struct {
 static struct {
     bool active, prompt, danger;
     char title[96], message[600], ok[32], alt[32];
+    bool single; // only the OK button
     TextField field;
     void (*done_text)(const char *);
     void (*done)(void);
@@ -150,6 +151,13 @@ void app_confirm3(const char *title, const char *message, const char *ok, const 
 
 void app_alert(const char *title, const char *message) { dialog_open(title, message, "OK", false); }
 
+void app_notice(const char *title, const char *message, const char *ok, void (*done)(void))
+{
+    dialog_open(title, message, ok, false);
+    dialog.done = done;
+    dialog.single = true;
+}
+
 float app_command_width(const char *label, bool menu)
 {
     return (label ? gfx_text_w(FW_REGULAR, 12.5f, label) + 40 : 32) + (menu ? 14 : 0);
@@ -168,6 +176,13 @@ void app_command(Ui *u, int id, const char *glyph, const char *label, bool menu,
     }
 }
 
+void app_symbol(const char *glyph, float size, Color tint)
+{
+    if (glyph[0] != '@') lay_glyph(glyph, size, tint);
+    else if (glyph[1] == '/') lay_file(glyph + 1, true, size);
+    else lay_appicon(glyph + 1, size);
+}
+
 void app_nav_item(Ui *u, float width, float height, int id, int arg, const char *glyph, const char *label,
                   bool selected, unsigned rgb)
 {
@@ -184,7 +199,7 @@ void app_nav_item(Ui *u, float width, float height, int id, int arg, const char 
                                          .attachPoints = { CLAY_ATTACH_POINT_LEFT_CENTER,
                                                            CLAY_ATTACH_POINT_LEFT_CENTER } },
                            .custom = lay_decor((Decor){ .radius = 1.5f, .fill = T.accent }) }) {}
-        lay_glyph(glyph, 16, tint);
+        app_symbol(glyph, 16, tint);
         if (label) lay_label(FW_REGULAR, 14, T.text, label);
     }
 }
@@ -212,7 +227,7 @@ static void paint_message(Rectangle r, const void *data)
 
 static void dialog_buttons(float bw)
 {
-    bool alert = !dialog.done && !dialog.done_text;
+    bool alert = dialog.single || (!dialog.done && !dialog.done_text);
     if (dialog.danger) {
         Color red = ui_hot(&ui, ID_OK, 0) ? gfx_mix(T.danger, WHITE, 0.1f) : T.danger;
         CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(bw), FIXED(34) }, .childAlignment.y = CENTER_Y },
@@ -235,7 +250,7 @@ static void draw_dialog(Win *w)
                     ? gfx_text_wrap(FW_REGULAR, 13, 0, 0, pw - 48, max_lines, BLANK, dialog.message)
                     : 0;
     float ph = 60 + (dialog.prompt ? 50 : lines * 18.2f + 8) + 68;
-    bool alert = !dialog.done && !dialog.done_text;
+    bool alert = dialog.single || (!dialog.done && !dialog.done_text);
     int nbuttons = alert ? 1 : dialog.alt[0] ? 3 : 2;
     float bw = (pw - 48 - (nbuttons - 1) * 8) / (alert ? 2 : nbuttons);
 
@@ -349,25 +364,17 @@ static void event(Win *w, const Event *e)
     }
 }
 
-static time_t settings_mtime(void)
-{
-    char path[700];
-    config_path(path, sizeof path);
-    struct stat st;
-    return stat(path, &st) == 0 ? st.st_mtime : 0;
-}
-
 static int app_run(const AppDef *d, int argc, char **argv)
 {
     SetTraceLogLevel(LOG_ERROR);
     config_load();
-    time_t seen = settings_mtime();
+    long long seen = config_stamp();
     if (!wl_connect(NULL)) return 1;
     gfx_init();
     theme_set(cfg.dark, config_accent());
     def = d;
     char id[64];
-    snprintf(id, sizeof id, "winlose-%s", d->name);
+    snprintf(id, sizeof id, "winlose-%s", d->shares ? d->shares : d->name);
     app_win = win_toplevel(id, d->title, d->width, d->height);
     app_win->draw = draw;
     app_win->event = event;
@@ -379,10 +386,11 @@ static int app_run(const AppDef *d, int argc, char **argv)
         double now = now_s();
         if (now - ticked >= 0.5) {
             ticked = now;
-            time_t m = settings_mtime();
-            if (m != seen) {
-                seen = m;
+            long long stamp = config_stamp();
+            if (stamp != seen) {
+                seen = stamp;
                 config_load();
+                icons_reload();
                 theme_set(cfg.dark, config_accent());
                 app_redraw();
             }
@@ -395,10 +403,11 @@ static int app_run(const AppDef *d, int argc, char **argv)
 
 int main(int argc, char **argv)
 {
-    static const AppDef *all[] = { &files_app, &settings_app, &notepad_app, &calc_app, &monitor_app, &photos_app };
+    static const AppDef *all[] = { &files_app,   &settings_app, &notepad_app, &calc_app,
+                                   &monitor_app, &photos_app,   &icons_app };
     const char *name = argc > 1 ? argv[1] : "";
     for (size_t i = 0; i < sizeof all / sizeof *all; i++)
         if (!strcmp(name, all[i]->name)) return app_run(all[i], argc - 2, argv + 2);
-    fprintf(stderr, "usage: winlose-app files|settings|notepad|calc|monitor|photos [argument]\n");
+    fprintf(stderr, "usage: winlose-app files|settings|notepad|calc|monitor|photos|icons [argument]\n");
     return 2;
 }

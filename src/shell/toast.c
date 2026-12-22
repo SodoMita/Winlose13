@@ -83,20 +83,14 @@ void note_draw_icon(const Note *n, float x, float y, float size)
     const char *icon = n->icon;
     if (!strncmp(icon, "file://", 7)) icon += 7;
     if (icon[0] == '/') {
-        const char *dot = strrchr(icon, '.');
-        if (dot && (!strcmp(dot, ".webp") || !strcmp(dot, ".png"))) {
-            Texture2D t = gfx_texture_file(icon);
-            if (t.id) {
-                gfx_image(t, (Rectangle){ 0, 0, (float)t.width, (float)t.height }, (Rectangle){ x, y, size, size }, 6,
-                          WHITE);
-                return;
-            }
-        }
-    } else if (icon[0] && gfx_has_appicon(icon)) {
+        if (icons_draw_named(icon, x, y, size)) return;
+    } else if (icon[0] && gfx_has_art(icon)) {
         gfx_appicon(icon, x, y, size);
         return;
     }
-    const App *a = icon[0] ? apps_match(icon) : NULL;
+    const App *a = icon[0] && icon[0] != '/' ? apps_match(icon) : NULL;
+    if (!a && icon[0] && icon[0] != '/' && strcmp(icon, "info") && icons_draw_named(icon, x, y, size))
+        return; // a theme icon such as "dialog-warning"
     if (!a && n->app[0]) a = apps_match(n->app);
     if (a) {
         apps_draw_icon(a, n->app, x, y, size);

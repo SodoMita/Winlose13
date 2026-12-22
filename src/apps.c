@@ -1,4 +1,4 @@
-// Index of freedesktop .desktop entries plus icon lookup.
+// Index of freedesktop .desktop entries. Their icons are found by icons.c.
 #define _GNU_SOURCE
 #include <ctype.h>
 #include <dirent.h>
@@ -9,7 +9,7 @@
 #include <sys/stat.h>
 
 #include "apps.h"
-#include "gfx.h"
+#include "icons.h"
 #include "util.h"
 
 static App *apps;
@@ -26,79 +26,6 @@ static void data_dirs(void (*fn)(const char *dir, void *ud), void *ud)
         snprintf(d, sizeof d, "%.*s", (int)(e - dirs), dirs);
         if (d[0]) fn(d, ud);
         dirs = *e ? e + 1 : e;
-    }
-}
-
-/* ---------------------------------------------------------------- icons */
-
-struct icon_query {
-    const char *name;
-    char png[600], svg[600];
-};
-
-static void find_icon_in(const char *base, void *ud)
-{
-    struct icon_query *q = ud;
-    if (q->png[0]) return;
-    static const char *themes[] = { "hicolor", "Adwaita", "breeze", "Papirus" };
-    static const char *sizes[] = { "128x128", "256x256", "96x96", "64x64", "48x48", "scalable" };
-    char path[700];
-    for (int t = 0; t < 4; t++)
-        for (int s = 0; s < 6; s++) {
-            snprintf(path, sizeof path, "%s/icons/%s/%s/apps/%s.png", base, themes[t], sizes[s], q->name);
-            if (file_exists(path)) {
-                str_copy(q->png, sizeof q->png, path);
-                return;
-            }
-            snprintf(path, sizeof path, "%s/icons/%s/%s/apps/%s.svg", base, themes[t], sizes[s], q->name);
-            if (!q->svg[0] && file_exists(path)) str_copy(q->svg, sizeof q->svg, path);
-        }
-    snprintf(path, sizeof path, "%s/pixmaps/%s.png", base, q->name);
-    if (file_exists(path)) str_copy(q->png, sizeof q->png, path);
-}
-
-// SVG icons are rasterised once into the cache with rsvg-convert (if present).
-static bool rasterise(const char *svg, const char *name, char *out, size_t n)
-{
-    char dir[600];
-    snprintf(dir, sizeof dir, "%s/winlose13/icons", xdg_cache_home());
-    snprintf(out, n, "%s/%s.webp", dir, name);
-    if (file_exists(out)) return true;
-    if (!have_cmd("rsvg-convert") || !have_cmd("cwebp")) return false;
-    mkdir_p(dir);
-    char qs[700], qo[700], cmd[1600];
-    shell_quote(qs, sizeof qs, svg);
-    shell_quote(qo, sizeof qo, out);
-    snprintf(cmd, sizeof cmd, "rsvg-convert -w 128 -h 128 %s | cwebp -quiet -lossless -o %s -- - >/dev/null 2>&1", qs, qo);
-    return system(cmd) == 0 && file_exists(out);
-}
-
-static void resolve_icon(App *a)
-{
-    if (!a->icon[0]) return;
-    if (!strncmp(a->icon, "winlose-", strlen("winlose-"))) {
-        const char *n = a->icon + strlen("winlose-");
-        if (gfx_has_appicon(n)) {
-            str_copy(a->builtin, sizeof a->builtin, n);
-            return;
-        }
-    }
-    if (a->icon[0] == '/') {
-        const char *ext = strrchr(a->icon, '.');
-        if (ext && (!strcasecmp(ext, ".png") || !strcasecmp(ext, ".webp")) && file_exists(a->icon))
-            str_copy(a->icon_file, sizeof a->icon_file, a->icon);
-        else if (ext && !strcasecmp(ext, ".svg")) {
-            char out[600];
-            if (rasterise(a->icon, a->id, out, sizeof out)) str_copy(a->icon_file, sizeof a->icon_file, out);
-        }
-        return;
-    }
-    struct icon_query q = { .name = a->icon };
-    data_dirs(find_icon_in, &q);
-    if (q.png[0]) str_copy(a->icon_file, sizeof a->icon_file, q.png);
-    else if (q.svg[0]) {
-        char out[600];
-        if (rasterise(q.svg, a->icon, out, sizeof out)) str_copy(a->icon_file, sizeof a->icon_file, out);
     }
 }
 
@@ -197,8 +124,6 @@ void apps_scan(void)
     napps = 0;
     data_dirs(scan_dir, NULL);
     if (napps) qsort(apps, napps, sizeof *apps, by_name);
-    for (int i = 0; i < napps; i++)
-        if (!apps[i].nodisplay) resolve_icon(&apps[i]);
 }
 
 int apps_count(void) { return napps; }
@@ -249,17 +174,5 @@ void apps_launch_id(const char *id) { apps_launch(apps_find(id)); }
 
 void apps_draw_icon(const App *a, const char *fallback, float x, float y, float size)
 {
-    if (a && a->builtin[0]) {
-        gfx_appicon(a->builtin, x, y, size);
-        return;
-    }
-    if (a && a->icon_file[0]) {
-        Texture2D t = gfx_texture_file(a->icon_file);
-        if (t.id) {
-            DrawTexturePro(t, (Rectangle){ 0, 0, (float)t.width, (float)t.height },
-                           (Rectangle){ x, y, size, size }, (Vector2){ 0, 0 }, 0, gfx_fade(WHITE, gfx_alpha));
-            return;
-        }
-    }
-    gfx_letter_icon(a ? a->name : fallback, x, y, size);
+    icons_draw_app(a, fallback, x, y, size);
 }

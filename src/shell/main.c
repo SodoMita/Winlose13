@@ -160,6 +160,7 @@ void shell_command(const char *line)
     else if (!strcmp(cmd, "reload")) {
         bool night = cfg.night_light;
         config_load();
+        icons_reload();
         if (night != cfg.night_light) sys_set_night_light(cfg.night_light);
         shell_reload();
     } else if (!strcmp(cmd, "launch") && arg) shell_launch(arg);

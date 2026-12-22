@@ -8,6 +8,7 @@
 #include "../apps.h"
 #include "../config.h"
 #include "../gfx.h"
+#include "../icons.h"
 #include "../layout.h"
 #include "../sys.h"
 #include "../ui.h"

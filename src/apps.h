@@ -9,8 +9,6 @@ typedef struct {
     char exec[512];
     char icon[256];
     char wmclass[128];
-    char icon_file[600]; // resolved PNG or WebP, "" if none
-    char builtin[64];    // bundled icon name, "" if none
     char categories[256]; // freedesktop Categories=
     char keywords[256];  // GenericName= and Keywords=, for search
     char path[600];      // the .desktop file

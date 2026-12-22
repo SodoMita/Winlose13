@@ -36,7 +36,7 @@ enum {
 enum {
     M_OPEN = 1, M_TERMINAL, M_EDIT, M_CUT, M_COPY, M_PASTE, M_RENAME, M_TRASH, M_DELETE, M_PROPS, M_NEW_FOLDER,
     M_NEW_FILE, M_SELECT_ALL, M_HIDDEN, M_REFRESH, M_RESTORE, M_EMPTY,
-    M_SORT_NAME, M_SORT_DATE, M_SORT_SIZE, M_ICONS, M_DETAILS
+    M_SORT_NAME, M_SORT_DATE, M_SORT_SIZE, M_ICONS, M_DETAILS, M_CHANGE_ICON
 };
 
 static Entry *entries;
@@ -579,6 +579,13 @@ static void menu_action(int id)
     case M_TRASH: delete_selected(false); break;
     case M_DELETE: delete_selected(true); break;
     case M_PROPS: properties(); break;
+    case M_CHANGE_ICON:
+        if (e && e->is_dir) {
+            char key[1500];
+            snprintf(key, sizeof key, "folder:%s", e->path);
+            icons_choose(key);
+        }
+        break;
     case M_NEW_FOLDER: new_folder(); break;
     case M_NEW_FILE: new_file(); break;
     case M_SELECT_ALL: select_all(); break;
@@ -616,6 +623,17 @@ static const char *place_path(int i)
     if (!places[i].key) return home_dir();
     if (!strcmp(places[i].key, "/") || !strcmp(places[i].key, TRASH)) return places[i].key;
     return user_dir(places[i].key);
+}
+
+// The place's symbol or, with an icon theme in use, its icon as in Dolphin.
+static const char *place_symbol(int i, char *buf, size_t n)
+{
+    if (!icons_themed()) return places[i].glyph;
+    const char *p = place_path(i);
+    if (!strcmp(p, TRASH)) return "@trash";
+    if (!strcmp(p, "/")) return "@drive";
+    snprintf(buf, n, "@%s", p);
+    return buf;
 }
 
 static void space(float w) { lay_space(FIXED(w), FIXED(0)); }
@@ -660,7 +678,8 @@ static void path_bar(Ui *u, float width)
     CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIXED(32) }, .padding = { 8, 0, 3, 0 } },
                    .clip = { .horizontal = true }, .custom = lay_decor(box) }) {
         CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(18), FIXED(26) }, .padding = { 2, 0, 5, 0 } } }) {
-            lay_glyph(places[root].glyph, 16, T.text2);
+            char symbol[1300];
+            app_symbol(place_symbol(root, symbol, sizeof symbol), 16, T.text2);
         }
         CLAY_AUTO_ID({ .layout.padding = { 2, 2, 7, 0 } }) { lay_glyph("chevron-right", 12, T.text3); }
         for (int i = first; i < n; i++) {
@@ -784,8 +803,9 @@ static void sidebar(Ui *u, float W, float height)
                 CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(sw - 16), FIXED(8) }, .padding = { 8, 8, 4, 0 } } }) {
                     lay_line();
                 }
-            app_nav_item(u, sw - 16, 32, ID_PLACE, i, places[i].glyph, sw == SIDE_W ? place_name(p) : NULL,
-                         !strcmp(cwd, p), places[i].color);
+            char symbol[1300];
+            app_nav_item(u, sw - 16, 32, ID_PLACE, i, place_symbol(i, symbol, sizeof symbol),
+                         sw == SIDE_W ? place_name(p) : NULL, !strcmp(cwd, p), places[i].color);
         }
     }
 }
@@ -847,7 +867,7 @@ static void list_row(Ui *u, int i, const Columns *c)
     const Entry *e = &entries[i];
     CLAY_AUTO_ID({ .layout.sizing = { FIXED(c->w), FIXED(30) }, .custom = lay_decor(item_decor(u, i)) }) {
         CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(c->name), GROW }, .padding = { 10, 12, 5, 0 }, .childGap = 10 } }) {
-            lay_appicon(file_icon_name(e->name, e->is_dir), 20);
+            lay_file(e->path, e->is_dir, 20);
             CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 0, 0, 4, 0 } } }) {
                 lay_label(FW_REGULAR, 13, T.text, e->name);
             }
@@ -947,7 +967,7 @@ static void content(Ui *u, float width, float height)
                                                        .sizing = { FIXED(CELL - 4), FIXED(CELL - 4) },
                                                        .padding = { 0, 0, 8, 0 }, .childAlignment.x = CENTER_X },
                                            .custom = lay_decor(item_decor(u, shown[k])) }) {
-                                lay_appicon(file_icon_name(e->name, e->is_dir), 52);
+                                lay_file(e->path, e->is_dir, 52);
                                 lay_space(FIXED(0), FIXED(8));
                                 lay_paint(FIXED(CELL - 16), FIXED(30), paint_name, e->name, strlen(e->name) + 1);
                             }
@@ -1123,6 +1143,7 @@ static void context(Ui *u, const Hit *h, const Event *e)
         m[n++] = (MenuItem){ "Rename", "rename", NULL, M_RENAME };
         m[n++] = (MenuItem){ "Move to Trash", "trash", NULL, M_TRASH, .danger = true };
         m[n++] = (MenuItem){ .separator = true };
+        if (en->is_dir) m[n++] = (MenuItem){ "Change icon…", "image", NULL, M_CHANGE_ICON };
         m[n++] = (MenuItem){ "Properties", "info", NULL, M_PROPS };
         app_menu(e->x, e->y, m, n, menu_action);
     } else if (h->id == ID_CONTENT) {
