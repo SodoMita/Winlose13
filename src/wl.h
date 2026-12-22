@@ -105,6 +105,10 @@ const char *wl_layout_name(void);
 const char *wl_layout_code(void);
 int wl_layout_count(void);
 int wl_layout_group(void); // the XKB group last reported
+void wl_layout_languages(char *out, size_t n); // those the layouts type, such as "en,ru"
+// The text as it would read had it been typed on layout `to` instead of
+// `from`; false if a character is not on those keys or nothing changes.
+bool wl_relayout(const char *in, int from, int to, char *out, size_t n);
 extern void (*wl_layout_hook)(void); // the active layout changed
 
 void wl_set_cursor(const char *name);

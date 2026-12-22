@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdio.h>
 
 double now_s(void);
 long long now_ms(void);
@@ -22,6 +23,10 @@ const char *user_dir(const char *key);   // "DESKTOP", "DOCUMENTS", "DOWNLOAD", 
 const char *asset_dir(void);
 const char *exe_dir(void);
 void mkdir_p(const char *path);
+// Replacing a file so that a crash never leaves half of it: write to what
+// begin returns, then end it. `target` holds the path to replace.
+FILE *file_replace_begin(const char *path, char *target, size_t n);
+bool file_replace_end(FILE *f, const char *target);
 bool file_exists(const char *path);
 bool dir_exists(const char *path);
 

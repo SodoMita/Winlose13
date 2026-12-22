@@ -123,19 +123,17 @@ static void write_item(FILE *f, const PinItem *it, const char *indent)
 
 void pins_save(void)
 {
-    char dir[600], path[700], tmp[720];
+    char dir[600], path[700], target[2048];
     snprintf(dir, sizeof dir, "%s/winlose13", xdg_config_home());
     mkdir_p(dir);
     pins_path(path, sizeof path);
-    snprintf(tmp, sizeof tmp, "%s.tmp", path);
-    FILE *f = fopen(tmp, "w");
+    FILE *f = file_replace_begin(path, target, sizeof target);
     if (!f) return;
     for (int i = 0; i < npins; i++) {
         write_item(f, &pins[i].item, "");
         for (int k = 0; k < pins[i].nkids; k++) write_item(f, &pins[i].kids[k], " ");
     }
-    fclose(f);
-    rename(tmp, path);
+    file_replace_end(f, target);
 }
 
 bool pins_shown(const PinItem *it)

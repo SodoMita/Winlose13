@@ -121,6 +121,9 @@ void popup_menu_by_key(void); // a key opened the menu: light its first item
 /* ---- start menu ---- */
 void start_set_search_mode(bool search);
 void start_tick(void); // once a second while Start is open
+void start_init(void); // starts listing the user's files
+int start_fd(void);    // readable when a list is ready, or -1
+void start_pump(void);
 
 /* ---- the linked phone (KDE Connect) ---- */
 #define PHONE_NOTES 4

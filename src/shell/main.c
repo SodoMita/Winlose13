@@ -264,6 +264,7 @@ int main(int argc, char **argv)
     desktop_refresh();
     floating_now = cfg.floating_taskbar;
     taskbar_init();
+    start_init();
     notifyd_init();
     clipboard_init();
     if (!server_start()) fprintf(stderr, "winlose-shell: cannot listen for commands\n");
@@ -277,7 +278,7 @@ int main(int argc, char **argv)
     double sampled = now_s(), refreshed = now_s();
     int minute = current_minute();
     while (!quit) {
-        struct pollfd fds[4];
+        struct pollfd fds[5];
         int nfds = 0;
         if (server >= 0) fds[nfds++] = (struct pollfd){ .fd = server, .events = POLLIN };
         int dbus = notifyd_fd();
@@ -286,11 +287,14 @@ int main(int argc, char **argv)
         if (clip >= 0) fds[nfds++] = (struct pollfd){ .fd = clip, .events = POLLIN };
         int linked = phone_fd();
         if (linked >= 0) fds[nfds++] = (struct pollfd){ .fd = linked, .events = POLLIN };
+        int listed = start_fd();
+        if (listed >= 0) fds[nfds++] = (struct pollfd){ .fd = listed, .events = POLLIN };
         if (!wl_iterate(fds, nfds, snap_pending() || clipboard_pending() ? 30 : 250)) break;
         if (server >= 0 && (fds[0].revents & POLLIN)) server_accept();
         notifyd_pump();
         clipboard_pump();
         phone_pump();
+        start_pump();
         snap_tick();
         clipboard_tick();
         toasts_tick();

@@ -36,11 +36,12 @@ void recent_opened(const char *app, const char *path)
     char dir[600];
     snprintf(dir, sizeof dir, "%s/winlose13", xdg_state_home());
     mkdir_p(dir);
-    f = fopen(file, "w");
+    char target[2048];
+    f = file_replace_begin(file, target, sizeof target);
     if (!f) return;
     for (int i = 0; i < n; i++) fprintf(f, "%s\n", lines[i]);
     fprintf(f, "%lld\t%s\n", (long long)time(NULL), entry);
-    fclose(f);
+    file_replace_end(f, target);
 }
 
 static void add(Recent *out, int *n, int max, const char *path, const char *app, long long when)

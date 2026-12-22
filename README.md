@@ -78,14 +78,26 @@ Laid out like the Windows 11 Start menu:
 - **All**: by category, as a grid or a list, with your most used apps and jumping by letter.
 - **Search**: All, Apps, Documents, Web, Settings and More (Folders, Photos, Music, Videos), with a
   preview of the selected result. Web results open in your browser, with DuckDuckGo, Google, Bing or
-  Yandex.
+  Yandex. Typing a sum shows the answer, an address offers the site, and a command offers to run it.
 - **Bottom row**: your account (lock, sign out, switch user), the folders you choose, and power.
 - **Phone**: with KDE Connect and a paired phone, the button beside the search box shows its battery
   and notifications (needs `gdbus`), rings it, and sends it the clipboard.
 
-Right-click an app for its recent files, **Run as administrator** and **Uninstall**; the last two
-run in a terminal with `sudo`. **Switch user** appears when the display manager offers it.
-**Settings → Start** sets the size, and which sections, folders and search engine to show.
+How search finds things:
+
+- By any word of a name or its initials (`tm` → Task Manager), by the English or translated name,
+  keywords and program name. Capitals, accents and ё/е do not matter.
+- Typed on the wrong layout, Russian/English or whichever others you have set up (`ыеуфь` →
+  `steam`). Apps and settings also forgive a typo or two when none of them matches otherwise.
+- What you opened for the same words last time comes first; apps you use often move up.
+- Files in your Desktop, Documents, Downloads, Pictures, Music and Videos folders (three levels
+  down) and elsewhere in your home folder (two). Hidden files, `node_modules`, build output and
+  partial downloads are left out. The list is read in the background each time Start opens.
+
+Right-click an app for its recent files, **Run as administrator**, **Hide from Start** and
+**Uninstall**; administrator and uninstall run in a terminal with `sudo`. Hidden apps are listed in
+**Settings → Start**, which also sets the size, and which sections, folders and search engine to show.
+**Switch user** appears when the display manager offers it.
 
 Wheel and touchpad scrolling is smooth throughout, and a touchpad flick keeps coasting.
 

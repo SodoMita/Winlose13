@@ -303,6 +303,67 @@ const char *wl_layout_code(void) { return layout_code; }
 int wl_layout_count(void) { return layout_count; }
 int wl_layout_group(void) { return (int)kb_group; }
 
+void wl_layout_languages(char *out, size_t n)
+{
+    // Looked up in evdev.xml again only when the layouts change.
+    static char names[512], codes[64];
+    char now[512] = "";
+    int count = xkb_map ? (int)xkb_keymap_num_layouts(xkb_map) : 0;
+    for (int g = 0; g < count; g++) {
+        const char *name = xkb_keymap_layout_get_name(xkb_map, (xkb_layout_index_t)g);
+        size_t l = strlen(now);
+        snprintf(now + l, sizeof now - l, "%s\n", name ? name : "");
+    }
+    if (strcmp(now, names)) {
+        str_copy(names, sizeof names, now);
+        codes[0] = 0;
+        for (int g = 0; g < count; g++) {
+            const char *name = xkb_keymap_layout_get_name(xkb_map, (xkb_layout_index_t)g);
+            char code[16];
+            if (!name) continue;
+            short_name(name, code, sizeof code);
+            for (char *c = code; *c; c++)
+                if (*c >= 'A' && *c <= 'Z') *c += 'a' - 'A';
+            size_t l = strlen(codes);
+            if (code[0] && !strstr(codes, code)) snprintf(codes + l, sizeof codes - l, "%s%s", l ? "," : "", code);
+        }
+    }
+    str_copy(out, n, codes);
+}
+
+// The character a key types on one layout at one shift level, or 0.
+static unsigned key_char(xkb_keycode_t key, xkb_layout_index_t layout, xkb_level_index_t level)
+{
+    const xkb_keysym_t *syms;
+    if (xkb_keymap_key_get_syms_by_level(xkb_map, key, layout, level, &syms) < 1) return 0;
+    return xkb_keysym_to_utf32(syms[0]);
+}
+
+bool wl_relayout(const char *in, int from, int to, char *out, size_t n)
+{
+    if (!xkb_map || from == to) return false;
+    size_t j = 0;
+    bool changed = false;
+    for (const unsigned char *s = (const unsigned char *)in; *s;) {
+        unsigned c = *s++;
+        int extra = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : c >= 0xC0 ? 1 : 0;
+        if (extra) c &= 0x3F >> extra;
+        while (extra-- && (*s & 0xC0) == 0x80) c = (c << 6) | (*s++ & 0x3F);
+        unsigned r = c == ' ' ? ' ' : 0;
+        for (xkb_keycode_t k = xkb_keymap_min_keycode(xkb_map); !r && k <= xkb_keymap_max_keycode(xkb_map); k++)
+            for (xkb_level_index_t level = 0; !r && level < 2; level++)
+                if (key_char(k, (xkb_layout_index_t)from, level) == c) r = key_char(k, (xkb_layout_index_t)to, level);
+        char utf8[8];
+        int l = r ? xkb_keysym_to_utf8(xkb_utf32_to_keysym(r), utf8, sizeof utf8) - 1 : 0;
+        if (l < 1 || j + l >= n) return false;
+        memcpy(out + j, utf8, l);
+        j += l;
+        changed |= r != c;
+    }
+    out[j] = 0;
+    return changed;
+}
+
 static void kb_keymap(void *d, struct wl_keyboard *k, uint32_t format, int32_t fd, uint32_t size)
 {
     if (format != WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1) {

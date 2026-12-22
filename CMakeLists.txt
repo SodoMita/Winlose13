@@ -84,7 +84,7 @@ add_compile_options(-Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initi
 
 add_library(winlose_core STATIC
     src/wl.c src/util.c src/gfx.c src/font.c src/icons.c src/config.c src/pins.c src/recent.c src/ui.c src/layout.c
-    src/apps.c src/sys.c
+    src/apps.c src/sys.c src/match.c
     ${PROTOCOL_SOURCES})
 target_include_directories(winlose_core PUBLIC src ${GEN})
 target_include_directories(winlose_core SYSTEM PUBLIC ${clay_SOURCE_DIR})

@@ -4,7 +4,9 @@
 // it, and search-as-you-type with a preview pane.
 #include <ctype.h>
 #include <dirent.h>
+#include <fcntl.h>
 #include <math.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -14,6 +16,7 @@
 #include <unistd.h>
 
 #include "shell.h"
+#include "../match.h"
 #include "../pins.h"
 #include "../recent.h"
 
@@ -35,7 +38,7 @@ enum {
 #define PHONE_W 268
 #define MAX_REC 30
 #define MAX_RECENT 200
-#define MAX_FILES 4000
+#define MAX_FILES 20000
 #define MAX_RESULTS 12
 #define MAX_JUMPS 5     // recent files in a jump list
 #define MAX_TASKS 4
@@ -48,6 +51,8 @@ typedef struct {
     const char *name; // in path
     long long mtime, size;
     bool dir, link;
+    bool extra;      // elsewhere in the home folder: found by search, not in Recent
+    uint64_t chars;  // match_mask(name), to search thousands of them quickly
 } File;
 
 typedef struct {
@@ -109,7 +114,7 @@ static float scroll_max, over_max;
 static int shown[MAX_PINS], nshown; // the pins that exist (indices into pins[])
 static int pin_cols = 8;
 static float pin_cell = 90;
-static File files[MAX_FILES];
+static File *files; // newest first, from the last scan
 static int nfiles;
 static Recent opened[MAX_RECENT];
 static int nopened;
@@ -208,17 +213,18 @@ static void lines_save(const Lines *l, const char *name)
     snprintf(dir, sizeof dir, "%s/winlose13", xdg_state_home());
     mkdir_p(dir);
     state_path(name, path, sizeof path);
-    FILE *f = fopen(path, "w");
+    char target[2048];
+    FILE *f = file_replace_begin(path, target, sizeof target);
     if (!f) return;
     for (int i = 0; i < l->n; i++) fprintf(f, "%s\t%lld\n", l->lines[i].key, l->lines[i].value);
-    fclose(f);
+    file_replace_end(f, target);
 }
 
 static Lines known;  // every app id seen, with when (0: there from the start)
-static Lines hidden; // removed from Recommended
-
-static Lines known;  // every app id seen, with when (0: there from the start)
 static Lines hidden; // removed from Recent
+
+// Whether the app belongs in Start's lists and search.
+static bool listed(const App *a) { return !a->nodisplay && !apps_hidden(a->id); }
 
 // Notices newly installed apps, which Recent shows for a while.
 static void update_known(void)
@@ -243,31 +249,55 @@ static bool is_new(const App *a)
 
 /* ---------------------------------------------------------------- data */
 
-static void scan_dir(const char *dir, int depth)
+// The user's files are listed on a thread, so that a big or slow folder (a
+// network share, say) never holds up the shell: Start shows the last list
+// meanwhile.
+static struct {
+    pthread_t thread;
+    bool running, again;
+    int wake[2];        // a byte arrives when the list is ready
+    char roots[7][600]; // the user's folders, then the home folder
+    File *files;
+    int n;
+} scan = { .wake = { -1, -1 } };
+
+// Build output, caches and partial downloads: what KDE's indexer skips too.
+static bool junk(const char *name, bool dir)
 {
-    DIR *d = opendir(dir);
-    if (!d) return;
-    struct dirent *e;
-    while (nfiles < MAX_FILES && (e = readdir(d))) {
-        if (e->d_name[0] == '.') continue;
-        char path[1400];
-        snprintf(path, sizeof path, "%s/%s", dir, e->d_name);
-        struct stat st;
-        if (lstat(path, &st)) continue;
-        bool link = S_ISLNK(st.st_mode);
-        if (link && stat(path, &st)) continue;
-        if (!S_ISDIR(st.st_mode) && !S_ISREG(st.st_mode)) continue;
-        if (S_ISREG(st.st_mode) && is_shortcut(path)) continue; // a shortcut is not a document
-        File *f = &files[nfiles++];
-        f->path = strdup(path);
-        f->name = strrchr(f->path, '/') + 1;
-        f->mtime = st.st_mtime;
-        f->size = st.st_size;
-        f->dir = S_ISDIR(st.st_mode);
-        f->link = link;
-        if (f->dir && !link && depth) scan_dir(path, depth - 1);
+    static const char *const dirs[] = { "node_modules", "node_packages", "__pycache__", "CMakeFiles", "venv",
+                                        "lost+found", "core-dumps" };
+    static const char *const ends[] = { "~", ".part", ".crdownload", ".tmp", ".swp", ".o", ".pyc", ".class" };
+    if (dir) {
+        for (size_t i = 0; i < sizeof dirs / sizeof *dirs; i++)
+            if (!strcmp(name, dirs[i])) return true;
+        return false;
     }
-    closedir(d);
+    size_t l = strlen(name);
+    for (size_t i = 0; i < sizeof ends / sizeof *ends; i++) {
+        size_t n = strlen(ends[i]);
+        if (l > n && !strcmp(name + l - n, ends[i])) return true;
+    }
+    return false;
+}
+
+typedef struct {
+    char *path;
+    int depth; // folders below it still to be listed
+    bool extra;
+} Folder;
+
+typedef struct {
+    Folder *v;
+    int n, cap;
+} Folders;
+
+static void push_folder(Folders *q, const char *path, int depth, bool extra)
+{
+    if (q->n == q->cap) {
+        q->cap = q->cap ? q->cap * 2 : 64;
+        q->v = realloc(q->v, q->cap * sizeof *q->v);
+    }
+    q->v[q->n++] = (Folder){ strdup(path), depth, extra };
 }
 
 static int newest_first(const void *a, const void *b)
@@ -276,20 +306,79 @@ static int newest_first(const void *a, const void *b)
     return x < y ? 1 : x > y ? -1 : 0;
 }
 
-// The user's folders, a few levels deep, for Recommended and search.
+// A few levels of each folder, level by level, so that one deep tree cannot
+// crowd out the rest.
+static void *scan_thread(void *unused)
+{
+    (void)unused;
+    Folders q = { 0 };
+    File *v = NULL;
+    int n = 0, cap = 0;
+    for (int k = 0; k < 7; k++)
+        if (scan.roots[k][0]) push_folder(&q, scan.roots[k], k < 6 ? 3 : 2, k == 6);
+    for (int head = 0; head < q.n && n < MAX_FILES; head++) {
+        Folder at = q.v[head];
+        DIR *d = opendir(at.path);
+        struct dirent *e;
+        while (d && n < MAX_FILES && (e = readdir(d))) {
+            if (e->d_name[0] == '.') continue;
+            char path[1400];
+            snprintf(path, sizeof path, "%s/%s", at.path, e->d_name);
+            struct stat st;
+            if (lstat(path, &st)) continue;
+            bool link = S_ISLNK(st.st_mode);
+            if (link && stat(path, &st)) continue;
+            bool dir = S_ISDIR(st.st_mode);
+            if ((!dir && !S_ISREG(st.st_mode)) || junk(e->d_name, dir)) continue;
+            if (!dir && is_shortcut(path)) continue; // a shortcut is not a document
+            if (n == cap) {
+                cap = cap ? cap * 2 : 1024;
+                v = realloc(v, cap * sizeof *v);
+            }
+            File *f = &v[n++];
+            f->path = strdup(path);
+            f->name = strrchr(f->path, '/') + 1;
+            f->mtime = st.st_mtime;
+            f->size = st.st_size;
+            f->dir = dir;
+            f->link = link;
+            f->extra = at.extra;
+            f->chars = match_mask(f->name);
+            bool root = false; // listed on its own
+            for (int k = 0; k < 6; k++) root |= !strcmp(path, scan.roots[k]);
+            if (dir && !link && at.depth && !root) push_folder(&q, path, at.depth - 1, at.extra);
+        }
+        if (d) closedir(d);
+    }
+    for (int i = 0; i < q.n; i++) free(q.v[i].path);
+    free(q.v);
+    if (n) qsort(v, n, sizeof *v, newest_first);
+    scan.files = v;
+    scan.n = n;
+    ssize_t woke = write(scan.wake[1], "", 1);
+    (void)woke;
+    return NULL;
+}
+
 static void scan_files(void)
 {
-    for (int i = 0; i < nfiles; i++) free(files[i].path);
-    nfiles = 0;
-    static const char *keys[] = { "DESKTOP", "DOCUMENTS", "DOWNLOAD", "PICTURES", "MUSIC", "VIDEOS" };
-    char seen[6][600];
-    for (int k = 0; k < 6; k++) {
-        str_copy(seen[k], sizeof seen[k], user_dir(keys[k]));
-        bool again = !strcmp(seen[k], home_dir());
-        for (int j = 0; j < k; j++) again |= !strcmp(seen[j], seen[k]);
-        if (!again) scan_dir(seen[k], 3);
+    if (scan.wake[0] < 0) {
+        if (pipe(scan.wake)) return;
+        for (int i = 0; i < 2; i++) fcntl(scan.wake[i], F_SETFD, FD_CLOEXEC);
+        fcntl(scan.wake[0], F_SETFL, O_NONBLOCK);
     }
-    if (nfiles) qsort(files, nfiles, sizeof *files, newest_first);
+    if (scan.running) {
+        scan.again = true;
+        return;
+    }
+    static const char *keys[] = { "DESKTOP", "DOCUMENTS", "DOWNLOAD", "PICTURES", "MUSIC", "VIDEOS" };
+    for (int k = 0; k < 7; k++) {
+        const char *dir = k < 6 ? user_dir(keys[k]) : home_dir();
+        bool again = k < 6 && !strcmp(dir, home_dir());
+        for (int j = 0; j < k; j++) again |= !strcmp(scan.roots[j], dir);
+        str_copy(scan.roots[k], sizeof scan.roots[k], again ? "" : dir);
+    }
+    scan.running = !pthread_create(&scan.thread, NULL, scan_thread, NULL);
 }
 
 static void refresh_shown(void)
@@ -326,7 +415,7 @@ static void build_recs(void)
     if (cfg.start_recent_apps)
         for (int i = 0; i < apps_count(); i++) {
             const App *a = apps_get(i);
-            if (!a->nodisplay && is_new(a) && !lines_find(&hidden, a->id))
+            if (listed(a) && is_new(a) && !lines_find(&hidden, a->id))
                 add_rec(a->id, NULL, lines_find(&known, a->id)->value);
         }
     if (!cfg.start_recent_files) return;
@@ -336,7 +425,7 @@ static void build_recs(void)
     for (int i = 0; i < nopened; i++)
         if (!lines_find(&when, opened[i].path)) lines_add(&when, opened[i].path, opened[i].time);
     for (int i = 0, added = 0; i < nfiles && added < MAX_REC; i++) {
-        if (files[i].dir || files[i].link) continue; // a link is not a new file
+        if (files[i].dir || files[i].link || files[i].extra) continue; // a link is not a new file
         if (lines_find(&hidden, files[i].path) || lines_find(&when, files[i].path)) continue;
         add_rec(NULL, files[i].path, files[i].mtime);
         added++;
@@ -454,7 +543,7 @@ static void build_categories(void)
     for (int c = 0; c < NCAT; c++) cat_n[c] = 0;
     for (int i = 0; i < apps_count(); i++) {
         const App *a = apps_get(i);
-        if (a->nodisplay) continue;
+        if (!listed(a)) continue;
         int c = C_OTHER;
         for (size_t r = 0; r < sizeof rules / sizeof *rules; r++)
             if (shares(a->categories, rules[r].names)) {
@@ -486,27 +575,15 @@ static int most_used(int *out, int max)
     int n = 0;
     for (int i = 0; i < apps_count(); i++) {
         const App *a = apps_get(i);
-        int uses = a->nodisplay ? 0 : apps_uses(a->id);
+        int uses = listed(a) ? apps_uses(a->id) : 0, j = n;
         if (!uses) continue;
-        int j = n < max ? n++ : max - 1;
-        if (j == max - 1 && n == max && apps_uses(apps_get(out[j])->id) >= uses && j < n - 1) continue;
-        for (; j > 0 && apps_uses(apps_get(out[j - 1])->id) < uses; j--) out[j] = out[j - 1];
+        while (j > 0 && apps_uses(apps_get(out[j - 1])->id) < uses) j--;
+        if (j == max) continue;
+        if (n < max) n++;
+        memmove(&out[j + 1], &out[j], (n - 1 - j) * sizeof *out);
         out[j] = i;
     }
     return n;
-}
-
-// The header an app goes under in the grid and list views.
-static int letter_of(const char *name)
-{
-    unsigned char c = (unsigned char)name[0];
-    if (c < 0x80) return c >= 'a' && c <= 'z' ? c - 32 : c >= 'A' && c <= 'Z' ? c : '#';
-    if ((c == 0xD0 || c == 0xD1) && name[1]) { // Cyrillic
-        int cp = (c & 0x1F) << 6 | (name[1] & 0x3F);
-        if (cp >= 0x430 && cp <= 0x44F) cp -= 0x20;
-        if (cp >= 0x410 && cp <= 0x42F) return cp;
-    }
-    return '#';
 }
 
 static void letter_text(int letter, char *out)
@@ -632,20 +709,37 @@ static void open_url(const char *url)
 
 /* ---------------------------------------------------------------- search */
 
-static int keyword_score(const char *keywords, const char *q)
-{
-    for (const char *p = keywords; *p;) {
-        size_t n = strcspn(p, "; ");
-        char word[64];
-        snprintf(word, sizeof word, "%.*s", (int)n, p);
-        if (word[0] && str_match_score(word, q) >= 100 && str_icontains(word, q)) return 1;
-        p += n + (p[n] != 0);
-    }
-    return 0;
-}
+// Results are ranked: what was opened last time for the same words, then apps
+// and settings by how well their names match (and how much they are used), then
+// files and near misses.
+#define RANK_APP 100000
+#define RANK_PICK 1000000
+#define MAX_PICKS 200
 
-static Result found[256];
-static int nfound;
+static struct {
+    char *query, *key; // the words typed, and what was opened for them
+} picks[MAX_PICKS];
+static int npicks;
+static const char *pick; // for the words being searched
+
+static void picks_load(void)
+{
+    for (int i = 0; i < npicks; i++) free(picks[i].query), free(picks[i].key);
+    npicks = 0;
+    char path[700], line[1700];
+    state_path("search-picks", path, sizeof path);
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    while (npicks < MAX_PICKS && fgets(line, sizeof line, f)) {
+        line[strcspn(line, "\r\n")] = 0;
+        char *tab_at = strchr(line, '\t');
+        if (!tab_at) continue;
+        *tab_at = 0;
+        picks[npicks].query = strdup(line);
+        picks[npicks++].key = strdup(tab_at + 1);
+    }
+    fclose(f);
+}
 
 // The kinds under "More".
 static bool of_kind(const File *f, int kind)
@@ -664,72 +758,261 @@ static bool of_kind(const File *f, int kind)
     return false;
 }
 
+static void result_key(int type, int index, char *out, size_t n)
+{
+    if (type == R_APP) snprintf(out, n, "app:%s", apps_get(index)->id);
+    else if (type == R_COMMAND) snprintf(out, n, "set:%s", commands[index].name);
+    else if (type == R_FILE) snprintf(out, n, "file:%s", files[index].path);
+    else out[0] = 0;
+}
+
+// Remembers what was opened for the words typed, to put it first next time.
+static void learn(const Result *r)
+{
+    char q[256], key[1500];
+    match_fold(query.text, q, sizeof q);
+    result_key(r->type, r->index, key, sizeof key);
+    if (!q[0] || !key[0] || strchr(q, '\t') || strchr(key, '\t')) return;
+    picks_load();
+    int at = 0;
+    while (at < npicks && strcmp(picks[at].query, q)) at++;
+    if (at == npicks) {
+        if (npicks < MAX_PICKS) picks[npicks].query = picks[npicks].key = NULL, npicks++;
+        else at = MAX_PICKS - 1; // the oldest goes
+    }
+    free(picks[at].query), free(picks[at].key);
+    memmove(&picks[1], &picks[0], at * sizeof *picks);
+    picks[0].query = strdup(q);
+    picks[0].key = strdup(key);
+    char dir[600], path[700], target[2048];
+    snprintf(dir, sizeof dir, "%s/winlose13", xdg_state_home());
+    mkdir_p(dir);
+    state_path("search-picks", path, sizeof path);
+    FILE *f = file_replace_begin(path, target, sizeof target);
+    if (!f) return;
+    for (int i = 0; i < npicks; i++) fprintf(f, "%s\t%s\n", picks[i].query, picks[i].key);
+    file_replace_end(f, target);
+}
+
+// The best few of each group, in order.
+static Result top[G_COUNT][MAX_RESULTS + 1];
+static int ntop[G_COUNT];
+
+static bool ranks_before(const Result *a, const Result *b)
+{
+    if (a->score != b->score) return a->score > b->score;
+    if (a->type != b->type) return a->type < b->type;
+    return a->index < b->index; // files are newest first, apps and commands in order
+}
+
 static void consider(int type, int index, int grp, int score, const char *title)
 {
     static const int tab_of[G_COUNT] = { TAB_ALL, TAB_APPS, TAB_SETTINGS, TAB_DOCS, TAB_ALL, TAB_WEB };
-    if (score <= 0 || nfound >= (int)(sizeof found / sizeof *found)) return;
+    if (score <= 0) return;
     if (tab == TAB_MORE && !(type == R_FILE && of_kind(&files[index], more_kind))) return;
     if (tab != TAB_ALL && tab != TAB_MORE && tab_of[grp] != tab) return;
-    Result *r = &found[nfound++];
-    *r = (Result){ .type = type, .index = index, .group = grp, .score = score };
-    str_copy(r->title, sizeof r->title, title);
+    if (pick) {
+        char key[1500];
+        result_key(type, index, key, sizeof key);
+        if (!strcmp(key, pick)) score += RANK_PICK;
+    }
+    Result r = { .type = type, .index = index, .group = grp, .score = score };
+    str_copy(r.title, sizeof r.title, title);
+    Result *v = top[grp];
+    int n = ntop[grp], i;
+    if (n == MAX_RESULTS + 1 && !ranks_before(&r, &v[n - 1])) return;
+    if (n <= MAX_RESULTS) ntop[grp] = ++n;
+    for (i = n - 1; i > 0 && ranks_before(&r, &v[i - 1]); i--) v[i] = v[i - 1];
+    v[i] = r;
 }
 
-static int by_score(const void *a, const void *b)
+static int app_tier(const App *a, const char *q)
 {
-    const Result *x = a, *y = b;
-    if (x->score != y->score) return y->score - x->score;
-    return x->index - y->index; // files are newest first, apps and commands in order
+    int t = match_name(a->name, q), other = match_names(a->names, q);
+    if (other > t) t = other;
+    if (!t && (match_keywords(a->keywords, q) || match_name(a->id, q) >= M_WORD)) t = M_KEYWORD;
+    return t;
+}
+
+static int command_tier(int i, const char *q)
+{
+    int t = match_name(commands[i].name, q);
+    return t ? t : match_keywords(commands[i].keywords, q);
+}
+
+// `need` is match_mask(q).
+static int file_tier(const File *f, const char *q, uint64_t need)
+{
+    if (need & ~f->chars) return 0;
+    int t = match_name(f->name, q);
+    // Initials would match half of all the long file names.
+    return t == M_INITIALS ? str_icontains(f->name, q) ? M_INSIDE : 0 : t;
+}
+
+// Apps rise with use, past the next tier up but not past an exact name.
+static int app_score(const App *a, int tier)
+{
+    if (tier < M_KEYWORD) return tier * 10;
+    double w = a ? apps_weight(a->id) : 0;
+    int bonus = w > 0 ? (int)(40 * log2(1 + w)) : 0;
+    bonus = bonus > 150 ? 150 : bonus;
+    return RANK_APP + (tier == M_EXACT ? 12000 + bonus : (tier + bonus) * 10);
+}
+
+// How good the best name match of these words is. Files count only from a
+// prefix if `strict`.
+static int name_strength(const char *q, bool strict)
+{
+    int best = 0;
+    for (int i = 0; i < apps_count() && best < M_INSIDE; i++) {
+        const App *a = apps_get(i);
+        if (!listed(a)) continue;
+        int t = app_tier(a, q);
+        best = t > best ? t : best;
+    }
+    for (int i = 0; i < NCOMMANDS && best < M_INSIDE; i++) {
+        int t = command_tier(i, q);
+        best = t > best ? t : best;
+    }
+    uint64_t need = match_mask(q);
+    for (int i = 0; i < nfiles && best < M_INSIDE; i++) {
+        int t = file_tier(&files[i], q, need);
+        if (t > best && (!strict || t >= M_PREFIX)) best = t;
+    }
+    return best;
+}
+
+// What to search for: the words as typed, unless they only make sense on
+// another keyboard layout ("ыеуфь" for "steam").
+static const char *meant(const char *q, char *alt, size_t n)
+{
+    int chars = 0, layouts = wl_layout_count();
+    for (const char *s = q; *s; s++) chars += (*s & 0xC0) != 0x80;
+    if (chars < 2 || name_strength(q, false) >= M_INSIDE) return q;
+    for (int v = 0; v < 2 + layouts * layouts; v++) {
+        bool typed = v < 2 ? match_ru_us(q, v == 1, alt, n) : wl_relayout(q, (v - 2) / layouts, (v - 2) % layouts, alt, n);
+        if (typed && name_strength(alt, true) >= M_INSIDE) return alt;
+    }
+    return q;
+}
+
+static bool recently_opened(const char *path)
+{
+    for (int i = 0; i < nopened; i++)
+        if (!strcmp(opened[i].path, path)) return true;
+    return false;
 }
 
 static void search(void)
 {
-    nresults = nfound = selected = 0;
+    nresults = selected = 0;
+    memset(ntop, 0, sizeof ntop);
     const char *q = query.text;
     if (!*q) return;
+    char typed[256];
+    match_fold(q, typed, sizeof typed);
+    pick = NULL;
+    for (int i = 0; i < npicks; i++)
+        if (!strcmp(picks[i].query, typed)) pick = picks[i].key;
     double v;
     bool mathy = strpbrk(q, "+-*/^%") || strstr(q, "×") || strstr(q, "÷");
     if (mathy && eval_expr(q, &v)) {
         char num[64], title[96];
         format_number(v, num, sizeof num);
         snprintf(title, sizeof title, "= %s", num);
-        consider(R_MATH, 0, G_BEST, 100000, title);
+        consider(R_MATH, 0, G_BEST, RANK_APP + 100000, title);
     }
+
+    char alt[256];
+    const char *words = meant(q, alt, sizeof alt);
+    bool found = false; // an app or a setting
     for (int i = 0; i < apps_count(); i++) {
         const App *a = apps_get(i);
-        if (a->nodisplay) continue;
-        int s = str_match_score(a->name, q);
-        if (!s) s = str_match_score(a->id, q) / 4;
-        if (s <= 0 && keyword_score(a->keywords, q)) s = 50;
-        consider(R_APP, i, G_APPS, s > 0 ? s + 2000 : 0, a->name);
+        int t = listed(a) ? app_tier(a, words) : 0;
+        found |= t > 0;
+        consider(R_APP, i, G_APPS, t ? app_score(a, t) + 1 : 0, a->name);
     }
     for (int i = 0; i < NCOMMANDS; i++) {
-        int s = str_match_score(commands[i].name, q);
-        if (s <= 0 && keyword_score(commands[i].keywords, q)) s = 40;
-        consider(R_COMMAND, i, G_SETTINGS, s > 0 ? s + 1000 : 0, commands[i].name);
+        int t = command_tier(i, words);
+        found |= t > 0;
+        consider(R_COMMAND, i, G_SETTINGS, t ? app_score(NULL, t) : 0, commands[i].name);
     }
+    if (!found) { // forgive a typo or two, only when nothing else answers
+        for (int i = 0; i < apps_count(); i++) {
+            const App *a = apps_get(i);
+            if (listed(a) && (match_typo(a->name, words) || match_typo(a->names, words)))
+                consider(R_APP, i, G_APPS, app_score(a, M_TYPO) + 1, a->name);
+        }
+        for (int i = 0; i < NCOMMANDS; i++)
+            if (match_typo(commands[i].name, words))
+                consider(R_COMMAND, i, G_SETTINGS, app_score(NULL, M_TYPO), commands[i].name);
+    }
+    uint64_t need = match_mask(words);
     for (int i = 0; i < nfiles; i++) {
-        int s = str_match_score(files[i].name, q);
-        consider(R_FILE, i, G_FILES, s > 0 ? s / 2 + 500 : 0, files[i].name);
+        int t = file_tier(&files[i], words, need);
+        if (t) consider(R_FILE, i, G_FILES, t * 10 + (recently_opened(files[i].path) ? 5 : 0), files[i].name);
     }
+
     char first[128];
     snprintf(first, sizeof first, "%.*s", (int)strcspn(q, " "), q);
-    if (first[0] && !strchr(first, '/') && have_cmd(first)) consider(R_RUN, 0, G_RUN, 1, q);
-    if (looks_url(q)) consider(R_URL, 0, G_WEB, 50000, q);
+    if (first[0] && !strchr(first, '/') && have_cmd(first)) consider(R_RUN, 0, G_RUN, 2, q);
+    if (looks_url(q)) consider(R_URL, 0, G_WEB, RANK_APP + 50000, q);
     consider(R_WEB, 0, G_WEB, 1, q);
-    if (!nfound) return;
-    qsort(found, nfound, sizeof *found, by_score);
 
     // The best match on its own, then the rest grouped by kind.
-    results[nresults] = found[0];
+    int best = -1;
+    for (int g = 0; g < G_COUNT; g++)
+        if (ntop[g] && (best < 0 || ranks_before(&top[g][0], &top[best][0]))) best = g;
+    if (best < 0) return;
+    results[nresults] = top[best][0];
     results[nresults++].group = G_BEST;
-    static const int most[G_COUNT] = { 0, 4, 3, 4, 1, 1 };
-    for (int g = G_APPS; g < G_COUNT; g++) {
-        int limit = tab ? MAX_RESULTS : most[g], n = 0;
-        for (int i = 1; i < nfound && n < limit && nresults < MAX_RESULTS; i++)
-            if (found[i].group == g) results[nresults++] = found[i], n++;
+    static const int most[G_COUNT] = { 1, 4, 3, 4, 1, 1 };
+    for (int g = G_BEST; g < G_COUNT; g++) { // a sum that a remembered pick outranked stays
+        int limit = tab ? MAX_RESULTS : most[g];
+        for (int i = g == best, n = 0; i < ntop[g] && n < limit && nresults < MAX_RESULTS; i++, n++)
+            results[nresults++] = top[g][i];
     }
 }
+
+// The scan has finished: everything that shows files is rebuilt.
+static void files_changed(void)
+{
+    if (popup_kind() != POP_START) return;
+    build_recs();
+    if (query.text[0]) {
+        int type = -1;
+        char title[200] = "";
+        if (selected < nresults) type = results[selected].type, str_copy(title, sizeof title, results[selected].title);
+        search();
+        for (int i = 0; i < nresults; i++)
+            if (results[i].type == type && !strcmp(results[i].title, title)) {
+                selected = i;
+                break;
+            }
+    }
+    popup_redraw();
+}
+
+int start_fd(void) { return scan.running ? scan.wake[0] : -1; }
+
+void start_pump(void)
+{
+    char c;
+    if (!scan.running || read(scan.wake[0], &c, 1) != 1) return;
+    pthread_join(scan.thread, NULL);
+    scan.running = false;
+    for (int i = 0; i < nfiles; i++) free(files[i].path);
+    free(files);
+    files = scan.files;
+    nfiles = scan.n;
+    files_changed();
+    if (scan.again) {
+        scan.again = false;
+        scan_files();
+    }
+}
+
+void start_init(void) { scan_files(); } // so that the first opening has them
 
 /* ---------------------------------------------------------------- actions */
 
@@ -872,6 +1155,7 @@ static void activate_result(int i)
 {
     if (i < 0 || i >= nresults) return;
     Result r = results[i];
+    learn(&r);
     char url[2100];
     switch (r.type) {
     case R_APP: launch(apps_get(r.index)); break;
@@ -943,7 +1227,7 @@ static void uninstall(const App *a)
 
 enum {
     A_OPEN = 1, A_PIN, A_UNPIN, A_TASKBAR, A_UNTASKBAR, A_LOCATION, A_COPYPATH, A_COPYLINK, A_HIDE, A_FRONT, A_LEFT,
-    A_RIGHT, A_RENAME, A_UNGROUP, A_OUT, A_ADMIN, A_UNINSTALL, A_UNINSTALL_YES, A_CANCEL, A_ACCOUNT, A_LOCK,
+    A_RIGHT, A_RENAME, A_UNGROUP, A_OUT, A_ADMIN, A_UNINSTALL, A_UNINSTALL_YES, A_CANCEL, A_HIDEAPP, A_ACCOUNT, A_LOCK,
     A_SIGNOUT, A_SWITCH, A_SLEEP, A_SHUTDOWN, A_RESTART, A_CATEGORY, A_GRID, A_LIST, A_ICON, A_SETTINGS,
     A_MORE_KIND = 40, // + MORE_*
     A_JUMP = 50,      // + the recent file
@@ -1054,6 +1338,17 @@ static void act(int id)
         break;
     case A_ADMIN:
         if (a) run_as_admin(a);
+        break;
+    case A_HIDEAPP:
+        if (a) {
+            char body[200];
+            snprintf(body, sizeof body, "%s is no longer listed. Show it again in Settings > Start.", a->name);
+            apps_set_hidden(a->id, true);
+            note_add(0, "Start", "eye-off", "Hidden from Start", body, 6000, false, false);
+            build_recs();
+            build_categories();
+            search();
+        }
         break;
     case A_UNINSTALL: // ask first, as Windows does
         if (a) {
@@ -1180,6 +1475,8 @@ static void item_menu(const PinItem *it, int where, float x, float y)
                                    : (MenuItem){ "Pin to taskbar", "pin", NULL, A_TASKBAR };
         m[n++] = (MenuItem){ "Change icon…", "image", NULL, A_ICON };
         m[n++] = (MenuItem){ "Open file location", "folder", NULL, A_LOCATION };
+        if (where != AT_PIN && where != AT_KID)
+            m[n++] = (MenuItem){ "Hide from Start", "eye-off", NULL, A_HIDEAPP };
         if (can_uninstall(a)) m[n++] = (MenuItem){ "Uninstall", "trash", NULL, A_UNINSTALL };
     } else if (it->kind == 'p') {
         m[n++] = (MenuItem){ .separator = true };
@@ -1521,8 +1818,8 @@ static void letter_view(Ui *u, float width, int cols, bool list)
                                .padding = { PAD - 8, PAD - 8, 0, 0 } } }) {
         for (int i = 0; i <= apps_count(); i++) {
             const App *a = i < apps_count() ? apps_get(i) : NULL;
-            if (a && a->nodisplay) continue;
-            int next = a ? letter_of(a->name) : 0;
+            if (a && !listed(a)) continue;
+            int next = a ? match_letter(a->name) : 0;
             if (n && (n == cols || next != letter || !a)) {
                 CLAY_AUTO_ID({ 0 }) {
                     for (int k = 0; k < n; k++) app_cell(u, ID_ALLAPP, in_row[k], apps_get(in_row[k]), cell);
@@ -1650,7 +1947,7 @@ static void view_top(Ui *u, float width, float height)
     int top[6], n = most_used(top, rows);
     for (int i = 0; i < npins && n < rows; i++) { // then the pinned ones
         const App *a = pins[i].item.kind == 'a' ? apps_find(pins[i].item.value) : NULL;
-        if (!a || a->nodisplay) continue;
+        if (!a || !listed(a)) continue;
         int index = (int)(a - apps_get(0));
         bool again = false;
         for (int k = 0; k < n; k++) again |= top[k] == index;
@@ -2121,7 +2418,7 @@ static void index_overlay(Ui *u, float x, float y, float pw, float ph)
     int letters[64], n = 0;
     bool has[0x500] = { false };
     for (int i = 0; i < apps_count(); i++)
-        if (!apps_get(i)->nodisplay) has[letter_of(apps_get(i)->name)] = true;
+        if (listed(apps_get(i))) has[match_letter(apps_get(i)->name)] = true;
     letters[n++] = '#';
     for (int c = 'A'; c <= 'Z'; c++) letters[n++] = c;
     for (int c = 0x410; c <= 0x42F && n < 64; c++)
@@ -2289,6 +2586,13 @@ static void draw_start(Win *w, Ui *u, float t)
         }
         tooltip(u, W, H);
     }
+    static float drawn_at;
+    if (drawn_at != page_scroll.pos + over_scroll.pos && !drag.active) { // the page moved under a still pointer
+        drawn_at = page_scroll.pos + over_scroll.pos;
+        const Hit *h = ui_find(u, u->mx, u->my);
+        int id = h ? h->id : 0, arg = h ? h->arg : 0;
+        if (id != u->hover_id || arg != u->hover_arg) u->hover_id = id, u->hover_arg = arg, moving = true;
+    }
     if (moving) win_redraw(w);
 }
 
@@ -2301,8 +2605,10 @@ static void open_start(void)
         apps_scan();
         scanned = now_s();
     }
+    apps_hidden_load();
     update_known();
     scan_files();
+    picks_load();
     pins_load();
     refresh_shown();
     apps_uses_load();
@@ -2415,6 +2721,7 @@ static void click_start(Ui *u, const Hit *h, const Event *e)
         }
         target.pin = target.kid = -1;
         if (!result_item(&results[selected], &target.item)) break;
+        if (h->arg == A_ADMIN || h->arg >= A_JUMP) learn(&results[selected]);
         menu_x = e->x;
         menu_y = e->y;
         act(h->arg);

@@ -235,6 +235,28 @@ void mkdir_p(const char *path)
     mkdir(tmp, 0755);
 }
 
+FILE *file_replace_begin(const char *path, char *target, size_t n)
+{
+    // Write through a symlink, such as one into a dotfiles repository.
+    char *real = realpath(path, NULL);
+    str_copy(target, n, real ? real : path);
+    free(real);
+    char tmp[2100];
+    snprintf(tmp, sizeof tmp, "%s.%ld.tmp", target, (long)getpid());
+    return fopen(tmp, "w");
+}
+
+bool file_replace_end(FILE *f, const char *target)
+{
+    char tmp[2100];
+    snprintf(tmp, sizeof tmp, "%s.%ld.tmp", target, (long)getpid());
+    bool ok = !ferror(f) && !fflush(f) && !fsync(fileno(f));
+    ok = !fclose(f) && ok;
+    if (ok && !rename(tmp, target)) return true;
+    unlink(tmp);
+    return false;
+}
+
 bool file_exists(const char *path)
 {
     struct stat st;

@@ -71,6 +71,11 @@ void lay_begin(Ui *u, float width, float height)
     // Widths change when the font atlas gains glyphs, so nothing is cached
     // between frames (measuring is cheap).
     Clay_ResetMeasureTextCache();
+    // Clay keeps a record for every scroll container it has seen and finds it
+    // by the element's address, which the next frame reuses. A record left by
+    // another view would then take this view's measurements (Start could not be
+    // scrolled after a search). Scroll positions are kept by the callers.
+    Clay_GetCurrentContext()->scrollContainerDatas.length = 0;
     Clay_SetLayoutDimensions((Clay_Dimensions){ width, height });
     Clay_BeginLayout();
 }

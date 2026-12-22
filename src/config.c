@@ -108,12 +108,11 @@ void config_load(void)
 
 void config_save(void)
 {
-    char dir[600], path[700], tmp[720];
+    char dir[600], path[700], target[2048];
     snprintf(dir, sizeof dir, "%s/winlose13", xdg_config_home());
     mkdir_p(dir);
     config_path(path, sizeof path);
-    snprintf(tmp, sizeof tmp, "%s.tmp", path);
-    FILE *f = fopen(tmp, "w");
+    FILE *f = file_replace_begin(path, target, sizeof target);
     if (!f) return;
     fprintf(f, "# Winlose13 settings\n");
     fprintf(f, "theme=%s\n", cfg.dark ? "dark" : "light");
@@ -143,8 +142,7 @@ void config_save(void)
     fprintf(f, "icon_theme=%s\n", cfg.icon_theme);
     fprintf(f, "icon_symbols=%s\n", cfg.theme_symbols ? "theme" : "windows");
     fprintf(f, "desktop_icons=%s\n", sizes[cfg.desktop_icons]);
-    fclose(f);
-    rename(tmp, path);
+    file_replace_end(f, target);
 }
 
 Color config_accent(void) { return gfx_rgb(cfg.accent); }

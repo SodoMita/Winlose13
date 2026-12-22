@@ -18,7 +18,7 @@ enum {
     ID_NAV = 10, ID_VOL, ID_MUTE, ID_BRIGHT, ID_WIFI, ID_BT, ID_NIGHT, ID_THEME, ID_ACCENT, ID_WALL, ID_BROWSE,
     ID_ALIGN, ID_FLOAT, ID_SEARCH, ID_TASKVIEW, ID_WIDGETS, ID_CLOCK, ID_DND, ID_TEST, ID_PINS, ID_FIND,
     ID_ICONTHEME, ID_REMOVETHEME, ID_GETTHEME, ID_SYMBOLS, ID_DESKSIZE, ID_ICON, ID_RESET, ID_RESETALL, ID_START_SIZE, ID_START_PINNED, ID_START_RECENT, ID_START_APPS, ID_START_FILES,
-    ID_START_ALL, ID_START_MOST, ID_START_PHONE, ID_START_HIDE, ID_ENGINE,
+    ID_START_ALL, ID_START_MOST, ID_START_PHONE, ID_START_HIDE, ID_ENGINE, ID_UNHIDE,
     ID_START_FOLDER // + the place
 };
 
@@ -634,6 +634,30 @@ static void engine_control(float width, const void *data)
     }
 }
 
+static void unhide_control(float width, const void *data)
+{
+    lay_button(width, 32, ID_UNHIDE, (int)(intptr_t)data, "Show", NULL, false);
+}
+
+// The apps hidden with "Hide from Start", so that they can be shown again.
+static void hidden_apps(Flow *f)
+{
+    static double scanned;
+    if (!apps_count() || now_s() - scanned > 10) {
+        apps_scan();
+        scanned = now_s();
+    }
+    apps_hidden_load();
+    if (!apps_hidden_count()) return;
+    space(0, 8);
+    heading("Hidden from Start");
+    for (int i = 0; i < apps_hidden_count(); i++) {
+        const App *a = apps_find(apps_hidden_id(i));
+        row(f, "eye-off", a ? a->name : apps_hidden_id(i), a ? NULL : "Not installed", 72, unhide_control,
+            (const void *)(intptr_t)i);
+    }
+}
+
 static void page_start(Flow *f)
 {
     heading("Layout");
@@ -667,6 +691,7 @@ static void page_start(Flow *f)
     space(0, 8);
     heading("Search");
     row(f, "globe", "Web search", "What Start's Web results open", 368, engine_control, NULL);
+    hidden_apps(f);
     space(0, 8);
 }
 
@@ -957,6 +982,9 @@ static void click(Ui *u, const Hit *h, const Event *e)
     case ID_START_MOST: cfg.start_most_used = !cfg.start_most_used; save(); break;
     case ID_START_PHONE: cfg.start_phone = !cfg.start_phone; save(); break;
     case ID_START_HIDE: cfg.start_hide_account = !cfg.start_hide_account; save(); break;
+    case ID_UNHIDE:
+        if (h->arg < apps_hidden_count()) apps_set_hidden(apps_hidden_id(h->arg), false);
+        break;
     case ID_ENGINE:
         if (h->arg >= NENGINES) break;
         str_copy(cfg.search_url, sizeof cfg.search_url, engines[h->arg].url);
