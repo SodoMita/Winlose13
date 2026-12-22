@@ -37,8 +37,9 @@ if [ ! -d "$home" ]; then
     cat >"$home/Desktop/Welcome.txt" <<'EOF'
 Welcome to Winlose13!
 
-In the browser preview your own system usually keeps the Super key,
-so use the taskbar:
+Your own computer keeps most Win-key shortcuts from a browser. To use
+them, open the preview in its own tab and click the full-screen button
+at the top (Chrome or Edge). Or use the taskbar:
 
   - Start button (or the Search box) for apps and files
   - Bottom right for quick settings and notifications

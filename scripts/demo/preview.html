@@ -11,11 +11,15 @@
   #status { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); padding: 8px 14px;
             border-radius: 10px; background: #1d1c27ee; color: #f3f2f9; font: 14px system-ui, sans-serif; }
   #status[hidden] { display: none; }
+  #keys { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); padding: 8px 14px; border: 0;
+          border-radius: 8px; background: #202020e6; color: #fff; font: 13px system-ui, sans-serif; cursor: pointer; }
+  #keys[hidden] { display: none; }
 </style>
 </head>
 <body>
 <div id="screen"></div>
 <div id="status">Connecting to the desktop…</div>
+<button id="keys" type="button" hidden></button>
 <script type="module">
   // A full-window noVNC view that scales the desktop and reconnects by itself.
   import RFB from './core/rfb.js';
@@ -48,14 +52,49 @@
       if (!down) pressed.delete(code);
       return send(actual, code, down);
     };
+    // Losing the focus with Win held means your computer took the shortcut. Press
+    // another key first, so the release noVNC sends is not a tap that opens Start.
+    addEventListener('blur', (e) => {
+      if (e.target !== window || !(modifiers.has(0xffeb) || modifiers.has(0xffec))) return;
+      send(0xffe2, null, true);
+      send(0xffe2, null, false);
+    }, true);
   }
+
+  // The browser and the computer it runs on keep most Win-key shortcuts for
+  // themselves. Chrome and Edge can pass them on in full screen (Keyboard Lock),
+  // but only from a page that has a tab of its own.
+  const keys = document.getElementById('keys');
+  const framed = window.top !== window;
+  keys.textContent = framed ? 'For Win-key shortcuts, open this preview in its own tab'
+    : navigator.keyboard?.lock ? 'Full screen, with Win-key shortcuts' : 'Full screen';
+  let current, hide;
+  function offer(ms) {
+    if (document.fullscreenElement) return;
+    keys.hidden = false;
+    clearTimeout(hide);
+    hide = setTimeout(() => { keys.hidden = true; }, ms);
+  }
+  keys.addEventListener('click', async () => {
+    keys.hidden = true;
+    if (!framed) {
+      await document.documentElement.requestFullscreen().catch(() => {});
+      await navigator.keyboard?.lock?.().catch(() => {});
+    }
+    current.focus();
+  });
+  addEventListener('mousemove', (e) => { if (e.clientY < 6) offer(4000); }, true);
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) navigator.keyboard?.unlock?.();
+  });
 
   function connect() {
     const rfb = new RFB(document.getElementById('screen'), url);
     rfb.scaleViewport = true;
     rfb.background = '#0b0e22';
     latinShortcuts(rfb);
-    rfb.addEventListener('connect', () => { status.hidden = true; rfb.focus(); });
+    current = rfb;
+    rfb.addEventListener('connect', () => { status.hidden = true; rfb.focus(); offer(12000); });
     rfb.addEventListener('disconnect', () => {
       status.textContent = 'Reconnecting…';
       status.hidden = false;

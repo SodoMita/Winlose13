@@ -48,10 +48,28 @@ wayvnc, wlr-randr, websockify and noVNC.
 
 ## Keys
 
-- **Super**: Start
-- **Super+E**: Files
-- **Super+Z**: snap layouts
-- **F11**: full screen in the built-in apps
+Super is the Windows key.
+
+| Keys | Action |
+| --- | --- |
+| Super | Start |
+| Super+S | Search |
+| Super+E, Super+I, Super+Enter | Files, Settings, Terminal |
+| Ctrl+Shift+Esc | Task Manager |
+| Super+A, Super+N, Super+W | Quick settings, notifications and calendar, widgets |
+| Super+Tab, Alt+Tab | Task view, switch windows |
+| Super+Left, Super+Right, Super+Up, Super+Down | Snap, maximise, restore or minimise |
+| Super+Z | Snap layouts |
+| Super+D or Super+M | Show the desktop |
+| Alt+F4 | Close the window |
+| Super+L | Lock (needs `swaylock` or `gtklock`) |
+| Print | Screenshot |
+| F11 | Full screen in the built-in apps |
+
+**In the browser preview** your own computer keeps most Super shortcuts. Open the preview in its
+own tab and click the full-screen button at the top (move the pointer to the top edge to bring the
+button back). Chrome and Edge can then pass them on, apart from a few such as Win+L on Windows.
+If Winlose13 runs in a window inside another desktop, that desktop keeps the Super key as well.
 
 ## Keyboard layouts
 
