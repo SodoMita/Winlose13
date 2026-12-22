@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Download the Windows 11 fonts that Winlose13 uses, from Microsoft.
+
+Segoe UI Variable and Segoe Fluent Icons belong to Microsoft and are not part
+of Winlose13. This fetches them from Microsoft's own download links into your
+user font folder, after you accept the licence that comes with them.
+"""
+import argparse
+import io
+import os
+import shutil
+import subprocess
+import sys
+import textwrap
+import urllib.request
+import zipfile
+
+FONTS = [
+    # (download link, file inside the zip, name to install it as)
+    ("https://aka.ms/SegoeUIVariable", "SegoeUI-VF.ttf", "SegoeUI-VF.ttf"),
+    ("https://aka.ms/SegoeFluentIcons", "Segoe Fluent Icons.ttf", "SegoeFluentIcons.ttf"),
+]
+
+
+def font_dir():
+    data = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    return os.path.join(data, "fonts", "winlose13-segoe")
+
+
+def fetch(url):
+    request = urllib.request.Request(url, headers={"User-Agent": "winlose-fonts"})
+    with urllib.request.urlopen(request, timeout=60) as reply:
+        return reply.read()
+
+
+def unpack(data, member):
+    """The font and the licence inside one of Microsoft's zips."""
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        names = {os.path.basename(n).lower(): n for n in archive.namelist()}
+        font = archive.read(names[member.lower()])
+        eula = archive.read(names["eula.txt"]).decode("utf-8-sig", "replace").strip()
+    if font[:4] not in (b"\x00\x01\x00\x00", b"OTTO"):
+        raise ValueError(member + " is not a font")
+    return font, eula
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--accept-eula", action="store_true", help="accept Microsoft's licence without being asked")
+    ap.add_argument("--force", action="store_true", help="download again even if installed")
+    ap.add_argument("--dir", default=font_dir(), help="where to install (default: %(default)s)")
+    args = ap.parse_args()
+
+    wanted = [f for f in FONTS if args.force or not os.path.exists(os.path.join(args.dir, f[2]))]
+    if not wanted:
+        print("Already installed in " + args.dir)
+        return 0
+
+    fonts, licences = [], []
+    for url, member, name in wanted:
+        print("Downloading " + url, flush=True)
+        try:
+            font, eula = unpack(fetch(url), member)
+        except (OSError, KeyError, ValueError, zipfile.BadZipFile) as error:
+            print("winlose-fonts: %s: %r" % (url, error), file=sys.stderr)
+            return 1
+        fonts.append((name, font))
+        if eula not in licences:
+            licences.append(eula)
+
+    print("\nMicrosoft's licence for these fonts:\n")
+    for eula in licences:
+        print(textwrap.fill(eula, 76, initial_indent="    ", subsequent_indent="    "))
+        print()
+    if not args.accept_eula:
+        if not sys.stdin.isatty():
+            print("Not installed. Run again with --accept-eula if you accept it.", file=sys.stderr)
+            return 2
+        if input("Type yes to accept it and install the fonts: ").strip().lower() != "yes":
+            print("Not installed.")
+            return 1
+
+    os.makedirs(args.dir, exist_ok=True)
+    for name, font in fonts:
+        path = os.path.join(args.dir, name)
+        with open(path + ".part", "wb") as out:
+            out.write(font)
+        os.replace(path + ".part", path)
+        print("Installed " + path)
+    if shutil.which("fc-cache"):
+        subprocess.run(["fc-cache", args.dir], check=False)
+    print("Sign out of Winlose13 and back in to use them.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

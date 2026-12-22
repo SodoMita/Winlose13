@@ -22,7 +22,7 @@ typedef struct {
     float mem_mb;
 } Proc;
 
-enum { ID_TAB = 10, ID_ROW, ID_END, ID_SORT, ID_SEARCH };
+enum { ID_TAB = 10, ID_ROW, ID_END, ID_SORT, ID_SEARCH, ID_RUN };
 
 static Proc *procs, *prev;
 static int nprocs, nprev, cap, prev_cap;
@@ -32,6 +32,7 @@ static float scroll, scroll_max, perf_scroll, perf_max;
 static TextField search;
 static bool search_focus;
 static double sampled;
+static char cpu_model[128];
 
 static const char *user_of(unsigned uid, char *out, size_t n)
 {
@@ -175,20 +176,30 @@ static void end_task(void)
 
 /* ---------------------------------------------------------------- drawing */
 
+// Laid out like the Windows 11 Task Manager: a page list on the left, a search
+// box on top, and the page on a sheet with its own title bar.
+#define STRIP_H 44 // the search box
+#define TITLE_H 44 // page title and commands
+#define HEAD_H 46  // column headers
+#define ROW_H 28
+
+static float nav_width(float W) { return W < 640 ? 48 : 176; }
+
 static void graph(Rectangle r, const float *hist, Color c)
 {
-    gfx_box(r, 8, gfx_fade(c, 0.05f), 1, T.stroke);
-    for (int i = 1; i < 4; i++) gfx_fill((Rectangle){ r.x + 1, r.y + r.height * i / 4, r.width - 2, 1 }, T.stroke);
-    for (int i = 1; i < 8; i++) gfx_fill((Rectangle){ r.x + r.width * i / 8, r.y + 1, 1, r.height - 2 }, T.stroke);
+    gfx_box(r, 0, gfx_fade(c, 0.04f), 1, gfx_fade(c, 0.75f));
+    Color grid = gfx_fade(c, 0.16f);
+    for (int i = 1; i < 5; i++) gfx_fill((Rectangle){ r.x + 1, r.y + r.height * i / 5, r.width - 2, 1 }, grid);
+    for (int i = 1; i < 8; i++) gfx_fill((Rectangle){ r.x + r.width * i / 8, r.y + 1, 1, r.height - 2 }, grid);
     float step = (r.width - 2) / (CPU_HISTORY - 1);
     for (int i = 0; i < CPU_HISTORY - 1; i++) {
         float x0 = r.x + 1 + i * step, x1 = x0 + step;
         float y0 = r.y + r.height - 1 - (r.height - 4) * hist[i], y1 = r.y + r.height - 1 - (r.height - 4) * hist[i + 1];
         for (float x = x0; x < x1 - 0.01f; x += 2) {
             float y = y0 + (y1 - y0) * (x - x0) / step;
-            gfx_fill((Rectangle){ x, y, fminf(2, x1 - x), r.y + r.height - 1 - y }, gfx_fade(c, 0.15f));
+            gfx_fill((Rectangle){ x, y, fminf(2, x1 - x), r.y + r.height - 1 - y }, gfx_fade(c, 0.12f));
         }
-        gfx_line(x0, y0, x1, y1, 1.8f, c);
+        gfx_line(x0, y0, x1, y1, 1.5f, c);
     }
 }
 
@@ -203,23 +214,41 @@ static void paint_graph(Rectangle r, const void *data)
     graph(r, g->hist, g->color);
 }
 
-static void graph_block(const char *title, const char *value, Color vc, Graph g, float gw, float gh)
+// A small caption row: text on the left and on the right.
+static void caption(float width, float height, const char *left, const char *right)
+{
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIXED(height) }, .padding = { 0, 0, 3, 0 } } }) {
+        lay_text(FW_REGULAR, 11, T.text3, left);
+        lay_text_right(GROW, FW_REGULAR, 11, T.text3, right);
+    }
+}
+
+// Title and reading, the device behind them, and the last minute and a half.
+static void graph_block(const char *title, const char *value, const char *device, const char *unit,
+                        const char *top, Graph g, float gw, float gh)
 {
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(gw), FIT } } }) {
-        CLAY_AUTO_ID({ .layout.sizing = { GROW, FIXED(26) } }) {
-            lay_text(FW_SEMIBOLD, 15, T.text, title);
-            lay_text_right(GROW, FW_SEMIBOLD, 15, vc, value);
+        CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(gw), FIXED(30) }, .childGap = 10 } }) {
+            lay_text(FW_REGULAR, 20, T.text, title);
+            CLAY_AUTO_ID({ .layout.padding = { 0, 0, 7, 0 } }) { lay_text(FW_REGULAR, 13, T.text2, value); }
+            float room = gw - gfx_text_w(FW_REGULAR, 20, title) - gfx_text_w(FW_REGULAR, 13, value) - 40;
+            if (gfx_text_w(FW_REGULAR, 12, device) <= room)
+                CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 0, 0, 8, 0 } } }) {
+                    lay_text_right(GROW, FW_REGULAR, 12, T.text2, device);
+                }
         }
+        caption(gw, 18, unit, top);
         lay_paint(FIXED(gw), FIXED(gh), paint_graph, &g, sizeof g);
+        caption(gw, 16, TextFormat("%d seconds", (CPU_HISTORY - 1) * 3 / 2), "0");
     }
 }
 
 static void stat_block(float width, const char *label, const char *value)
 {
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(width), FIT } } }) {
-        lay_text(FW_REGULAR, 11.5f, T.text3, label);
-        lay_space(FIXED(0), FIXED(5.5f));
-        lay_text(FW_SEMIBOLD, 16, T.text, value);
+        lay_text(FW_REGULAR, 12, T.text2, label);
+        lay_space(FIXED(0), FIXED(5));
+        lay_text(FW_REGULAR, 18, T.text, value);
     }
 }
 
@@ -241,258 +270,237 @@ static void performance(float W, float height)
 
     // The figures wrap to fit the width; the graphs take what height is left,
     // side by side in a short, wide window. Whatever still does not fit scrolls.
-    int cols = (int)((W - 40) / 120);
+    float w = W - 32;
+    int cols = (int)(w / 130);
     cols = cols < 2 ? 2 : cols > 5 ? 5 : cols;
     int rows = (5 + cols - 1) / cols;
-    bool beside = W > 640 && height < 420;
-    float gh = beside ? height - 14 - 26 - 14 - rows * 44 - 4 : (height - 14 - 26 - 18 - 26 - 16 - rows * 44 - 4) / 2;
+    bool beside = W > 640 && height < 440;
+    float below = 12 + rows * 48 + 8; // the figures under the graphs
+    float gh = beside ? height - 4 - 64 - below : (height - 4 - 2 * 64 - 14 - below) / 2;
     gh = fmaxf(gh, 56);
-    float w = W - 40, gw = beside ? (w - 20) / 2 : w;
+    float gw = beside ? (w - 24) / 2 : w;
 
-    float content = (beside ? 26 + gh + 14 : 2 * (26 + gh) + 18 + 16) + rows * 44 + 14;
+    float content = 4 + (beside ? 64 + gh : 2 * (64 + gh) + 14) + below;
     perf_max = fmaxf(0, content - height);
     perf_scroll = fminf(perf_scroll, perf_max);
 
-    char cpu[32], mem[64];
+    char cpu[32], mem[64], total[32];
     snprintf(cpu, sizeof cpu, "%d%%", (int)lroundf(sys.cpu * 100));
-    snprintf(mem, sizeof mem, "%.1f of %.1f GB", sys.mem_used_gb, sys.mem_total_gb);
-    Color mem_color = gfx_rgb(T.dark ? 0x2DD4BF : 0x0F9D8A);
-    Graph cpu_graph = { sys.cpu_hist, T.accent }, mem_graph = { sys.mem_hist, mem_color };
+    snprintf(mem, sizeof mem, "%.1f GB (%d%%)", sys.mem_used_gb,
+             (int)lroundf(sys.mem_total_gb > 0 ? sys.mem_used_gb / sys.mem_total_gb * 100 : 0));
+    snprintf(total, sizeof total, "%.1f GB", sys.mem_total_gb);
+    Graph cpu_graph = { sys.cpu_hist, T.accent }, mem_graph = { sys.mem_hist, T.memory };
 
     CLAY(CLAY_ID("perf"), { .layout = { .layoutDirection = TTB, .sizing = { FIXED(W), FIXED(height) },
-                                        .padding = { 20, 20, 14, 0 } },
+                                        .padding = { 16, 16, 4, 0 } },
                             .clip = { .vertical = true, .childOffset = { 0, -perf_scroll } } }) {
         if (beside)
-            CLAY_AUTO_ID({ .layout.childGap = 20 }) {
-                graph_block("CPU", cpu, T.accent, cpu_graph, gw, gh);
-                graph_block("Memory", mem, mem_color, mem_graph, gw, gh);
+            CLAY_AUTO_ID({ .layout.childGap = 24 }) {
+                graph_block("CPU", cpu, cpu_model, "% Utilization", "100%", cpu_graph, gw, gh);
+                graph_block("Memory", mem, "", "Memory usage", total, mem_graph, gw, gh);
             }
         else {
-            graph_block("CPU", cpu, T.accent, cpu_graph, gw, gh);
-            lay_space(FIXED(0), FIXED(18));
-            graph_block("Memory", mem, mem_color, mem_graph, gw, gh);
+            graph_block("CPU", cpu, cpu_model, "% Utilization", "100%", cpu_graph, gw, gh);
+            lay_space(FIXED(0), FIXED(14));
+            graph_block("Memory", mem, "", "Memory usage", total, mem_graph, gw, gh);
         }
-        lay_space(FIXED(0), FIXED(beside ? 14 : 16));
+        lay_space(FIXED(0), FIXED(12));
         for (int row = 0; row < rows; row++)
-            CLAY_AUTO_ID({ .layout.sizing = { FIXED(w), FIXED(44) } }) {
+            CLAY_AUTO_ID({ .layout.sizing = { FIXED(w), FIXED(48) } }) {
                 for (int i = row * cols; i < 5 && i < (row + 1) * cols; i++) stat_block(w / cols, label[i], value[i]);
             }
     }
 }
 
-static Color heat(float v) // Windows-style cell tint
+// Cells are tinted in the accent colour, darker for heavier use.
+static Color heat(float v)
 {
-    return gfx_fade(T.accent, fminf(0.55f, v));
+    v = v < 0 ? 0 : v > 1 ? 1 : v;
+    return gfx_fade(T.accent, (T.dark ? 0.2f : 0.16f) + 0.42f * v);
 }
 
 // Where the columns go. They give way as the window narrows: first User, then PID.
 typedef struct {
-    float w, name, name_w;          // row width; name column and its text
-    float after_pid, after_user;    // gaps
-    float cpu_chip, mem_chip, between;
-    bool user, pid, tight;
+    float w, name, pid_w, user_w, cpu_w, mem_w;
+    bool pid, user, tight;
 } Columns;
 
-static Columns columns(float W)
+static Columns columns(float w)
 {
-    Columns c = { .w = W - 24 };
-    c.user = c.w >= 520, c.pid = c.w >= 420, c.tight = c.w < 360;
-    c.cpu_chip = c.tight ? 52 : 68, c.mem_chip = c.tight ? 68 : 88;
-    float cpu_left = c.w - (c.tight ? 82 : 110) + 6 - c.cpu_chip, mem_left = c.w - 2 - c.mem_chip;
-    float pid_left = c.w - (c.user ? 330 : 230), user_left = c.w - 260;
-    c.name = c.pid ? pid_left : cpu_left;
-    c.name_w = c.pid ? pid_left - 56 : cpu_left - 48;
-    c.after_pid = (c.user ? user_left : cpu_left) - (pid_left + 44);
-    c.after_user = cpu_left - (user_left + 80);
-    c.between = mem_left - (cpu_left + c.cpu_chip);
+    Columns c = { .w = w, .pid = w >= 400, .user = w >= 520, .tight = w < 340 };
+    c.pid_w = 68, c.user_w = 104, c.cpu_w = c.tight ? 58 : 76, c.mem_w = c.tight ? 72 : 96;
+    c.name = w - c.cpu_w - c.mem_w - 2 - (c.pid ? c.pid_w + 1 : 0) - (c.user ? c.user_w + 1 : 0);
     return c;
 }
 
-static void space(float w) { lay_space(FIXED(w), FIXED(0)); }
-
-// Header cell, clickable to sort when id is set.
-static void head_cell(float width, int id, int arg, int left, int right, bool align_right, bool active,
-                      const char *text)
+static void divider(float height)
 {
-    Color c = active ? T.text : T.text2;
-    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIXED(30) }, .padding = { left, right, 9, 0 } },
-                   .custom = lay_decor((Decor){ .hit = id, .arg = arg }) }) {
-        if (align_right) lay_text_right(GROW, FW_MEDIUM, 12, c, text);
-        else lay_text(FW_MEDIUM, 12, c, text);
+    CLAY_AUTO_ID({ .layout.sizing = { FIXED(1), FIXED(height) },
+                   .custom = lay_decor((Decor){ .fill = T.stroke }) }) {}
+}
+
+// A column header, clickable to sort. Numeric columns show the system total above the name.
+static void head_cell(Ui *u, float width, int sort, const char *label, const char *total, bool right)
+{
+    bool sorted = sort >= 0 && sort_key == sort;
+    Decor bg = { .hit = sort >= 0 ? ID_SORT : 0, .arg = sort,
+                 .fill = sort >= 0 && ui_hot(u, ID_SORT, sort) ? T.subtle : BLANK };
+    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(width), FIXED(HEAD_H) },
+                               .padding = { right ? 6 : 16, 8, 4, 0 } },
+                   .custom = lay_decor(bg) }) {
+        CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width - (right ? 14 : 24)), FIXED(22) },
+                                   .padding = { 0, 0, 1, 0 } } }) {
+            if (sorted) // names and PIDs ascend, use descends
+                lay_glyph(sort == 1 || sort == 2 ? "chevron-down" : "chevron-up", 9, T.text2);
+            if (total) lay_text_right(GROW, FW_REGULAR, 15, T.text, total);
+        }
+        if (right) lay_text_right(GROW, FW_REGULAR, 12, T.text2, label);
+        else lay_text(FW_REGULAR, 12, T.text2, label);
     }
 }
 
-static void chip(float width, Color tint, const char *text)
+static void text_cell(float width, Color c, const char *text, bool right)
 {
-    CLAY_AUTO_ID({ .layout.padding = { 0, 0, 2, 0 } }) {
-        CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIXED(24) }, .padding = { 0, 6, 6, 0 } },
-                       .custom = lay_decor((Decor){ .radius = 4, .fill = tint }) }) {
-            lay_text_right(GROW, FW_REGULAR, 12, T.text, text);
-        }
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIXED(ROW_H) }, .padding = { 10, 8, 7, 0 } } }) {
+        if (right) lay_text_right(GROW, FW_REGULAR, 12, c, text);
+        else lay_label(FW_REGULAR, 12, c, text);
+    }
+}
+
+static void heat_cell(float width, float v, const char *text)
+{
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIXED(ROW_H) }, .padding = { 0, 8, 7, 0 } },
+                   .custom = lay_decor((Decor){ .fill = heat(v) }) }) {
+        lay_text_right(GROW, FW_REGULAR, 12, T.text, text);
     }
 }
 
 static void process_row(Ui *u, const Proc *p, const Columns *c)
 {
-    Decor bg = { .radius = 6, .hit = ID_ROW, .arg = p->pid };
-    if (p->pid == selected_pid) {
-        bg.fill = T.accent_soft;
-        bg.border = 1;
-        bg.line = gfx_fade(T.accent, 0.7f);
-    } else if (ui_hot(u, ID_ROW, p->pid))
-        bg.fill = T.card_hover;
+    Decor bg = { .hit = ID_ROW, .arg = p->pid,
+                 .fill = p->pid == selected_pid ? T.accent_soft : ui_hot(u, ID_ROW, p->pid) ? T.subtle : BLANK };
     const App *app = apps_match(p->name);
     if (!strncmp(p->name, "winlose-app ", strlen("winlose-app ")))
         app = apps_find(TextFormat("winlose-%s", p->name + strlen("winlose-app ")));
 
-    CLAY_AUTO_ID({ .layout.sizing = { FIXED(c->w), FIXED(28) }, .custom = lay_decor(bg) }) {
-        CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(c->name), GROW }, .padding = { 10, 0, 0, 0 }, .childGap = 10 } }) {
-            CLAY_AUTO_ID({ .layout.padding = { 0, 0, 4, 0 } }) { lay_app(app, p->name, 20); }
-            CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(c->name_w), FIT }, .padding = { 0, 0, 8, 0 } } }) {
-                lay_label(FW_REGULAR, 13, T.text, app ? app->name : p->name);
+    CLAY_AUTO_ID({ .layout.sizing = { FIXED(c->w), FIXED(ROW_H) }, .custom = lay_decor(bg) }) {
+        CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(c->name), FIXED(ROW_H) }, .padding = { 16, 0, 6, 0 },
+                                   .childGap = 10 } }) {
+            // Processes without an icon get the generic one, as in Windows.
+            if (app && (app->builtin[0] || app->icon_file[0])) lay_app(app, app->name, 16);
+            else lay_appicon("app", 16);
+            CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(c->name - 48), FIT }, .padding = { 0, 0, 1, 0 } } }) {
+                lay_label(FW_REGULAR, 12.5f, T.text, app ? app->name : p->name);
             }
         }
         if (c->pid) {
-            CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(44), FIT }, .padding = { 0, 0, 8, 0 } } }) {
-                lay_text_right(GROW, FW_REGULAR, 12, T.text2, TextFormat("%d", p->pid));
-            }
-            space(c->after_pid);
+            divider(ROW_H);
+            text_cell(c->pid_w, T.text2, TextFormat("%d", p->pid), true);
         }
         if (c->user) {
-            CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(80), FIT }, .padding = { 0, 0, 8, 0 } } }) {
-                lay_label(FW_REGULAR, 12, T.text2, p->user);
-            }
-            space(c->after_user);
+            divider(ROW_H);
+            text_cell(c->user_w, T.text2, p->user, false);
         }
-        chip(c->cpu_chip, heat(p->cpu / 60.0f + 0.04f), TextFormat("%.1f%%", p->cpu));
-        space(c->between);
-        chip(c->mem_chip, heat(p->mem_mb / 1500.0f + 0.04f), TextFormat(c->tight ? "%.0f MB" : "%.1f MB", p->mem_mb));
+        divider(ROW_H);
+        heat_cell(c->cpu_w, p->cpu / 50.0f, TextFormat("%.1f%%", p->cpu));
+        divider(ROW_H);
+        heat_cell(c->mem_w, p->mem_mb / 800.0f, TextFormat(c->tight ? "%.0f MB" : "%.1f MB", p->mem_mb));
     }
 }
 
-#define ROW_H 30
-#define LIST_TOP 40 // below the column headers
+static float list_top(void) { return STRIP_H + TITLE_H + HEAD_H + 1; }
 
 static void processes(Ui *u, float W, float height)
 {
-    Columns c = columns(W);
-    float total_cpu = sys.cpu * 100, total_mem = sys.mem_total_gb > 0 ? sys.mem_used_gb / sys.mem_total_gb * 100 : 0;
-    float list_h = height - LIST_TOP;
-    scroll_max = fmaxf(0, nshown * ROW_H + 8 - list_h);
+    Columns c = columns(W - 12); // a gutter for the scrollbar
+    float total_mem = sys.mem_total_gb > 0 ? sys.mem_used_gb / sys.mem_total_gb * 100 : 0;
+    float list_h = height - HEAD_H - 1;
+    scroll_max = fmaxf(0, nshown * ROW_H - list_h);
     scroll = fminf(scroll, scroll_max);
 
-    lay_space(FIXED(0), FIXED(6));
-    CLAY_AUTO_ID({ .layout.padding = { 12, 0, 0, 0 } }) {
-        head_cell(c.name, ID_SORT, 0, 40, 0, false, sort_key == 0, "Name");
+    CLAY_AUTO_ID({ .layout.sizing = { FIXED(W), FIXED(HEAD_H) } }) {
+        head_cell(u, c.name, 0, "Name", NULL, false);
         if (c.pid) {
-            head_cell(44, ID_SORT, 3, 0, 0, true, sort_key == 3, "PID");
-            space(c.after_pid);
+            divider(HEAD_H);
+            head_cell(u, c.pid_w, 3, "PID", NULL, true);
         }
         if (c.user) {
-            head_cell(80, 0, 0, 0, 0, false, false, "User");
-            space(c.after_user);
+            divider(HEAD_H);
+            head_cell(u, c.user_w, -1, "User", NULL, false);
         }
-        head_cell(c.cpu_chip, ID_SORT, 1, 0, 6, true, sort_key == 1,
-                  TextFormat("CPU %d%%", (int)lroundf(total_cpu)));
-        space(c.between);
-        head_cell(c.mem_chip, ID_SORT, 2, 0, 6, true, sort_key == 2,
-                  TextFormat(c.tight ? "Mem %d%%" : "Memory %d%%", (int)lroundf(total_mem)));
+        divider(HEAD_H);
+        head_cell(u, c.cpu_w, 1, "CPU", TextFormat("%d%%", (int)lroundf(sys.cpu * 100)), true);
+        divider(HEAD_H);
+        head_cell(u, c.mem_w, 2, "Memory", TextFormat("%d%%", (int)lroundf(total_mem)), true);
     }
-    lay_space(FIXED(0), FIXED(1));
-    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(W), FIT }, .padding = { 12, 12, 0, 0 } } }) { lay_line(); }
-    lay_space(FIXED(0), FIXED(2));
+    CLAY_AUTO_ID({ .layout.sizing = { FIXED(W), FIXED(1) } }) { lay_line(); }
 
     // Only the rows in view are declared: hundreds of processes would not fit in a layout.
-    CLAY(CLAY_ID("processes"), { .layout = { .layoutDirection = TTB, .sizing = { FIXED(W), FIXED(list_h) },
-                                             .padding = { 12, 0, 4, 0 } },
+    CLAY(CLAY_ID("processes"), { .layout = { .layoutDirection = TTB, .sizing = { FIXED(W), FIXED(list_h) } },
                                  .clip = { .vertical = true, .childOffset = { 0, -scroll } } }) {
-        int first = (int)fmaxf(0, (scroll - 4) / ROW_H);
+        int first = (int)(scroll / ROW_H);
         lay_space(FIXED(0), FIXED(first * ROW_H));
-        for (int k = first; k < nshown && 4 + k * ROW_H - scroll <= list_h; k++)
+        for (int k = first; k < nshown && k * ROW_H - scroll <= list_h; k++)
             CLAY_AUTO_ID({ .layout.sizing = { FIT, FIXED(ROW_H) } }) { process_row(u, &procs[shown[k]], &c); }
     }
 }
 
-static void tab_button(Ui *u, int i, const char *label, float width)
+static void title_row(Ui *u, float width)
 {
-    Decor bg = { .radius = 7, .hit = ID_TAB, .arg = i,
-                 .fill = tab == i ? T.card_hover : ui_hot(u, ID_TAB, i) ? T.card : BLANK };
-    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIXED(32) }, .childAlignment.y = CENTER_Y },
-                   .custom = lay_decor(bg) }) {
-        lay_label_center(FW_MEDIUM, 13, T.text, label);
-        if (tab == i)
-            CLAY_AUTO_ID({ .layout.sizing = { FIXED(20), FIXED(3) },
-                           .floating = { .attachTo = CLAY_ATTACH_TO_PARENT,
-                                         .attachPoints = { CLAY_ATTACH_POINT_CENTER_BOTTOM,
-                                                           CLAY_ATTACH_POINT_CENTER_BOTTOM } },
-                           .custom = lay_decor((Decor){ .radius = 1.5f, .fill = T.accent }) }) {}
-    }
-}
-
-static void header(Ui *u, float W)
-{
-    static const char *tabs[] = { "Processes", "Performance" };
-    // Narrow windows turn the filter box and "End task" into buttons.
-    bool narrow = W < 560, searching = search_focus || search.text[0];
-    bool tiny = W < 300; // "End task" then stays in the row's right-click menu
-    float tw = W < 420 ? fminf(96, (W - (tiny ? 68 : 104)) / 2) : 112;
-    bool show_tabs = !(tab == 0 && narrow && searching);
-    bool can_end = selected_pid > 1;
-    LayField filter_field = { .field = &search, .placeholder = "Filter by name or PID", .focused = search_focus,
-                              .size = 12.5f, .pad = 32, .glyph = "search", .glyph_x = 10 };
-
-    CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(51) }, .padding = { 10, 0, 10, 0 } } }) {
-        if (show_tabs) {
-            tab_button(u, 0, tabs[0], tw);
-            space(6);
-            tab_button(u, 1, tabs[1], tw);
+    bool labels = width >= 440;
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIXED(TITLE_H) }, .padding = { 16, 8, 7, 0 },
+                               .childGap = 4 } }) {
+        CLAY_AUTO_ID({ .layout.padding = { 0, 0, 7, 0 } }) {
+            lay_text(FW_SEMIBOLD, 14, T.text, tab ? "Performance" : "Processes");
         }
-        if (tab == 0 && !narrow) {
-            float tabs_end = 10 + 2 * tw + 6, sx = fmaxf(250, W - 330), sw = fminf(206, W - 120 - sx);
-            space(sx - tabs_end);
-            lay_field(sw, 32, ID_SEARCH, filter_field); // stops short of "End task"
-            space(W - 112 - sx - sw);
-            lay_button(100, 32, can_end ? ID_END : 0, 0, "End task", "close", false);
-        } else if (tab == 0) {
-            if (searching)
-                lay_field(W - (tiny ? 20 : 60), 32, ID_SEARCH, filter_field);
-            else {
-                lay_space(GROW, FIXED(0));
-                lay_icon_button(32, 32, ID_SEARCH, 0, "search", 16, true);
-            }
-            if (!tiny) {
-                space(searching ? 8 : 4);
-                lay_icon_button(32, 32, can_end ? ID_END : 0, 0, "close", 16, can_end);
-                space(10);
-            } else
-                space(10);
-        }
+        lay_space(GROW, FIXED(0));
+        app_command(u, ID_RUN, "plus", labels ? "Run new task" : NULL, false, true);
+        if (!tab) app_command(u, ID_END, "close", labels ? "End task" : NULL, false, selected_pid > 1);
     }
 }
 
 static void draw(Win *w, Ui *u)
 {
     float W = (float)w->width, H = (float)w->height;
+    float nw = nav_width(W), cw = W - nw, ch = H - STRIP_H;
+    LayField filter_field = { .field = &search, .placeholder = "Type a name or PID to search",
+                              .focused = search_focus, .size = 13, .pad = 34, .glyph = "search", .glyph_x = 11 };
+
     lay_begin(u, W, H);
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(W), FIXED(H) } } }) {
-        CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(52) } },
-                       .custom = lay_decor((Decor){ .fill = T.sidebar }) }) {
-            header(u, W);
-            lay_line();
+        CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(W), FIXED(STRIP_H) }, .padding = { 0, 0, 4, 0 },
+                                   .childAlignment.x = CENTER_X } }) {
+            lay_field(fminf(380, W - 16), 32, ID_SEARCH, filter_field);
         }
-        if (tab == 0) processes(u, W, H - 52);
-        else performance(W, H - 52);
+        CLAY_AUTO_ID({ .layout.sizing = { FIXED(W), FIXED(ch) } }) {
+            CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(nw), FIXED(ch) },
+                                       .padding = { 4, 4, 2, 0 }, .childGap = 4 } }) {
+                app_nav_item(u, nw - 8, 36, ID_TAB, 0, "process", nw > 48 ? "Processes" : NULL, tab == 0, 0);
+                app_nav_item(u, nw - 8, 36, ID_TAB, 1, "performance", nw > 48 ? "Performance" : NULL, tab == 1, 0);
+            }
+            // Oversized by the corner radius, so that only the top left corner shows rounded.
+            Decor sheet = { .radius = 8, .fill = T.layer, .border = 1, .line = T.stroke };
+            CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(cw + 8), FIXED(ch + 8) } },
+                           .custom = lay_decor(sheet) }) {
+                title_row(u, cw);
+                if (tab == 0) processes(u, cw, ch - TITLE_H);
+                else performance(cw, ch - TITLE_H);
+            }
+        }
     }
     lay_end();
     if (tab == 0)
-        ui_scrollbar((Rectangle){ 0, 52 + LIST_TOP, W, H - 52 - LIST_TOP }, nshown * ROW_H + 8, scroll);
+        ui_scrollbar((Rectangle){ nw, list_top(), cw, H - list_top() }, nshown * ROW_H, scroll);
     else
-        ui_scrollbar((Rectangle){ 0, 52, W, H - 52 }, perf_max + H - 52, perf_scroll);
+        ui_scrollbar((Rectangle){ nw, STRIP_H + TITLE_H, cw, ch - TITLE_H }, perf_max + ch - TITLE_H, perf_scroll);
 }
+
+static void run_task(const char *cmd) { spawn(cmd); }
 
 static void press(Ui *u, const Hit *h, const Event *e)
 {
     search_focus = h->id == ID_SEARCH;
+    if (search_focus) tab = 0; // the box searches processes
     if (h->id == ID_ROW) selected_pid = h->arg;
 }
 
@@ -501,6 +509,7 @@ static void click(Ui *u, const Hit *h, const Event *e)
     switch (h->id) {
     case ID_TAB: tab = h->arg; break;
     case ID_END: end_task(); break;
+    case ID_RUN: app_prompt("Run new task", "", "Run", run_task); break;
     case ID_SORT:
         sort_key = h->arg;
         qsort(procs, nprocs, sizeof *procs, compare);
@@ -550,6 +559,7 @@ static bool key(const Event *e)
         return true;
     }
     if ((e->mods & MOD_CTRL) && e->sym == XKB_KEY_f) {
+        tab = 0;
         search_focus = true;
         return true;
     }
@@ -575,12 +585,13 @@ static void init(int argc, char **argv)
 {
     if (argc > 0 && !strcmp(argv[0], "performance")) tab = 1;
     apps_scan();
+    read_key("/proc/cpuinfo", "model name", cpu_model, sizeof cpu_model);
     sys_refresh();
     sys_sample_load();
     sample();
 }
 
 const AppDef monitor_app = {
-    .name = "monitor", .title = "Task Manager", .width = 780, .height = 540, .init = init, .draw = draw,
+    .name = "monitor", .title = "Task Manager", .width = 860, .height = 600, .init = init, .draw = draw,
     .press = press, .click = click, .context = context, .key = key, .scroll = scroll_list, .tick = tick,
 };

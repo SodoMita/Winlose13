@@ -1,4 +1,5 @@
-// Start menu: pinned apps, recent files, all-apps list and search-as-you-type
+// Start menu, laid out like Windows 11's: one scrolling page with Pinned,
+// Recommended and All, the account and power in a footer, and search-as-you-type
 // (apps, system commands, recent files and quick math).
 #include <dirent.h>
 #include <math.h>
@@ -9,11 +10,12 @@
 
 #include "shell.h"
 
-enum { ID_SEARCHBOX = 200, ID_ALL, ID_BACK, ID_APP, ID_RECENT, ID_RESULT, ID_USER, ID_POWER, ID_ALLAPP, ID_RAIL };
+enum { ID_SEARCHBOX = 200, ID_APP, ID_RECENT, ID_RESULT, ID_USER, ID_POWER, ID_ALLAPP, ID_PLACE };
 
-#define RAIL_W 62
+#define PAD 32        // margin of the page
+#define FOOTER_H 64
+#define CELL_W 82     // about one app in the grids
 
-enum { VIEW_HOME, VIEW_ALL };
 enum { R_APP, R_COMMAND, R_FILE, R_MATH, R_RUN };
 
 typedef struct {
@@ -44,7 +46,7 @@ static const struct {
 };
 
 static TextField query;
-static int view, selected;
+static int selected;
 static float scroll, scroll_max;
 static Result results[10];
 static int nresults;
@@ -229,7 +231,6 @@ static void open_start(void)
     scan_recent();
     collect_pinned();
     tf_set(&query, "");
-    view = VIEW_HOME;
     selected = 0;
     scroll = 0;
     nresults = 0;
@@ -239,33 +240,9 @@ static void open_start(void)
 
 static void section_title(const char *title, float height)
 {
-    CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(height) }, .padding = { 8, 0, 0, 0 } } }) {
-        lay_label(FW_SEMIBOLD, 13.5f, T.text, title);
-    }
-}
-
-// A section title with "All apps" or "Back" at the other end.
-static void header(Ui *u, const char *title, int id, float height)
-{
-    bool all = id == ID_ALL;
-    CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(height) }, .padding = { 8, 6, 0, 0 } } }) {
-        CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 0, 0, 6, 0 } } }) {
-            lay_label(FW_SEMIBOLD, 13.5f, T.text, title);
-        }
-        CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(all ? 90 : 70), FIXED(28) },
-                                   .padding = { all ? 14 : 10, 10, 0, 0 }, .childAlignment.y = CENTER_Y },
-                       .custom = lay_decor((Decor){ .radius = 6, .border = 1, .line = T.stroke, .hit = id,
-                                                    .fill = ui_hot(u, id, 0) ? T.card_hover : T.card }) }) {
-            if (all) {
-                lay_text(FW_MEDIUM, 12, T.text, "All apps");
-                lay_space(GROW, FIXED(0));
-                lay_glyph("chevron-right", 14, T.text);
-            } else {
-                lay_glyph("chevron-left", 14, T.text);
-                lay_space(FIXED(4), FIXED(0));
-                lay_text(FW_MEDIUM, 12, T.text, "Back");
-            }
-        }
+    CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(height) }, .padding = { 8, 0, 0, 0 },
+                               .childAlignment.y = CENTER_Y } }) {
+        lay_label(FW_SEMIBOLD, 14, T.text, title);
     }
 }
 
@@ -273,110 +250,96 @@ static void recent_item(Ui *u, int i, float width)
 {
     char ago[32];
     format_ago(recent[i].mtime, ago, sizeof ago);
-    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIXED(48) }, .padding = { 8, 8, 8, 0 }, .childGap = 8 },
-                   .custom = lay_decor((Decor){ .radius = 8, .hit = ID_RECENT, .arg = i,
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIXED(52) }, .padding = { 8, 8, 0, 0 }, .childGap = 12,
+                               .childAlignment.y = CENTER_Y },
+                   .custom = lay_decor((Decor){ .radius = 4, .hit = ID_RECENT, .arg = i,
                                                 .fill = ui_hot(u, ID_RECENT, i) ? T.card_hover : BLANK }) }) {
         lay_appicon(file_icon_name(recent[i].name, false), 32);
-        CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT }, .padding = { 0, 0, 1, 0 } } }) {
-            lay_label(FW_MEDIUM, 12.5f, T.text, recent[i].name);
-            lay_space(FIXED(0), FIXED(5.5f));
-            lay_text(FW_REGULAR, 11.5f, T.text3, ago);
+        CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT }, .childGap = 5 } }) {
+            lay_label(FW_REGULAR, 13, T.text, recent[i].name);
+            lay_text(FW_REGULAR, 12, T.text2, ago);
         }
     }
 }
 
-static void recent_files(Ui *u, float width)
+static void recent_files(Ui *u, const char *title, float width, int cols, int max_rows)
 {
-    section_title("Recent", 28);
+    section_title(title, 36);
     if (!nrecent) {
         CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 8, 0, 2, 0 } } }) {
-            lay_label(FW_REGULAR, 12.5f, T.text3, "Files you save in Documents, Downloads or Pictures show up here.");
+            lay_label(FW_REGULAR, 12, T.text2, "Files you save in Documents, Downloads or Pictures show up here.");
         }
         return;
     }
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .childGap = 4 } }) {
-        for (int row = 0; row * 2 < nrecent; row++)
-            CLAY_AUTO_ID({ .layout.childGap = 6 }) {
-                for (int i = row * 2; i < nrecent && i < row * 2 + 2; i++) recent_item(u, i, width / 2 - 6);
+        for (int row = 0; row * cols < nrecent && row < max_rows; row++)
+            CLAY_AUTO_ID({ 0 }) {
+                for (int i = row * cols; i < nrecent && i < (row + 1) * cols; i++)
+                    recent_item(u, i, floorf(width / cols));
             }
     }
 }
 
-static void pinned_cell(Ui *u, int i, float width)
+// An app in a grid: a 32px icon with its name underneath.
+static void app_cell(Ui *u, int id, int arg, const App *a, float width)
 {
-    bool held = ui_held(u, ID_APP, i);
-    Decor highlight = { .radius = 8 };
+    bool held = ui_held(u, id, arg);
+    Decor highlight = { .radius = 4 };
     if (held) highlight.fill = T.card_press;
-    else if (ui_hot(u, ID_APP, i)) highlight.fill = T.card_hover, highlight.border = 1, highlight.line = T.stroke;
-    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIXED(82) }, .padding = { 3, 3, 0, 0 } },
-                   .custom = lay_decor((Decor){ .hit = ID_APP, .arg = i }) }) {
+    else if (ui_hot(u, id, arg)) highlight.fill = T.card_hover, highlight.border = 1, highlight.line = T.stroke;
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIXED(84) }, .padding = { 0, 0, 2, 2 } },
+                   .custom = lay_decor((Decor){ .hit = id, .arg = arg }) }) {
         CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, GROW }, .padding = { 1, 1, 12, 0 },
                                    .childAlignment.x = CENTER_X },
                        .custom = lay_decor(highlight) }) {
-            CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(38), FIXED(38) }, .childAlignment = { CENTER_X, CENTER_Y } } }) {
-                lay_app(pinned[i], pinned[i]->name, held ? 34 : 38);
+            CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(32), FIXED(32) }, .childAlignment = { CENTER_X, CENTER_Y } } }) {
+                lay_app(a, a->name, held ? 28 : 32);
             }
-            lay_space(FIXED(0), FIXED(6));
-            CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(18) }, .childAlignment.y = CENTER_Y } }) {
-                lay_label_center(FW_REGULAR, 12, T.text, pinned[i]->name);
+            lay_space(FIXED(0), FIXED(10));
+            CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(14) }, .childAlignment.y = CENTER_Y } }) {
+                lay_label_center(FW_REGULAR, 12, T.text, a->name);
             }
         }
     }
 }
 
-static void view_home(Ui *u, float width, float height)
+// The whole page: Pinned, Recommended, then every app.
+static void view_home(Ui *u, float width)
 {
-    header(u, "Pinned", ID_ALL, 38);
-    int rows = height > 470 ? 3 : 2;
-    int cols = width < 540 ? 5 : 6; // fewer on portrait screens, so names fit
-    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(rows * 86) }, .childGap = 4 } }) {
-        for (int row = 0; row < rows; row++)
-            CLAY_AUTO_ID({ 0 }) {
-                for (int i = row * cols; i < npinned && i < (row + 1) * cols; i++) pinned_cell(u, i, width / cols);
-            }
-    }
-    lay_space(FIXED(0), FIXED(12));
-    recent_files(u, width);
-}
-
-static void app_row(Ui *u, int i, const App *a)
-{
-    CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(42) }, .padding = { 10, 10, 0, 0 }, .childGap = 12,
-                               .childAlignment.y = CENTER_Y },
-                   .custom = lay_decor((Decor){ .radius = 7, .hit = ID_ALLAPP, .arg = i,
-                                                .fill = ui_hot(u, ID_ALLAPP, i) ? T.card_hover : BLANK }) }) {
-        lay_app(a, a->name, 28);
-        lay_label(FW_REGULAR, 13, T.text, a->name);
-    }
-}
-
-// Every installed app under its initial letter, scrolling.
-static void view_all(Ui *u)
-{
-    header(u, "All apps", ID_BACK, 36);
-    CLAY(CLAY_ID("all-apps"), { .layout = { .layoutDirection = TTB, .sizing = { GROW, GROW }, .padding = { 4, 8, 0, 0 },
-                                            .childGap = 2 },
-                                .clip = { .vertical = true, .childOffset = { 0, -scroll } } }) {
-        unsigned letter = 0;
-        for (int i = 0; i < apps_count(); i++) {
-            const App *a = apps_get(i);
-            if (a->nodisplay) continue;
-            int cs;
-            unsigned first = (unsigned)GetCodepointNext(a->name, &cs);
-            if (first >= 'a' && first <= 'z') first -= 32;
-            if (first != letter) {
-                letter = first;
-                char l[8];
-                snprintf(l, sizeof l, "%.*s", cs, a->name);
-                if (l[0] >= 'a' && l[0] <= 'z') l[0] -= 32;
-                CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(28) }, .padding = { 10, 0, 10, 0 } } }) {
-                    lay_text(FW_SEMIBOLD, 12.5f, T.accent, l);
+    int cols = (int)(width / CELL_W); // fewer on narrow screens
+    cols = cols < 3 ? 3 : cols > 8 ? 8 : cols;
+    float cell = floorf(width / cols);
+    CLAY(CLAY_ID("start-page"), { .layout = { .layoutDirection = TTB, .sizing = { GROW, GROW },
+                                              .padding = { PAD, PAD, 0, 16 } },
+                                  .clip = { .vertical = true, .childOffset = { 0, -scroll } } }) {
+        section_title("Pinned", 36);
+        CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB } }) {
+            for (int row = 0; row * cols < npinned; row++)
+                CLAY_AUTO_ID({ 0 }) {
+                    for (int i = row * cols; i < npinned && i < (row + 1) * cols; i++)
+                        app_cell(u, ID_APP, i, pinned[i], cell);
+                }
+        }
+        lay_space(FIXED(0), FIXED(16));
+        recent_files(u, "Recommended", width, width >= 560 ? 3 : width >= 360 ? 2 : 1, 6);
+        lay_space(FIXED(0), FIXED(16));
+        section_title("All", 36);
+        CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB } }) {
+            int shown[cols], n = 0;
+            for (int i = 0; i <= apps_count(); i++) {
+                if (i < apps_count() && apps_get(i)->nodisplay) continue;
+                if (i < apps_count()) shown[n++] = i;
+                if (n == cols || (i == apps_count() && n)) {
+                    CLAY_AUTO_ID({ 0 }) {
+                        for (int k = 0; k < n; k++) app_cell(u, ID_ALLAPP, shown[k], apps_get(shown[k]), cell);
+                    }
+                    n = 0;
                 }
             }
-            app_row(u, i, a);
         }
     }
 }
+
 
 static void paint_marker(Rectangle r, const void *data)
 {
@@ -448,14 +411,17 @@ static void view_results(Ui *u, float width, float height)
     }
 }
 
-// Search mode before anything is typed.
-static void view_top(Ui *u, float width)
+// Search mode before anything is typed: as many top apps and recent files as fit.
+static void view_top(Ui *u, float width, float height)
 {
+    int apps = (int)((height - 30) / 46);
+    apps = apps < 1 ? 1 : apps > 6 ? 6 : apps;
+    if (apps > npinned) apps = npinned;
     lay_space(FIXED(0), FIXED(2));
     section_title("Top apps", 28);
-    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(6 * 46) }, .padding = { 2, 2, 0, 0 },
+    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(apps * 46) }, .padding = { 2, 2, 0, 0 },
                                .childGap = 2 } }) {
-        for (int i = 0; i < npinned && i < 6; i++)
+        for (int i = 0; i < apps; i++)
             CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width - 4), FIXED(44) }, .padding = { 12, 8, 0, 0 },
                                        .childGap = 14, .childAlignment.y = CENTER_Y },
                            .custom = lay_decor((Decor){ .radius = 8, .hit = ID_APP, .arg = i,
@@ -466,112 +432,122 @@ static void view_top(Ui *u, float width)
                 }
             }
     }
+    // The title takes 36px and each row 56.
+    int rows = (int)((height - 30 - apps * 46 - 14 - 36 + 4) / 56);
+    if (rows < 1) return;
     lay_space(FIXED(0), FIXED(14));
-    recent_files(u, width);
+    recent_files(u, "Recent", width, width >= 440 ? 2 : 1, rows);
 }
 
-/* ---------------------------------------------------------------- rail */
+/* ---------------------------------------------------------------- footer */
 
 static const struct {
     const char *label, *glyph, *dir;
-} rail[] = {
-    { "Home", "home", NULL },
+} places[] = {
     { "Documents", "document", "DOCUMENTS" },
     { "Downloads", "download", "DOWNLOAD" },
     { "Pictures", "image", "PICTURES" },
     { "Settings", "gear", "settings" },
 };
+#define NPLACES (int)(sizeof places / sizeof *places)
 
 static void paint_avatar(Rectangle r, const void *data)
 {
-    float cx = r.x + r.width / 2;
-    if (ui_hot(lay_ui(), ID_USER, 0)) gfx_circle(cx, r.y + 20, 22, T.card_hover);
-    gfx_gradient((Rectangle){ cx - 17, r.y + 3, 34, 34 }, 17, T.accent, gfx_rgb(0x2DD4BF), true);
+    gfx_circle(r.x + r.width / 2, r.y + r.height / 2, r.width / 2, T.accent);
     char initial[8];
     snprintf(initial, sizeof initial, "%.*s", utf8_next(user_name(), 0), user_name());
-    gfx_text_center(FW_SEMIBOLD, 15, (Rectangle){ cx - 17, r.y + 3, 34, 34 }, WHITE, initial);
+    gfx_text_center(FW_SEMIBOLD, 14, r, T.on_accent, initial);
 }
 
-// Slim left rail: account at the top, places in the middle, power at the bottom.
-static void rail_column(Ui *u, float panel_h)
+// Account on the left; folders, settings and power on the right.
+static void footer(Ui *u, float width)
 {
-    int count = (int)floorf((panel_h - 182) / 46) + 1; // the places that fit
-    count = count < 0 ? 0 : count > 5 ? 5 : count;
-    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(RAIL_W), GROW }, .padding = { 8, 0, 8, 8 } } }) {
-        CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, GROW }, .padding = { 0, 0, 10, 10 },
-                                   .childAlignment.x = CENTER_X },
-                       .custom = lay_decor((Decor){ .radius = 12, .fill = T.card }) }) {
-            CLAY_AUTO_ID({ .layout.sizing = { FIXED(40), FIXED(40) },
-                           .custom = lay_decor((Decor){ .paint = paint_avatar, .hit = ID_USER }) }) {}
-            lay_space(FIXED(0), FIXED(9));
-            CLAY_AUTO_ID({ .layout.sizing = { FIXED(28), FIXED(1) },
-                           .custom = lay_decor((Decor){ .fill = T.stroke }) }) {}
-            lay_space(FIXED(0), FIXED(8));
-            CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .childGap = 6 } }) {
-                for (int i = 0; i < count; i++) lay_icon_button(40, 40, ID_RAIL, i, rail[i].glyph, 18, true);
+    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(FOOTER_H) } } }) {
+        lay_line();
+        CLAY_AUTO_ID({ .layout = { .sizing = { GROW, GROW }, .padding = { PAD - 4, PAD - 8, 0, 0 },
+                                   .childGap = 4, .childAlignment.y = CENTER_Y } }) {
+            CLAY_AUTO_ID({ .layout = { .sizing = { FIT, FIXED(40) }, .padding = { 8, 12, 0, 0 }, .childGap = 12,
+                                       .childAlignment.y = CENTER_Y },
+                           .custom = lay_decor((Decor){ .radius = 4, .hit = ID_USER,
+                                                        .fill = ui_hot(u, ID_USER, 0) ? T.card_hover : BLANK }) }) {
+                CLAY_AUTO_ID({ .layout.sizing = { FIXED(32), FIXED(32) },
+                               .custom = lay_decor((Decor){ .paint = paint_avatar }) }) {}
+                lay_text(FW_REGULAR, 12, T.text, user_name());
             }
-            lay_space(FIXED(0), GROW);
-            lay_icon_button(40, 40, ID_POWER, 0, "power", 18, true);
+            lay_space(GROW, FIXED(0));
+            for (int i = 0; width >= 440 && i < NPLACES; i++)
+                lay_icon_button(40, 40, ID_PLACE, i, places[i].glyph, 16, true);
+            lay_icon_button(40, 40, ID_POWER, 0, "power", 16, true);
         }
     }
 }
 
-static void rail_tooltip(Ui *u, float x, float y, float panel_h)
+// The name of the footer button under the pointer, above it.
+static void footer_tooltip(Ui *u, float W, float H)
 {
     const char *tip = NULL;
-    float ty = 0;
-    if (u->hover_id == ID_RAIL && u->hover_arg < 5) tip = rail[u->hover_arg].label, ty = y + 82 + u->hover_arg * 46;
-    else if (u->hover_id == ID_USER) tip = user_name(), ty = y + 24;
-    else if (u->hover_id == ID_POWER) tip = "Power", ty = y + panel_h - 52;
-    if (!tip) return;
-    CLAY_AUTO_ID({ .layout = { .sizing = { FIT, FIXED(28) }, .padding = { 11, 11, 0, 0 }, .childAlignment.y = CENTER_Y },
-                   .floating = { .attachTo = CLAY_ATTACH_TO_ROOT, .offset = { x + RAIL_W + 4, ty }, .zIndex = 1 },
-                   .custom = lay_decor((Decor){ .radius = 7, .shadow = 8, .shadow_dy = 3, .glass = 1,
+    if (u->hover_id == ID_PLACE && u->hover_arg < NPLACES) tip = places[u->hover_arg].label;
+    else if (u->hover_id == ID_POWER) tip = "Power";
+    const Hit *h = tip ? ui_hit_of(u, u->hover_id, u->hover_arg) : NULL;
+    if (!h) return;
+    float w = gfx_text_w(FW_REGULAR, 12, tip) + 20;
+    lay_begin(u, W, H);
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(w), FIXED(28) }, .childAlignment = { CENTER_X, CENTER_Y } },
+                   .floating = AT(roundf(h->r.x + h->r.width / 2 - w / 2), h->r.y - 34),
+                   .custom = lay_decor((Decor){ .radius = 4, .shadow = 8, .shadow_dy = 3, .glass = 1,
                                                 .shadow_color = gfx_fade(T.shadow, 0.7f) }) }) {
         lay_text(FW_REGULAR, 12, T.text, tip);
     }
+    lay_end();
 }
 
 /* ---------------------------------------------------------------- panel */
 
 static void paint_search(Rectangle r, const void *data)
 {
-    tf_draw(r, &query, "Search apps, files and commands — try 1920*1080", true, 13.5f, 42);
-    gfx_glyph("search", r.x + 14, r.y + 13, 16, T.text2);
+    tf_draw(r, &query, "Search for apps, settings and documents", true, 14, 40);
+    gfx_glyph("search", r.x + 14, r.y + (r.height - 16) / 2, 16, T.text2);
 }
 
 static void draw_start(Win *w, Ui *u, float t)
 {
     float W = (float)w->width, H = (float)w->height;
-    float pw = fminf(700, W - 16), ph = fminf(search_mode ? 600 : 660, H - 16);
-    float x = cfg.center_taskbar ? roundf((W - pw) / 2) : 8;
-    float y = H - ph - 6 + (1 - t) * 24;
-    float body_w = pw - RAIL_W - 40, body_h = ph - 94;
+    float pw = fminf(720, W - 16), ph = fminf(search_mode ? 680 : 760, H - 16);
+    float x = cfg.center_taskbar ? roundf((W - pw) / 2) : 12;
+    float y = H - ph - 12 + (1 - t) * 40;
+    float body_w = pw - 2 * PAD, body_h = ph - 24 - 36 - 16 - FOOTER_H;
+    bool page = !query.text[0] && !search_mode;
 
     lay_begin(u, W, H);
-    Decor panel = panel_decor(18);
-    panel.shadow = 32;
-    CLAY_AUTO_ID({ .layout.sizing = { FIXED(pw), FIXED(ph) }, .floating = AT(x, y), .custom = lay_decor(panel) }) {
-        rail_column(u, ph);
-        CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, GROW }, .padding = { 20, 20, 20, 14 } } }) {
-            CLAY_AUTO_ID({ .layout.sizing = { GROW, FIXED(42) },
+    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(pw), FIXED(ph) } },
+                   .floating = AT(x, y), .custom = lay_decor(panel_decor(8)) }) {
+        CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { PAD, PAD, 24, 16 } } }) {
+            CLAY_AUTO_ID({ .layout.sizing = { GROW, FIXED(36) },
                            .custom = lay_decor((Decor){ .paint = paint_search, .hit = ID_SEARCHBOX }) }) {}
-            lay_space(FIXED(0), FIXED(16));
-            if (query.text[0]) view_results(u, body_w, body_h);
-            else if (view == VIEW_ALL) view_all(u);
-            else if (search_mode) view_top(u, body_w);
-            else view_home(u, body_w, body_h);
         }
+        if (page)
+            view_home(u, body_w);
+        else
+            // Clipped, so that nothing can push the footer out of the panel.
+            CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(body_h) },
+                                       .padding = { PAD, PAD, 0, 0 } },
+                           .clip = { .vertical = true } }) {
+                if (query.text[0]) view_results(u, body_w, body_h);
+                else view_top(u, body_w, body_h);
+            }
+        footer(u, body_w);
     }
-    rail_tooltip(u, x, y, ph);
     lay_end();
 
-    if (query.text[0] || view != VIEW_ALL) return;
-    Clay_ScrollContainerData list = Clay_GetScrollContainerData(CLAY_ID("all-apps"));
-    if (!list.found) return;
-    scroll_max = fmaxf(0, list.contentDimensions.height - list.scrollContainerDimensions.height);
-    if (scroll > scroll_max) scroll = scroll_max;
-    ui_scrollbar(lay_rect(CLAY_ID("all-apps")), list.contentDimensions.height, scroll);
+    if (page) {
+        Clay_ScrollContainerData list = Clay_GetScrollContainerData(CLAY_ID("start-page"));
+        if (list.found) {
+            scroll_max = fmaxf(0, list.contentDimensions.height - list.scrollContainerDimensions.height);
+            if (scroll > scroll_max) scroll = scroll_max;
+            ui_scrollbar(lay_rect(CLAY_ID("start-page")), list.contentDimensions.height, scroll);
+        }
+    }
+    footer_tooltip(u, W, H);
 }
 
 enum { M_LOCK = 1, M_SLEEP, M_RESTART, M_SHUTDOWN, M_SIGNOUT };
@@ -585,11 +561,6 @@ static void power_action(int id)
 static void click_start(Ui *u, const Hit *h, const Event *e)
 {
     switch (h->id) {
-    case ID_ALL:
-        view = VIEW_ALL;
-        scroll = 0;
-        break;
-    case ID_BACK: view = VIEW_HOME; break;
     case ID_APP: {
         const App *a = pinned[h->arg];
         popup_close();
@@ -614,11 +585,11 @@ static void click_start(Ui *u, const Hit *h, const Event *e)
         popup_close();
         spawn("exec winlose-app settings system");
         break;
-    case ID_RAIL: {
-        const char *dir = rail[h->arg].dir;
+    case ID_PLACE: {
+        const char *dir = places[h->arg].dir;
         popup_close();
-        if (dir && !strcmp(dir, "settings")) shell_launch("winlose-settings");
-        else open_path(dir ? user_dir(dir) : home_dir());
+        if (!strcmp(dir, "settings")) shell_launch("winlose-settings");
+        else open_path(user_dir(dir));
         break;
     }
     case ID_POWER: {
@@ -629,8 +600,8 @@ static void click_start(Ui *u, const Hit *h, const Event *e)
             { "Shut down", "power", NULL, M_SHUTDOWN, .disabled = !shell_power_available("shutdown") },
             { "Sign out", "logout", NULL, M_SIGNOUT, .disabled = !shell_power_available("signout") },
         };
-        Rectangle r = h->r;
-        menu_show(r.x + r.width + 8, r.y + r.height - menu_height(m, 5), m, 5, power_action);
+        Rectangle r = h->r; // above the button
+        menu_show(r.x + r.width / 2 - menu_width(m, 5) / 2, r.y - menu_height(m, 5) - 8, m, 5, power_action);
         break;
     }
     default: break;
@@ -643,10 +614,6 @@ static bool key_start(const Event *e)
         if (query.text[0]) {
             tf_set(&query, "");
             nresults = 0;
-            return true;
-        }
-        if (view == VIEW_ALL) {
-            view = VIEW_HOME;
             return true;
         }
         return false;
@@ -672,7 +639,7 @@ static bool key_start(const Event *e)
 
 static void scroll_start(const Event *e)
 {
-    if (view != VIEW_ALL || query.text[0]) return;
+    if (query.text[0] || search_mode) return;
     scroll += e->scroll * 3;
     if (scroll < 0) scroll = 0;
     if (scroll > scroll_max) scroll = scroll_max;

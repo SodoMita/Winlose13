@@ -1,26 +1,42 @@
 # Winlose13
 
-A glass desktop for Wayland, written in C and running on [labwc](https://github.com/labwc/labwc):
+A Windows 11 style desktop for Wayland, written in C and running on [labwc](https://github.com/labwc/labwc):
 a shell (taskbar, Start menu, notifications, widgets, snap layouts, desktop icons) and six apps
 (Files, Notepad, Photos, Calculator, Task Manager, Settings). It draws with
-[raylib](https://github.com/raysan5/raylib) on OpenGL ES 2 and lays out the UI with
-[Clay](https://github.com/nicbarker/clay).
+[raylib](https://github.com/raysan5/raylib) on OpenGL ES 2, renders text with FreeType and lays
+out the UI with [Clay](https://github.com/nicbarker/clay).
 
 ## Build
 
 CMake downloads raylib and Clay when it configures. On Debian 13:
 
 ```sh
-sudo apt install build-essential cmake git pkg-config libwayland-dev libwayland-bin \
-    libxkbcommon-dev libegl-dev libgles-dev libwebp-dev libdbus-1-dev librsvg2-bin webp
+sudo apt install build-essential cmake git pkg-config python3 libwayland-dev libwayland-bin \
+    libxkbcommon-dev libegl-dev libgles-dev libwebp-dev libfreetype-dev libdbus-1-dev librsvg2-bin webp
 cmake -S . -B build
 cmake --build build --parallel
 ```
 
+## Windows fonts (optional)
+
+For the closest match, Winlose13 uses Segoe UI Variable and Segoe Fluent Icons. They belong to
+Microsoft and are not part of this repository. This downloads them from Microsoft into
+`~/.local/share/fonts/winlose13-segoe`:
+
+```sh
+cmake --build build --target fonts    # once installed: winlose-fonts
+```
+
+It shows Microsoft's licence and installs only if you type `yes`. Read it first: it allows the
+fonts only to design, develop and test programs that run on Microsoft platforms, which a Linux
+desktop is not, and it does not allow passing them on. (`-DWINLOSE_ACCEPT_MS_EULA=ON` accepts it
+and downloads during the build.) Without these fonts Winlose13 uses the included Inter font and
+Lucide icons.
+
 ## Run
 
 Running needs labwc. `foot` (terminal), `swaylock` (lock screen) and `grim` (screen capture)
-are optional.
+are optional. The terminal uses Cascadia Mono if it is installed.
 
 ```sh
 session/winlose-session                          # from the source tree

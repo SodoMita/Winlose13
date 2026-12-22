@@ -15,22 +15,29 @@
 enum { PAGE_SYSTEM, PAGE_PERSONAL, PAGE_TASKBAR, PAGE_NOTIFY, PAGE_ABOUT, PAGE_COUNT };
 enum {
     ID_NAV = 10, ID_VOL, ID_MUTE, ID_BRIGHT, ID_WIFI, ID_BT, ID_NIGHT, ID_THEME, ID_ACCENT, ID_WALL, ID_BROWSE,
-    ID_ALIGN, ID_FLOAT, ID_SEARCH, ID_TASKVIEW, ID_WIDGETS, ID_CLOCK, ID_DND, ID_TEST, ID_PINS
+    ID_ALIGN, ID_FLOAT, ID_SEARCH, ID_TASKVIEW, ID_WIDGETS, ID_CLOCK, ID_DND, ID_TEST, ID_PINS, ID_FIND
 };
 
-static const struct { const char *glyph, *label, *arg; } pages[PAGE_COUNT] = {
-    { "monitor", "System", "system" },
-    { "palette", "Personalization", "personalization" },
-    { "taskbar", "Taskbar", "taskbar" },
-    { "bell", "Notifications", "notifications" },
-    { "info", "About", "about" },
+// keywords: what "Find a setting" matches besides the page name.
+static const struct { const char *glyph, *label, *arg; unsigned color; const char *keywords; } pages[PAGE_COUNT] = {
+    { "monitor", "System", "system", 0x0078D4,
+      "display resolution scale brightness night light sound volume mute network wi-fi bluetooth devices" },
+    { "palette", "Personalization", "personalization", 0xCA5010,
+      "theme mode dark light accent color colour background wallpaper picture" },
+    { "taskbar", "Taskbar", "taskbar", 0x038387,
+      "alignment start center left floating search box task view widgets clock 24-hour" },
+    { "bell", "Notifications", "notifications", 0xC19C00, "do not disturb focus alerts test" },
+    { "info", "About", "about", 0x5C6E85,
+      "device name operating system kernel processor memory storage session version" },
 };
 
-static const unsigned accents[] = { 0x7C6CFF, 0x3B82F6, 0x0EA5B7, 0x22A46A, 0xD97706, 0xEA580C, 0xDC3545, 0xDB2777, 0x6B7287 };
+static const unsigned accents[] = { 0x0078D4, 0x8E8CD8, 0x00B7C3, 0x107C10, 0xF7630C, 0xD13438, 0xE3008C, 0x744DA9, 0x69797E };
 
 static int page;
 static float scroll, scroll_max;
 static Rectangle vol_rect, bright_rect;
+static TextField find; // "Find a setting"
+static bool find_focus;
 
 typedef struct {
     char path[700];
@@ -56,11 +63,7 @@ static void add_wall(const char *value, const char *path)
     Wall *w = &walls[nwalls++];
     str_copy(w->value, sizeof w->value, value);
     str_copy(w->path, sizeof w->path, path);
-    float want = 16.0f / 9.0f, have = (float)img.width / img.height;
-    Rectangle crop = { 0, 0, (float)img.width, (float)img.height };
-    if (have > want) crop.width = img.height * want, crop.x = (img.width - crop.width) / 2;
-    else crop.height = img.width / want, crop.y = (img.height - crop.height) / 2;
-    ImageCrop(&img, crop);
+    gfx_crop_cover(&img, 16, 9);
     ImageResize(&img, 320, 180);
     w->thumb = LoadTextureFromImage(img);
     SetTextureFilter(w->thumb, TEXTURE_FILTER_BILINEAR);
@@ -73,8 +76,8 @@ static void load_walls(void)
     for (int i = 0; i < nwalls; i++) UnloadTexture(walls[i].thumb);
     nwalls = 0;
     char path[900];
-    const char *bundled[] = { "night-glass.webp", "morning-glass.webp" };
-    for (int i = 0; i < 2; i++) {
+    const char *bundled[] = { "bloom-light.webp", "bloom-dark.webp", "morning-glass.webp", "night-glass.webp" };
+    for (int i = 0; i < 4; i++) {
         snprintf(path, sizeof path, "%s/wallpapers/%s", asset_dir(), bundled[i]);
         add_wall(bundled[i], path);
     }
@@ -115,7 +118,7 @@ static void space(float w, float h) { lay_space(FIXED(w), FIXED(h)); }
 static void heading(const char *text)
 {
     CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(30) }, .padding = { 2, 0, 6, 0 } } }) {
-        lay_text(FW_SEMIBOLD, 13, T.text, text);
+        lay_text(FW_SEMIBOLD, 14, T.text, text);
     }
 }
 
@@ -131,7 +134,7 @@ static void control_slot(float width, float top, Control control, const void *da
 
 static void paint_sub(Rectangle r, const void *data)
 {
-    gfx_text_wrap(FW_REGULAR, 11.5f, r.x, r.y, r.width, 3, T.text3, data);
+    gfx_text_wrap(FW_REGULAR, 12, r.x, r.y, r.width, 3, T.text2, data);
 }
 
 // A card with glyph, title and subtitle. The control goes right of the text,
@@ -144,11 +147,11 @@ static void row(Flow *f, const char *glyph, const char *title, const char *sub, 
     float tx = tight ? 16 : 52;
     bool below = control_w > 0 && f->w - tx - control_w - 30 < 110;
     float text_w = f->w - tx - (below || !control_w ? 16 : control_w + 30);
-    int lines = sub ? gfx_text_wrap(FW_REGULAR, 11.5f, 0, 0, text_w, 3, BLANK, sub) : 0;
+    int lines = sub ? gfx_text_wrap(FW_REGULAR, 12, 0, 0, text_w, 3, BLANK, sub) : 0;
     float text_h = 58 + (lines > 1 ? (lines - 1) * 16 : 0);
     float title_y = sub ? 14 : text_h / 2 - 7;
 
-    Decor card = { .radius = 9, .fill = T.card, .border = 1, .line = T.stroke };
+    Decor card = { .radius = 4, .fill = T.card, .border = 1, .line = T.stroke };
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(f->w), FIXED(text_h + (below ? 36 : 0)) } },
                    .custom = lay_decor(card) }) {
         CLAY_AUTO_ID({ .layout.sizing = { GROW, FIXED(below ? text_h - 6 : text_h) } }) {
@@ -158,7 +161,7 @@ static void row(Flow *f, const char *glyph, const char *title, const char *sub, 
             }
             CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(text_w), FIT },
                                        .padding = { 0, 0, (uint16_t)title_y, 0 } } }) {
-                lay_label(FW_REGULAR, 13.5f, T.text, title);
+                lay_label(FW_REGULAR, 14, T.text, title);
                 if (sub) {
                     space(0, 5.5f);
                     lay_paint(FIXED(text_w), FIXED(lines * 16), paint_sub, sub, strlen(sub) + 1);
@@ -265,15 +268,15 @@ static void page_system(Flow *f)
 static void paint_mode(Rectangle r, const void *data)
 {
     bool dark = *(const bool *)data, selected = cfg.dark == dark, hot = ui_hot(lay_ui(), ID_THEME, dark);
-    gfx_box(r, 10, dark ? gfx_rgb(0x14132a) : gfx_rgb(0xdfe3f7), selected ? 2.5f : 1,
+    gfx_box(r, 10, dark ? gfx_rgb(0x0A1E46) : gfx_rgb(0xD6E8F9), selected ? 2.5f : 1,
             selected ? T.accent : hot ? T.text3 : T.stroke_strong);
     Rectangle w = { r.x + 22, r.y + 14, r.width - 44, r.height - 34 };
-    gfx_rect(w, 6, dark ? gfx_rgb(0x262533) : WHITE);
-    gfx_rect((Rectangle){ w.x + 8, w.y + 8, w.width * 0.4f, 6 }, 3, dark ? gfx_rgb(0x8884a0) : gfx_rgb(0x8b879d));
-    gfx_rect((Rectangle){ w.x + 8, w.y + 20, w.width * 0.7f, 5 }, 2.5f, dark ? gfx_rgb(0x4a475c) : gfx_rgb(0xd5d2e0));
+    gfx_rect(w, 6, dark ? gfx_rgb(0x2B2B2B) : WHITE);
+    gfx_rect((Rectangle){ w.x + 8, w.y + 8, w.width * 0.4f, 6 }, 3, dark ? gfx_rgb(0x9D9D9D) : gfx_rgb(0x8A8A8A));
+    gfx_rect((Rectangle){ w.x + 8, w.y + 20, w.width * 0.7f, 5 }, 2.5f, dark ? gfx_rgb(0x4D4D4D) : gfx_rgb(0xD6D6D6));
     gfx_rect((Rectangle){ w.x + w.width - 42, w.y + w.height - 16, 34, 9 }, 4.5f, T.accent);
     gfx_rect((Rectangle){ r.x + r.width / 2 - 26, r.y + r.height - 13, 52, 7 }, 3.5f,
-             dark ? gfx_rgb(0x34324a) : WHITE);
+             dark ? gfx_rgb(0x2B2B2B) : WHITE);
 }
 
 static void paint_accent(Rectangle r, const void *data)
@@ -391,30 +394,9 @@ static void page_notify(Flow *f)
         have_cmd("notify-send") ? 108 : 150, test_control, NULL);
 }
 
-static void read_line_value(const char *file, const char *key, char *out, size_t n)
-{
-    char line[512];
-    FILE *fp = fopen(file, "r");
-    if (!fp) return;
-    size_t kl = strlen(key);
-    while (fgets(line, sizeof line, fp))
-        if (!strncmp(line, key, kl)) {
-            char *v = line + kl;
-            while (*v == ' ' || *v == '\t' || *v == ':' || *v == '=') v++;
-            v[strcspn(v, "\r\n")] = 0;
-            if (*v == '"') {
-                v++;
-                v[strcspn(v, "\"")] = 0;
-            }
-            str_copy(out, n, v);
-            break;
-        }
-    fclose(fp);
-}
-
 static void paint_about(Rectangle r, const void *data)
 {
-    gfx_text_wrap(FW_REGULAR, 12.5f, r.x, r.y, r.width, 4, gfx_rgba(0xffffff, 220), data);
+    gfx_text_wrap(FW_REGULAR, 12.5f, r.x, r.y, r.width, 4, T.text2, data);
 }
 
 static void page_about(Flow *f)
@@ -422,23 +404,22 @@ static void page_about(Flow *f)
     static char host[128], os[128], kernel[160], cpu[160], session[64];
     if (!host[0]) {
         gethostname(host, sizeof host - 1);
-        read_line_value("/etc/os-release", "PRETTY_NAME", os, sizeof os);
+        read_key("/etc/os-release", "PRETTY_NAME", os, sizeof os);
         struct utsname un;
         if (uname(&un) == 0) snprintf(kernel, sizeof kernel, "%s %s (%s)", un.sysname, un.release, un.machine);
-        read_line_value("/proc/cpuinfo", "model name", cpu, sizeof cpu);
+        read_key("/proc/cpuinfo", "model name", cpu, sizeof cpu);
         const char *ver = getenv("LABWC_VER");
-        snprintf(session, sizeof session, "labwc %s · Wayland", ver ? ver : "");
+        snprintf(session, sizeof session, "labwc%s%s · Wayland", ver && *ver ? " " : "", ver ? ver : "");
     }
-    const char *about = "A glass desktop drawn with raylib on Wayland";
+    const char *about = "A desktop drawn with raylib on Wayland";
     int lines = gfx_text_wrap(FW_REGULAR, 12.5f, 0, 0, f->w - 108, 4, BLANK, about);
-    Decor head = { .radius = 12, .fill = gfx_fade(T.accent, 0.9f),
-                   .fill2 = gfx_fade(gfx_mix(T.accent, gfx_rgb(0x2DD4BF), 0.65f), 0.9f) };
+    Decor head = { .radius = 4, .fill = T.card, .border = 1, .line = T.stroke };
     CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(f->w), FIXED(fmaxf(92, 66 + lines * 17.5f)) }, .childGap = 16 },
                    .custom = lay_decor(head) }) {
         CLAY_AUTO_ID({ .layout.padding = { 20, 0, 18, 0 } }) { lay_appicon("winlose", 56); }
         CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(f->w - 104), FIT },
                                    .padding = { 0, 0, 22, 0 } } }) {
-            lay_label(FW_DISPLAY, 24, WHITE, "Winlose13");
+            lay_label(FW_DISPLAY, 24, T.text, "Winlose13");
             space(0, 10);
             lay_paint(FIXED(f->w - 108), FIXED(lines * 17.5f), paint_about, about, strlen(about) + 1);
         }
@@ -454,7 +435,7 @@ static void page_about(Flow *f)
     };
     bool stacked = f->w < 420; // labels above their values
     float step = stacked ? 42 : 30;
-    Decor card = { .radius = 9, .fill = T.card, .border = 1, .line = T.stroke };
+    Decor card = { .radius = 4, .fill = T.card, .border = 1, .line = T.stroke };
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(f->w), FIXED(14 + 7 * step) },
                                .padding = { 18, 16, stacked ? 12 : 16, 0 } },
                    .custom = lay_decor(card) }) {
@@ -476,39 +457,81 @@ static void page_about(Flow *f)
     space(0, 8);
 }
 
-// The account badge and the page list.
+static bool page_matches(int i)
+{
+    return !find.text[0] || str_match_score(pages[i].label, find.text) || str_match_score(pages[i].keywords, find.text);
+}
+
+// The account badge, "Find a setting" and the page list.
 static void sidebar(Ui *u, float side, float H)
 {
     bool short_window = H < 340; // no room for the account badge
-    Color teal = gfx_rgb(0x2DD4BF);
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(side), FIXED(H) } },
                    .custom = lay_decor((Decor){ .fill = T.sidebar }) }) {
         if (short_window) space(0, 8);
         else
-            CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(76) },
-                                       .padding = { side < SIDE ? (uint16_t)((side - 40) / 2) : 16, 0, 16, 0 },
-                                       .childGap = 10 } }) {
+            CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(72) },
+                                       .padding = { side < SIDE ? (uint16_t)((side - 48) / 2) : 14, 0, 10, 0 },
+                                       .childGap = 12 } }) {
                 char initial[8];
                 snprintf(initial, sizeof initial, "%.*s", utf8_next(user_name(), 0), user_name());
-                Decor badge = { .radius = 20, .fill = T.accent, .fill2 = teal, .vertical = true };
-                CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(40), FIXED(40) }, .childAlignment.y = CENTER_Y },
+                Decor badge = { .radius = 24, .fill = T.accent };
+                CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(48), FIXED(48) }, .childAlignment.y = CENTER_Y },
                                .custom = lay_decor(badge) }) {
-                    lay_label_center(FW_SEMIBOLD, 16, WHITE, initial);
+                    lay_label_center(FW_SEMIBOLD, 18, T.on_accent, initial);
                 }
                 if (side == SIDE)
-                    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(SIDE - 76), FIT },
-                                               .padding = { 0, 0, 4, 0 } } }) {
-                        lay_label(FW_SEMIBOLD, 13.5f, T.text, user_name());
-                        space(0, 5.5f);
-                        lay_text(FW_REGULAR, 11.5f, T.text3, "Local account");
+                    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(SIDE - 88), FIT },
+                                               .padding = { 0, 0, 8, 0 } } }) {
+                        lay_label(FW_SEMIBOLD, 14, T.text, user_name());
+                        space(0, 5);
+                        lay_text(FW_REGULAR, 12, T.text2, "Local account");
                     }
+            }
+        if (side == SIDE && !short_window)
+            CLAY_AUTO_ID({ .layout.padding = { 8, 8, 4, 8 } }) {
+                LayField field = { .field = &find, .placeholder = "Find a setting", .focused = find_focus, .size = 14,
+                                   .pad = 34, .glyph = "search", .glyph_x = 11 };
+                lay_field(side - 16, 32, ID_FIND, field);
             }
         CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .padding = { 8, 8, 0, 0 }, .childGap = 4 } }) {
             for (int i = 0; i < PAGE_COUNT; i++)
-                app_nav_item(u, side - 16, 34, ID_NAV, i, pages[i].glyph, side == SIDE ? pages[i].label : NULL,
-                             page == i);
+                if (page_matches(i))
+                    app_nav_item(u, side - 16, 36, ID_NAV, i, pages[i].glyph, side == SIDE ? pages[i].label : NULL,
+                                 page == i, pages[i].color);
         }
     }
+}
+
+static void open_page(int i)
+{
+    page = i;
+    scroll = 0;
+    if (page == PAGE_PERSONAL) load_walls();
+}
+
+static bool key(const Event *e)
+{
+    if (!find_focus) {
+        if ((e->mods & MOD_CTRL) && e->sym == XKB_KEY_f) return find_focus = true;
+        return false;
+    }
+    if (e->sym == XKB_KEY_Escape) {
+        tf_set(&find, "");
+        find_focus = false;
+        return true;
+    }
+    if (e->sym == XKB_KEY_Return || e->sym == XKB_KEY_KP_Enter) {
+        for (int i = 0; i < PAGE_COUNT; i++)
+            if (page_matches(i)) {
+                open_page(i);
+                tf_set(&find, "");
+                find_focus = false;
+                break;
+            }
+        return true;
+    }
+    return tf_key(&find, e);
 }
 
 static void draw(Win *w, Ui *u)
@@ -524,8 +547,8 @@ static void draw(Win *w, Ui *u)
     CLAY_AUTO_ID({ .layout.sizing = { FIXED(W), FIXED(H) } }) {
         sidebar(u, side, H);
         CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(view.width), FIXED(H) } } }) {
-            CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(56) }, .padding = { (uint16_t)inset, 8, 18, 0 } } }) {
-                lay_label(FW_DISPLAY, 22, T.text, pages[page].label);
+            CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(56) }, .padding = { (uint16_t)inset, 8, 14, 0 } } }) {
+                lay_label(FW_DISPLAY, 28, T.text, pages[page].label);
             }
             CLAY(CLAY_ID("view"), { .layout = { .sizing = { GROW, FIXED(view.height) },
                                                 .padding = { (uint16_t)inset, 0, 4, 0 } },
@@ -556,12 +579,9 @@ static void draw(Win *w, Ui *u)
 
 static void click(Ui *u, const Hit *h, const Event *e)
 {
+    find_focus = h->id == ID_FIND;
     switch (h->id) {
-    case ID_NAV:
-        page = h->arg;
-        scroll = 0;
-        if (page == PAGE_PERSONAL) load_walls();
-        break;
+    case ID_NAV: open_page(h->arg); break;
     case ID_MUTE: sys_toggle_mute(); break;
     case ID_WIFI: sys_set_wifi(!sys.wifi_on); break;
     case ID_BT: sys_set_bluetooth(!sys.bt_on); break;
@@ -628,5 +648,5 @@ static void init(int argc, char **argv)
 
 const AppDef settings_app = {
     .name = "settings", .title = "Settings", .width = 920, .height = 630, .init = init, .draw = draw, .click = click,
-    .drag = drag, .scroll = scroll_page, .tick = tick,
+    .drag = drag, .key = key, .scroll = scroll_page, .tick = tick,
 };

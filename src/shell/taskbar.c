@@ -10,7 +10,7 @@ enum { TB_START = 10, TB_SEARCH, TB_TASKVIEW, TB_APP, TB_TRAY, TB_CLOCK, TB_WIDG
        TB_LAYOUT };
 
 #define BTN_W 44
-#define SEARCH_W 172
+#define SEARCH_W 200
 #define MAX_ENTRIES 32
 #define MAX_WINS 16
 
@@ -113,8 +113,8 @@ typedef struct {
 static void paint_button(Rectangle r, const void *data)
 {
     const ButtonState *s = data;
-    if (s->held) gfx_rect(r, 8, T.card_press);
-    else if (s->hot || s->open) gfx_box(r, 8, T.card_hover, 1, T.stroke);
+    if (s->held) gfx_box(r, 4, T.card_press, 1, T.stroke);
+    else if (s->hot || s->open) gfx_box(r, 4, T.card_hover, 1, T.stroke);
 }
 
 // A 40px taskbar button with hover, pressed and "flyout open" states.
@@ -132,7 +132,7 @@ static Clay_ElementDeclaration island(float height, Clay_Padding padding, uint16
 {
     Decor d = { .hit = TB_PANEL };
     if (cfg.floating_taskbar)
-        d = (Decor){ .hit = TB_PANEL, .radius = 14, .shadow = 14, .shadow_dy = 5,
+        d = (Decor){ .hit = TB_PANEL, .radius = 8, .shadow = 14, .shadow_dy = 5,
                      .shadow_color = gfx_fade(T.shadow, 0.8f), .glass = 0.97f };
     if (nislands < 3) d.out = &islands[nislands++];
     return (Clay_ElementDeclaration){
@@ -166,15 +166,15 @@ static void widgets_island(const BarLayout *l, float height)
 
 static void search_box(void)
 {
-    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(SEARCH_W + 2), FIXED(40) }, .padding = { 2, 0, 0, 0 },
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(SEARCH_W + 8), FIXED(40) }, .padding = { 4, 0, 0, 0 },
                                .childAlignment.y = CENTER_Y } }) {
         bool hot = ui_hot(&ui, TB_SEARCH, 0) || popup_is(POP_SEARCH);
-        CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(SEARCH_W), FIXED(36) }, .padding = { 12, 0, 0, 0 },
-                                   .childGap = 8, .childAlignment.y = CENTER_Y },
-                       .custom = lay_decor((Decor){ .radius = 18, .fill = hot ? T.card_hover : T.card,
+        CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(SEARCH_W), FIXED(32) }, .padding = { 12, 0, 0, 0 },
+                                   .childGap = 10, .childAlignment.y = CENTER_Y },
+                       .custom = lay_decor((Decor){ .radius = 16, .fill = hot ? T.card_hover : T.field,
                                                     .border = 1, .line = T.stroke, .hit = TB_SEARCH }) }) {
-            lay_glyph("search", 16, T.text2);
-            lay_text(FW_REGULAR, 13, T.text2, "Search");
+            lay_glyph("search", 16, T.text);
+            lay_text(FW_REGULAR, 14, T.text2, "Search");
         }
     }
 }
@@ -195,21 +195,21 @@ static void running_mark(const Entry *en)
 
 static void center_island(const BarLayout *l, float height)
 {
-    CLAY(CLAY_ID("bar-center"), island(height, (Clay_Padding){ 6, 8, 0, 0 }, 2)) {
+    CLAY(CLAY_ID("bar-center"), island(height, (Clay_Padding){ 4, 4, 0, 0 }, 0)) {
         CLAY_AUTO_ID(button(TB_START, 0, l->bw, popup_is(POP_START))) {
-            lay_appicon("winlose", ui_held(&ui, TB_START, 0) ? 24 : 28);
+            lay_appicon("start", ui_held(&ui, TB_START, 0) ? 20 : 24);
         }
         if (l->search == 2) search_box();
         else if (l->search == 1)
             CLAY_AUTO_ID(button(TB_SEARCH, 0, l->bw, popup_is(POP_SEARCH))) { lay_glyph("search", 20, T.text); }
         if (l->taskview)
-            CLAY_AUTO_ID(button(TB_TASKVIEW, 0, l->bw, popup_is(POP_TASKVIEW))) { lay_glyph("taskview", 22, T.text); }
+            CLAY_AUTO_ID(button(TB_TASKVIEW, 0, l->bw, popup_is(POP_TASKVIEW))) { lay_glyph("taskview", 20, T.text); }
         for (int i = 0; i < l->napps; i++) {
             const Entry *en = &entries[i];
             Clay_ElementDeclaration b = button(TB_APP, i, l->bw, en->active);
             if (en->nwin) b.layout.padding.bottom = 4; // room for the running mark
             CLAY_AUTO_ID(b) {
-                lay_app(en->app, en->key, ui_held(&ui, TB_APP, i) ? 24 : 28);
+                lay_app(en->app, en->key, ui_held(&ui, TB_APP, i) ? 20 : 24);
                 if (en->nwin) running_mark(en);
             }
         }
@@ -224,29 +224,18 @@ static const char *vol_glyph(void)
     return !sys.has_volume || sys.muted || sys.volume < 0.01f ? "volume-mute" : sys.volume < 0.5f ? "volume-low" : "volume";
 }
 
-static void paint_battery(Rectangle r, const void *data)
-{
-    float x = r.x, y = r.y - 4;
-    gfx_box((Rectangle){ x, y + 4, 20, 10 }, 3, BLANK, 1.2f, T.text);
-    gfx_rect((Rectangle){ x + 21, y + 7, 2, 4 }, 1, T.text);
-    float fill = 16 * sys.battery / 100.0f;
-    Color fc = sys.charging ? T.success : sys.battery <= 20 ? T.danger : T.text;
-    gfx_rect((Rectangle){ x + 2, y + 6, fill, 6 }, 1.5f, fc);
-}
-
+// Network, volume and battery are one button, as in Windows' system tray.
 static void tray_button(void)
 {
-    Clay_ElementDeclaration b = button(TB_TRAY, 0, sys.battery >= 0 ? 114 : 80, popup_is(POP_QUICK));
-    b.layout.childAlignment.x = CLAY_ALIGN_X_LEFT;
-    b.layout.padding.left = 12;
+    bool battery = sys.battery >= 0;
+    Clay_ElementDeclaration b = button(TB_TRAY, 0, battery ? 84 : 60, popup_is(POP_QUICK));
+    b.layout.childGap = 8;
     CLAY_AUTO_ID(b) {
-        lay_glyph(net_glyph(), 17, T.text);
-        lay_space(FIXED(11), FIXED(0));
-        lay_glyph(vol_glyph(), 17, sys.has_volume ? T.text : T.text2);
-        if (sys.battery >= 0) {
-            lay_space(FIXED(13), FIXED(0));
-            lay_paint(FIXED(23), FIXED(10), paint_battery, NULL, 0);
-        }
+        lay_glyph(net_glyph(), 16, T.text);
+        lay_glyph(vol_glyph(), 16, sys.has_volume ? T.text : T.text2);
+        if (battery)
+            lay_glyph(lay_str(TextFormat(sys.charging ? "charging-%d" : "battery-%d", (sys.battery + 5) / 10)), 16,
+                      !sys.charging && sys.battery <= 20 ? T.danger : T.text);
     }
 }
 
@@ -265,27 +254,25 @@ static void clock_button(bool show_date)
     strftime(hm, sizeof hm, cfg.clock24 ? "%H:%M" : "%I:%M %p", &tm);
     strftime(date, sizeof date, "%d.%m.%Y", &tm);
     bool badge = nnotes || cfg.dnd;
-    float width = (show_date ? (cfg.clock24 ? 86 : 100) : (cfg.clock24 ? 52 : 74)) + (badge ? 24 : 0);
+    float width = (show_date ? (cfg.clock24 ? 80 : 84) : (cfg.clock24 ? 50 : 70)) + (badge ? 24 : 0);
 
     Clay_ElementDeclaration b = button(TB_CLOCK, 0, width, popup_is(POP_CENTER));
     b.layout.layoutDirection = TTB;
-    b.layout.childAlignment = (Clay_ChildAlignment){ CLAY_ALIGN_X_RIGHT, CLAY_ALIGN_Y_TOP };
-    b.layout.padding = (Clay_Padding){ 0, badge ? 30 : 10, show_date ? 6 : 14, 0 };
+    b.layout.childAlignment = (Clay_ChildAlignment){ CLAY_ALIGN_X_RIGHT, CENTER_Y };
+    b.layout.padding = (Clay_Padding){ 0, badge ? 32 : 8, 0, 0 };
+    b.layout.childGap = 4;
     CLAY_AUTO_ID(b) {
-        lay_text(FW_MEDIUM, 12.5f, T.text, hm);
-        if (show_date) {
-            lay_space(FIXED(0), FIXED(4.5f));
-            lay_text(FW_REGULAR, 11.5f, T.text2, date);
-        }
+        lay_text(FW_REGULAR, 12, T.text, hm);
+        if (show_date) lay_text(FW_REGULAR, 12, T.text, date);
         if (badge) {
             Clay_FloatingElementConfig at = { .attachTo = CLAY_ATTACH_TO_PARENT,
-                                              .attachPoints = { CLAY_ATTACH_POINT_RIGHT_TOP,
-                                                                CLAY_ATTACH_POINT_RIGHT_TOP } };
+                                              .attachPoints = { CLAY_ATTACH_POINT_RIGHT_CENTER,
+                                                                CLAY_ATTACH_POINT_RIGHT_CENTER } };
             if (cfg.dnd) {
-                at.offset = (Clay_Vector2){ -7, 12 };
-                CLAY_AUTO_ID({ .floating = at }) { lay_glyph("focus", 16, T.text2); }
+                at.offset = (Clay_Vector2){ -8, 0 };
+                CLAY_AUTO_ID({ .floating = at }) { lay_glyph("bell-off", 16, T.text); }
             } else {
-                at.offset = (Clay_Vector2){ -6, 11 };
+                at.offset = (Clay_Vector2){ -7, 0 };
                 const char *n = lay_str(TextFormat("%d", nnotes > 9 ? 9 : nnotes));
                 CLAY_AUTO_ID({ .layout.sizing = { FIXED(18), FIXED(18) }, .floating = at,
                                .custom = lay_decor((Decor){ .paint = paint_badge, .data = n }) }) {}
@@ -299,14 +286,14 @@ static void clock_button(bool show_date)
 static void layout_button(void)
 {
     if (wl_layout_count() < 2) return;
-    CLAY_AUTO_ID(button(TB_LAYOUT, 0, 36, false)) { lay_text(FW_SEMIBOLD, 12, T.text, wl_layout_code()); }
-    lay_space(FIXED(4), FIXED(0));
+    CLAY_AUTO_ID(button(TB_LAYOUT, 0, 36, false)) { lay_text(FW_REGULAR, 13, T.text, wl_layout_code()); }
+    lay_space(FIXED(2), FIXED(0));
 }
 
 static void paint_desktop_strip(Rectangle r, const void *data)
 {
-    if (ui_hot(&ui, TB_DESKTOP, 0)) gfx_rect((Rectangle){ r.x + 1, r.y + 8, 7, r.height - 16 }, 3, T.card_hover);
-    gfx_fill((Rectangle){ r.x + 1, r.y + 12, 1, r.height - 24 }, T.stroke_strong);
+    if (ui_hot(&ui, TB_DESKTOP, 0)) gfx_fill((Rectangle){ r.x + 1, r.y + 4, r.width - 1, r.height - 8 }, T.card_hover);
+    gfx_fill((Rectangle){ r.x + 1, r.y + 16, 1, r.height - 32 }, T.stroke_strong);
 }
 
 // Layout indicator, tray, clock and the "show desktop" sliver.
@@ -315,10 +302,10 @@ static void right_island(const BarLayout *l, float height)
     CLAY(CLAY_ID("bar-right"), island(height, (Clay_Padding){ 6, 0, 0, 0 }, 0)) {
         layout_button();
         tray_button();
-        lay_space(FIXED(4), FIXED(0));
-        clock_button(l->date);
         lay_space(FIXED(2), FIXED(0));
-        CLAY_AUTO_ID({ .layout.sizing = { FIXED(10), FIXED(height) },
+        clock_button(l->date);
+        lay_space(FIXED(4), FIXED(0));
+        CLAY_AUTO_ID({ .layout.sizing = { FIXED(8), FIXED(height) },
                        .custom = lay_decor((Decor){ .hit = TB_DESKTOP, .paint = paint_desktop_strip }) }) {}
     }
 }
@@ -438,7 +425,7 @@ static void bar_draw(Win *w)
     float W = (float)w->width, H = (float)w->height;
     gfx_set_origin(0, (float)(screen_height - w->height));
     bool floating = cfg.floating_taskbar;
-    float ih = floating ? 50 : 56, iy = H - ih - (floating ? 8 : 0);
+    float ih = floating ? 50 : TASKBAR_H, iy = H - ih - (floating ? 8 : 0);
     float ww, cw, rw;
     BarLayout l = fit_bar(W, ih, &ww, &cw, &rw);
     nshown = l.napps;
@@ -459,8 +446,9 @@ static void bar_draw(Win *w)
     CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(W), FIXED(H) }, .padding = { 0, 0, 0, floating ? 8 : 0 },
                                .childAlignment.y = CLAY_ALIGN_Y_BOTTOM } }) {
         if (!floating) // one strip across the bottom, behind the islands
-            CLAY_AUTO_ID({ .layout.sizing = { FIXED(W + 4), FIXED(58) },
-                           .floating = { .attachTo = CLAY_ATTACH_TO_ROOT, .offset = { -2, H - 56 }, .zIndex = -1 },
+            CLAY_AUTO_ID({ .layout.sizing = { FIXED(W + 4), FIXED(TASKBAR_H + 2) },
+                           .floating = { .attachTo = CLAY_ATTACH_TO_ROOT, .offset = { -2, H - TASKBAR_H },
+                                         .zIndex = -1 },
                            .custom = lay_decor((Decor){ .glass = 0.98f, .hit = TB_PANEL }) }) {}
         if (cfg.center_taskbar) {
             CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(cx), FIT }, .padding = { 8, 0, 0, 0 } } }) {
@@ -708,7 +696,7 @@ void taskbar_init(void)
         .anchor = ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM | ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT |
                   ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT,
         .height = TASKBAR_SURFACE_H,
-        .exclusive_zone = cfg.floating_taskbar ? TASKBAR_ZONE : 56,
+        .exclusive_zone = TASKBAR_ZONE,
     };
     bar = win_layer(&d);
     if (!bar) return;

@@ -48,8 +48,10 @@ void desktop_redraw(void);
 void desktop_tick(void);    // notices changes in ~/Desktop
 
 /* ---- taskbar ---- */
-#define TASKBAR_SURFACE_H 112
-#define TASKBAR_ZONE 62
+#define TASKBAR_SURFACE_H 112 // the bar plus room for its tooltips
+#define TASKBAR_H 48          // a full-width bar, as on Windows 11
+// Screen height the taskbar keeps to itself.
+#define TASKBAR_ZONE (cfg.floating_taskbar ? 62 : TASKBAR_H)
 void taskbar_init(void);
 void taskbar_redraw(void);
 void taskbar_recreate(void);

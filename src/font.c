@@ -1,0 +1,259 @@
+#include <dirent.h>
+#include <math.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <sys/stat.h>
+
+#include <ft2build.h>
+#include FT_FREETYPE_H
+#include FT_MULTIPLE_MASTERS_H
+#include FT_TRUETYPE_TABLES_H
+
+#include "font.h"
+#include "rlgl.h"
+#include "util.h"
+
+/* ---------------------------------------------------------------- faces */
+
+enum { F_SEGOE, F_ICONS, F_INTER, NFACES = F_INTER + FW_COUNT }; // F_INTER + weight
+
+typedef struct {
+    FT_Face face;
+    bool tried;
+    float em;        // em size for a UI size of 1
+    float cap;       // cap height / em
+    FT_MM_Var *var;  // variation axes of a variable font
+    int em26, wght, opsz; // what the face is set up for now
+} Face;
+
+static FT_Library ft;
+static Face faces[NFACES];
+
+static const char *inter_files[FW_COUNT] = {
+    "Inter-Regular.otf", "Inter-Medium.otf", "Inter-SemiBold.otf", "Inter-Bold.otf",
+    "InterDisplay-SemiBold.otf", "InterDisplay-Light.otf",
+};
+// Segoe's variable weight for each FontWeight. Windows uses no Medium.
+static const int segoe_weight[FW_COUNT] = { 400, 400, 600, 700, 600, 300 };
+
+static bool find_in(const char *dir, const char *const *names, char *out, size_t n, int depth)
+{
+    DIR *d = opendir(dir);
+    if (!d) return false;
+    struct dirent *e;
+    bool found = false;
+    while (!found && (e = readdir(d))) {
+        if (e->d_name[0] == '.') continue;
+        char path[1024];
+        snprintf(path, sizeof path, "%s/%s", dir, e->d_name);
+        struct stat st;
+        if (stat(path, &st)) continue;
+        if (S_ISDIR(st.st_mode))
+            found = depth < 4 && find_in(path, names, out, n, depth + 1);
+        else
+            for (int i = 0; names[i] && !found; i++)
+                if (!strcasecmp(e->d_name, names[i])) str_copy(out, n, path), found = true;
+    }
+    closedir(d);
+    return found;
+}
+
+// A font installed for the user or the system, by file name.
+static bool find_installed(const char *const *names, char *out, size_t n)
+{
+    char dir[1024];
+    snprintf(dir, sizeof dir, "%s/fonts", xdg_data_home());
+    if (find_in(dir, names, out, n, 0)) return true;
+    const char *home = getenv("HOME");
+    snprintf(dir, sizeof dir, "%s/.fonts", home ? home : "");
+    return find_in(dir, names, out, n, 0) || find_in("/usr/local/share/fonts", names, out, n, 0) ||
+           find_in("/usr/share/fonts", names, out, n, 0);
+}
+
+static Face *face_for(int i)
+{
+    Face *f = &faces[i];
+    if (f->tried) return f->face ? f : NULL;
+    f->tried = true;
+    if (!ft && FT_Init_FreeType(&ft)) return NULL;
+
+    static const char *const segoe[] = { "SegoeUI-VF.ttf", "SegUIVar.ttf", NULL }; // download, Windows
+    static const char *const icons[] = { "SegoeFluentIcons.ttf", "Segoe Fluent Icons.ttf", "SegoeIcons.ttf", NULL };
+    char path[1024];
+    if (i == F_SEGOE || i == F_ICONS) {
+        if (!find_installed(i == F_SEGOE ? segoe : icons, path, sizeof path)) return NULL;
+    } else
+        snprintf(path, sizeof path, "%s/fonts/%s", asset_dir(), inter_files[i - F_INTER]);
+    if (FT_New_Face(ft, path, 0, &f->face)) {
+        f->face = NULL;
+        return NULL;
+    }
+    f->em = i >= F_INTER ? 0.91f : 1.0f; // Inter looks larger than Segoe at the same em
+    const TT_OS2 *os2 = FT_Get_Sfnt_Table(f->face, FT_SFNT_OS2);
+    f->cap = os2 && os2->sCapHeight > 0 ? (float)os2->sCapHeight / f->face->units_per_EM : 0.7f;
+    if (i == F_SEGOE && FT_HAS_MULTIPLE_MASTERS(f->face) && FT_Get_MM_Var(f->face, &f->var)) f->var = NULL;
+    return f;
+}
+
+static void set_up(Face *f, int em26, int wght, int opsz)
+{
+    if (f->var && (f->wght != wght || f->opsz != opsz)) {
+        FT_Fixed at[16];
+        FT_UInt n = f->var->num_axis > 16 ? 16 : f->var->num_axis;
+        for (FT_UInt a = 0; a < n; a++) {
+            const FT_Var_Axis *axis = &f->var->axis[a];
+            FT_Fixed v = axis->def;
+            if (axis->tag == FT_MAKE_TAG('w', 'g', 'h', 't')) v = (FT_Fixed)wght << 16;
+            if (axis->tag == FT_MAKE_TAG('o', 'p', 's', 'z')) v = (FT_Fixed)opsz << 14; // quarters of a point
+            at[a] = v < axis->minimum ? axis->minimum : v > axis->maximum ? axis->maximum : v;
+        }
+        FT_Set_Var_Design_Coordinates(f->face, n, at);
+        f->wght = wght;
+        f->opsz = opsz;
+        f->em26 = 0;
+    }
+    if (f->em26 != em26) {
+        FT_Set_Char_Size(f->face, 0, em26, 72, 72); // at 72 dpi a point is a pixel
+        f->em26 = em26;
+    }
+}
+
+/* ---------------------------------------------------------------- atlas */
+
+#define ATLAS 1024
+#define SLOTS 8192
+
+typedef struct {
+    uint64_t key;
+    uint16_t x, y, w, h;
+    int16_t left, top;
+    float adv; // physical pixels
+} Glyph;
+
+static Glyph cache[SLOTS];
+static int ncached;
+static Texture2D atlas;
+static int pen_x = 1, pen_y = 1, row_h;
+static unsigned char coverage[256];
+
+static void atlas_init(void)
+{
+    Image img = { .data = calloc(ATLAS * ATLAS, 2), .width = ATLAS, .height = ATLAS, .mipmaps = 1,
+                  .format = PIXELFORMAT_UNCOMPRESSED_GRAY_ALPHA };
+    atlas = LoadTextureFromImage(img);
+    free(img.data);
+    SetTextureFilter(atlas, TEXTURE_FILTER_POINT); // drawn pixel for pixel
+    // A little extra contrast, as text rendering on Windows adds.
+    for (int i = 0; i < 256; i++) coverage[i] = (unsigned char)lroundf(powf(i / 255.0f, 0.86f) * 255);
+}
+
+// Glyph `gi` of a face at a UI size, rasterised into the atlas on first use.
+static const Glyph *glyph(Face *f, int wght, float size, int scale, FT_UInt gi)
+{
+    int em26 = (int)lroundf(size * f->em * scale * 64);
+    int opsz = 0; // the optical size in quarter points, as Windows picks it
+    if (f->var) opsz = (int)lroundf(size * 3), opsz = opsz < 20 ? 20 : opsz > 144 ? 144 : opsz;
+    else wght = 0;
+    uint64_t key = (uint64_t)(f - faces + 1) << 58 | (uint64_t)wght << 48 | (uint64_t)opsz << 40 |
+                   (uint64_t)em26 << 20 | gi;
+    unsigned slot = (unsigned)((key * 0x9E3779B97F4A7C15ull) >> 51);
+    for (unsigned i = slot; cache[i % SLOTS].key; i++)
+        if (cache[i % SLOTS].key == key) return &cache[i % SLOTS];
+
+    if (!atlas.id) atlas_init();
+    set_up(f, em26, wght, opsz);
+    FT_Int32 flags = FT_LOAD_NO_BITMAP;
+    if (f == &faces[F_ICONS]) flags |= FT_LOAD_NO_HINTING;    // drawn on the pixel grid
+    else if (f != &faces[F_SEGOE]) flags |= FT_LOAD_TARGET_LIGHT; // hint heights only
+    if (FT_Load_Glyph(f->face, gi, flags) || FT_Render_Glyph(f->face->glyph, FT_RENDER_MODE_NORMAL)) return NULL;
+    const FT_GlyphSlot g = f->face->glyph;
+    const FT_Bitmap *bm = &g->bitmap;
+    int w = (int)(bm->width + 1) & ~1, h = (int)bm->rows; // even widths keep rows 4-byte aligned
+    if (w > ATLAS - 2 || h > ATLAS - 2) return NULL;
+
+    if (pen_x + w + 1 > ATLAS) pen_x = 1, pen_y += row_h + 1, row_h = 0;
+    if (pen_y + h + 1 > ATLAS || ncached > SLOTS * 3 / 4) {
+        rlDrawRenderBatchActive(); // queued glyphs must be drawn before their pixels change
+        memset(cache, 0, sizeof cache);
+        ncached = 0;
+        pen_x = pen_y = 1;
+        row_h = 0;
+    }
+    if (w && h) {
+        unsigned char *px = calloc((size_t)w * h, 2);
+        if (!px) return NULL;
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) {
+                px[(y * w + x) * 2] = 255;
+                if (x < (int)bm->width) px[(y * w + x) * 2 + 1] = coverage[bm->buffer[y * bm->pitch + x]];
+            }
+        UpdateTextureRec(atlas, (Rectangle){ (float)pen_x, (float)pen_y, (float)w, (float)h }, px);
+        free(px);
+    }
+    Glyph *entry;
+    for (unsigned i = slot;; i++)
+        if (!cache[i % SLOTS].key) {
+            entry = &cache[i % SLOTS];
+            break;
+        }
+    *entry = (Glyph){ key, (uint16_t)pen_x, (uint16_t)pen_y, (uint16_t)w, (uint16_t)h,
+                      (int16_t)g->bitmap_left, (int16_t)g->bitmap_top, g->linearHoriAdvance / 65536.0f };
+    ncached++;
+    if (w && h) pen_x += w + 1;
+    if (h > row_h) row_h = h;
+    return entry;
+}
+
+// (px, py) is the glyph's origin on the baseline, in physical pixels.
+static void put(const Glyph *g, int px, int py, int scale, Color c)
+{
+    if (!g->w || !g->h) return;
+    float s = (float)scale;
+    Rectangle src = { g->x, g->y, g->w, g->h };
+    Rectangle dst = { (px + g->left) / s, (py - g->top) / s, g->w / s, g->h / s };
+    DrawTexturePro(atlas, src, dst, (Vector2){ 0, 0 }, 0, c);
+}
+
+/* ---------------------------------------------------------------- text */
+
+float font_run(FontWeight w, float size, float x, float y, Color c, const char *s, bool draw, int scale)
+{
+    Face *inter = face_for(F_INTER + w), *primary = face_for(F_SEGOE);
+    if (!primary) primary = inter;
+    if (!primary) return 0;
+    int base = (int)lroundf((y + size / 2 + primary->cap * primary->em * size / 2) * scale); // capitals centred
+    float pen = 0;
+    for (const char *p = s; *p;) {
+        int n = 0;
+        int cp = GetCodepointNext(p, &n);
+        p += n > 0 ? n : 1;
+        if (cp == '\n') continue;
+        bool tab = cp == '\t';
+        Face *f = primary;
+        FT_UInt gi = FT_Get_Char_Index(f->face, tab ? ' ' : cp);
+        if (!gi && inter && inter != primary && (gi = FT_Get_Char_Index(inter->face, cp))) f = inter;
+        if (!gi) gi = FT_Get_Char_Index(f->face, '?');
+        const Glyph *g = glyph(f, segoe_weight[w], size, scale, gi);
+        if (!g) continue;
+        if (draw && !tab) put(g, (int)lroundf((x + pen) * scale), base, scale, c);
+        pen += g->adv * (tab ? 4 : 1) / scale;
+    }
+    return pen;
+}
+
+bool font_icon(unsigned cp, float x, float y, float size, Color c, int scale)
+{
+    Face *f = face_for(F_ICONS);
+    if (!f) return false;
+    FT_UInt gi = FT_Get_Char_Index(f->face, cp);
+    const Glyph *g = gi ? glyph(f, 0, size, scale, gi) : NULL;
+    if (!g) return false;
+    // The icons sit in the em square with the baseline at its bottom.
+    float ascent = (float)f->face->ascender / f->face->units_per_EM;
+    int px = (int)lroundf(x * scale + (size * scale - g->adv) / 2);
+    put(g, px, (int)lroundf((y + size * ascent) * scale), scale, c);
+    return true;
+}

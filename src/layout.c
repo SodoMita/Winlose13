@@ -35,7 +35,7 @@ static void init(void)
     static bool done;
     if (done) return;
     done = true;
-    Clay_SetMaxElementCount(4096);
+    Clay_SetMaxElementCount(16384); // the Start menu lists every app
     size_t n = Clay_MinMemorySize();
     Clay_Initialize(Clay_CreateArenaWithCapacityAndMemory(n, malloc(n)), (Clay_Dimensions){ 1, 1 },
                     (Clay_ErrorHandler){ on_error, NULL });

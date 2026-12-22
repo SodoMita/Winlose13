@@ -587,7 +587,7 @@ static void draw(Win *w, Ui *u)
             menu_bar(u);
             lay_line();
         }
-        Decor page = { .fill = T.dark ? gfx_rgb(0x191822) : WHITE, .hit = ID_TEXT, .paint = paint_text };
+        Decor page = { .fill = T.dark ? gfx_rgb(0x272727) : WHITE, .hit = ID_TEXT, .paint = paint_text };
         CLAY_AUTO_ID({ .layout.sizing = { GROW, FIXED(area.height) }, .custom = lay_decor(page) }) {}
         CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(STATUS_H) } },
                        .custom = lay_decor((Decor){ .fill = T.sidebar }) }) {

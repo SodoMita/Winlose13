@@ -42,9 +42,14 @@ void app_confirm3(const char *title, const char *message, const char *ok, const 
                   void (*other)(void));
 void app_alert(const char *title, const char *message);
 
+// A flat toolbar button: glyph, optional label, and a chevron if it opens a menu.
+float app_command_width(const char *label, bool menu);
+void app_command(Ui *u, int id, const char *glyph, const char *label, bool menu, bool enabled);
+
 // A navigation row with glyph, label and the accent selection marker, as a
-// layout element. label NULL: icon only, for narrow sidebars.
+// layout element. label NULL: icon only, for narrow sidebars. rgb 0 draws the
+// glyph in the text color.
 void app_nav_item(Ui *u, float width, float height, int id, int arg, const char *glyph, const char *label,
-                  bool selected);
+                  bool selected, unsigned rgb);
 
 #endif

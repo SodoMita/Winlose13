@@ -42,7 +42,6 @@ so use the taskbar:
 
   - Start button (or the Search box) for apps and files
   - Bottom right for quick settings and notifications
-  - Bottom left for widgets
   - Right-click the desktop, files and taskbar icons for more
 
 Lock, volume, Wi-Fi and power have no hardware behind them here.
@@ -50,7 +49,7 @@ EOF
     cat >"$home/Documents/release-notes.txt" <<'EOF'
 Winlose13
 
-- Floating glass taskbar with Start, search and widgets
+- Windows 11 style taskbar, Start menu and search
 - Snap layouts, task view and notifications
 - Files, Notepad, Photos, Calculator, Task Manager, Settings
 EOF

@@ -15,16 +15,17 @@
   <!-- "Winlose13" is written by winlose-shell to follow light/dark mode and the accent colour. -->
   <theme>
     <name>Winlose13</name>
-    <cornerRadius>10</cornerRadius>
+    <cornerRadius>8</cornerRadius>
     <dropShadows>yes</dropShadows>
     <titlebar>
-      <layout>icon:iconify,max,close</layout>
+      <layout>menu:iconify,max,close</layout>
       <showTitle>yes</showTitle>
     </titlebar>
-    <font place="ActiveWindow"><name>Inter</name><size>10</size></font>
-    <font place="InactiveWindow"><name>Inter</name><size>10</size></font>
-    <font place="MenuItem"><name>Inter</name><size>10</size></font>
-    <font place="OnScreenDisplay"><name>Inter</name><size>10</size></font>
+    <!-- Segoe UI Variable when winlose-fonts has installed it, else the bundled Inter. -->
+    <font place="ActiveWindow"><name>Segoe UI Variable, Inter</name><size>9</size></font>
+    <font place="InactiveWindow"><name>Segoe UI Variable, Inter</name><size>9</size></font>
+    <font place="MenuItem"><name>Segoe UI Variable, Inter</name><size>10</size></font>
+    <font place="OnScreenDisplay"><name>Segoe UI Variable, Inter</name><size>10</size></font>
   </theme>
 
   <windowSwitcher show="yes" preview="yes" outlines="yes" allWorkspaces="no">

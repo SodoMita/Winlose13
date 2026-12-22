@@ -30,12 +30,13 @@ typedef struct {
 
 enum {
     ID_BACK = 10, ID_FWD, ID_UP, ID_RELOAD, ID_CRUMB, ID_PATH, ID_SEARCH, ID_NEW, ID_CUT, ID_COPY, ID_PASTE,
-    ID_RENAME, ID_DELETE, ID_VIEW, ID_HIDDEN, ID_RESTORE, ID_EMPTY, ID_PLACE, ID_ITEM, ID_CONTENT, ID_SORT
+    ID_RENAME, ID_DELETE, ID_VIEW, ID_SORT_MENU, ID_RESTORE, ID_EMPTY, ID_PLACE, ID_ITEM, ID_CONTENT, ID_SORT
 };
 
 enum {
     M_OPEN = 1, M_TERMINAL, M_EDIT, M_CUT, M_COPY, M_PASTE, M_RENAME, M_TRASH, M_DELETE, M_PROPS, M_NEW_FOLDER,
-    M_NEW_FILE, M_SELECT_ALL, M_HIDDEN, M_REFRESH, M_RESTORE, M_EMPTY
+    M_NEW_FILE, M_SELECT_ALL, M_HIDDEN, M_REFRESH, M_RESTORE, M_EMPTY,
+    M_SORT_NAME, M_SORT_DATE, M_SORT_SIZE, M_ICONS, M_DETAILS
 };
 
 static Entry *entries;
@@ -584,14 +585,26 @@ static void menu_action(int id)
     case M_REFRESH: scan(); break;
     case M_RESTORE: restore_selected(); break;
     case M_EMPTY: confirm_empty(); break;
+    case M_SORT_NAME:
+    case M_SORT_DATE:
+    case M_SORT_SIZE:
+        sort_key = id - M_SORT_NAME;
+        scan();
+        break;
+    case M_ICONS:
+    case M_DETAILS:
+        list_view = id == M_DETAILS;
+        scroll = 0;
+        break;
     }
 }
 
 /* ---------------------------------------------------------------- drawing */
 
-static const struct { const char *glyph, *key; } places[] = {
-    { "home", NULL }, { "monitor", "DESKTOP" }, { "document", "DOCUMENTS" }, { "download", "DOWNLOAD" },
-    { "image", "PICTURES" }, { "music", "MUSIC" }, { "video", "VIDEOS" }, { "drive", "/" }, { "trash", TRASH },
+static const struct { const char *glyph, *key; unsigned color; } places[] = {
+    { "home", NULL, 0xD9822B }, { "monitor", "DESKTOP", 0x0078D4 }, { "document", "DOCUMENTS", 0x5C7CA6 },
+    { "download", "DOWNLOAD", 0x0F8A6A }, { "image", "PICTURES", 0x2B88D8 }, { "music", "MUSIC", 0xD9534F },
+    { "video", "VIDEOS", 0x8661C5 }, { "drive", "/", 0x5C6E85 }, { "trash", TRASH, 0x3A8FD6 },
 };
 
 static const char *place_path(int i)
@@ -603,10 +616,11 @@ static const char *place_path(int i)
 
 static void space(float w) { lay_space(FIXED(w), FIXED(0)); }
 
-// The folder path as buttons, trimmed from the left when too long.
+// The folder path as buttons, after the icon of its root, trimmed from the left when too long.
 static void path_bar(Ui *u, float width)
 {
-    int n = 0;
+    int n = 0, root = 7; // index into places: the drive, unless in the Trash or the home folder
+    if (in_trash()) root = 8;
     if (in_trash() || !strcmp(cwd, "/")) {
         str_copy(crumb_paths[n++], sizeof crumb_paths[0], cwd);
     } else {
@@ -616,6 +630,7 @@ static void path_bar(Ui *u, float width)
         if (!strncmp(cwd, home, hl) && (cwd[hl] == '/' || !cwd[hl])) {
             str_copy(crumb_paths[n++], sizeof crumb_paths[0], home);
             rest = cwd + hl;
+            root = 0;
         } else {
             str_copy(crumb_paths[n++], sizeof crumb_paths[0], "/");
             rest = cwd;
@@ -635,11 +650,15 @@ static void path_bar(Ui *u, float width)
         total += widths[i] + (i ? 16 : 0);
     }
     int first = 0;
-    while (first < n - 1 && total > width - 24) total -= widths[first++] + 16;
+    while (first < n - 1 && total > width - 58) total -= widths[first++] + 16;
 
-    Decor box = { .radius = 7, .fill = T.field, .border = 1, .line = T.stroke, .hit = ID_PATH };
+    Decor box = { .radius = 4, .fill = T.field, .border = 1, .line = T.stroke, .hit = ID_PATH };
     CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIXED(32) }, .padding = { 8, 0, 3, 0 } },
                    .clip = { .horizontal = true }, .custom = lay_decor(box) }) {
+        CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(18), FIXED(26) }, .padding = { 2, 0, 5, 0 } } }) {
+            lay_glyph(places[root].glyph, 16, T.text2);
+        }
+        CLAY_AUTO_ID({ .layout.padding = { 2, 2, 7, 0 } }) { lay_glyph("chevron-right", 12, T.text3); }
         for (int i = first; i < n; i++) {
             if (i > first) CLAY_AUTO_ID({ .layout.padding = { 2, 2, 7, 0 } }) {
                     lay_glyph("chevron-right", 12, T.text3);
@@ -688,57 +707,46 @@ static void toolbar(Ui *u, float W)
     }
 }
 
-static float command_width(const char *label) { return label ? gfx_text_w(FW_REGULAR, 12.5f, label) + 40 : 32; }
-
-static void command(Ui *u, int id, const char *glyph, const char *label, bool enabled)
+static void command_divider(void)
 {
-    Color c = enabled ? T.text : T.text3;
-    Decor bg = { .radius = 7, .hit = enabled ? id : 0, .fill = enabled && ui_hot(u, id, 0) ? T.card_hover : BLANK };
-    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(command_width(label)), FIXED(30) }, .padding = { 8, 0, 0, 0 },
-                               .childGap = 6, .childAlignment.y = CENTER_Y },
-                   .custom = lay_decor(bg) }) {
-        lay_glyph(glyph, 16, c);
-        if (label) lay_text(FW_REGULAR, 12.5f, c, label);
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(9), FIXED(30) }, .padding = { 4, 4, 6, 0 } } }) {
+        CLAY_AUTO_ID({ .layout.sizing = { FIXED(1), FIXED(18) },
+                       .custom = lay_decor((Decor){ .fill = T.stroke_strong }) }) {}
     }
 }
 
 static void commands(Ui *u, float W)
 {
     bool sel = count_selected(NULL) > 0, trash = in_trash();
-    const char *view = list_view ? "Grid" : "List";
-    // Labels are dropped before the two groups of buttons would collide.
-    float left = trash ? command_width("Restore") + command_width("Delete") + command_width("Empty Trash") + 12
-                       : command_width("New") + 10 + 5 * 36;
-    bool labels = left + command_width(view) + 36 + 24 <= W;
-    float view_x = W - command_width(labels ? view : NULL) - 10;
+    // Labels are dropped before the buttons would run out of the bar.
+    float first = trash ? app_command_width("Restore", false) + app_command_width("Delete", false) +
+                              app_command_width("Empty Trash", false) + 8
+                        : app_command_width("New", true) + 13 + 5 * 36;
+    bool labels = 10 + first + 13 + app_command_width("Sort", true) + 4 + app_command_width("View", true) + 10 <= W;
 
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(W), FIXED(CMD_H) } },
                    .custom = lay_decor((Decor){ .fill = T.sidebar }) }) {
         CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(CMD_H - 1) }, .padding = { 10, 10, 6, 0 },
                                    .childGap = 4 } }) {
-            float x = 10; // where the next command would go
             if (trash) {
-                command(u, ID_RESTORE, "restart", labels ? "Restore" : NULL, sel);
-                command(u, ID_DELETE, "trash", labels ? "Delete" : NULL, sel);
-                command(u, ID_EMPTY, "close", labels ? "Empty Trash" : NULL, nentries > 0);
-                x += command_width(labels ? "Restore" : NULL) + command_width(labels ? "Delete" : NULL) +
-                     command_width(labels ? "Empty Trash" : NULL) + 12;
+                app_command(u, ID_RESTORE, "restart", labels ? "Restore" : NULL, false, sel);
+                app_command(u, ID_DELETE, "trash", labels ? "Delete" : NULL, false, sel);
+                app_command(u, ID_EMPTY, "close", labels ? "Empty Trash" : NULL, false, nentries > 0);
             } else {
-                command(u, ID_NEW, "plus", labels ? "New" : NULL, true);
-                space(2);
-                x += command_width(labels ? "New" : NULL) + 10;
+                app_command(u, ID_NEW, "plus", labels ? "New" : NULL, true, true);
+                command_divider();
                 // Forced below the minimum size, buttons give way; all are in the context menu too.
-                int fit = (int)((W - 46 - x) / 36);
-                command(u, ID_CUT, "cut", NULL, sel);
-                command(u, ID_COPY, "copy", NULL, sel);
-                if (fit >= 4) command(u, ID_PASTE, "paste", NULL, nclip > 0);
-                if (fit >= 5) command(u, ID_RENAME, "rename", NULL, sel);
-                if (fit >= 3) command(u, ID_DELETE, "trash", NULL, sel);
-                x += 36 * (fit >= 5 ? 5 : fit >= 4 ? 4 : fit >= 3 ? 3 : 2);
+                float used = 10 + app_command_width(labels ? "New" : NULL, true) + 17 + 13 + 2 * 46 + 4 + 10;
+                int fit = (int)((W - used) / 36);
+                app_command(u, ID_CUT, "cut", NULL, false, sel);
+                app_command(u, ID_COPY, "copy", NULL, false, sel);
+                if (fit >= 4) app_command(u, ID_PASTE, "paste", NULL, false, nclip > 0);
+                if (fit >= 5) app_command(u, ID_RENAME, "rename", NULL, false, sel);
+                if (fit >= 3) app_command(u, ID_DELETE, "trash", NULL, false, sel);
             }
-            lay_space(GROW, FIXED(0));
-            if (view_x - 36 >= x) command(u, ID_HIDDEN, show_hidden ? "eye" : "eye-off", NULL, !trash);
-            command(u, ID_VIEW, list_view ? "grid" : "list", labels ? view : NULL, true);
+            command_divider();
+            app_command(u, ID_SORT_MENU, "sort", labels ? "Sort" : NULL, true, true);
+            app_command(u, ID_VIEW, list_view ? "list" : "grid", labels ? "View" : NULL, true, true);
         }
         lay_line();
     }
@@ -764,7 +772,7 @@ static void sidebar(Ui *u, float W, float height)
     CLAY(CLAY_ID("places"), { .layout = { .layoutDirection = TTB, .sizing = { FIXED(sw), FIXED(height) },
                                           .padding = { 8, 8, 10, 10 }, .childGap = 2 },
                               .clip = { .vertical = true, .childOffset = { 0, -side_scroll } },
-                              .custom = lay_decor((Decor){ .fill = T.sidebar }) }) {
+                              .custom = lay_decor((Decor){ .fill = T.layer }) }) {
         for (int i = 0; i < (int)(sizeof places / sizeof *places); i++) {
             if (!place_shown(i)) continue;
             const char *p = place_path(i);
@@ -773,7 +781,7 @@ static void sidebar(Ui *u, float W, float height)
                     lay_line();
                 }
             app_nav_item(u, sw - 16, 32, ID_PLACE, i, places[i].glyph, sw == SIDE_W ? place_name(p) : NULL,
-                         !strcmp(cwd, p));
+                         !strcmp(cwd, p), places[i].color);
         }
     }
 }
@@ -801,7 +809,7 @@ static const char *type_name(const Entry *e, char *buf, size_t n)
 
 static Decor item_decor(Ui *u, int i)
 {
-    Decor d = { .radius = 7, .hit = ID_ITEM, .arg = i };
+    Decor d = { .radius = 4, .hit = ID_ITEM, .arg = i };
     if (entries[i].selected) {
         d.fill = T.accent_soft;
         d.border = 1;
@@ -901,7 +909,7 @@ static void content(Ui *u, float width, float height)
     scroll = fminf(scroll, scroll_max);
 
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(width), FIXED(height) } },
-                   .custom = lay_decor((Decor){ .hit = ID_CONTENT }) }) {
+                   .custom = lay_decor((Decor){ .hit = ID_CONTENT, .fill = T.layer }) }) {
         if (list_view) {
             lay_space(FIXED(0), FIXED(4));
             list_header(&c);
@@ -964,7 +972,7 @@ static void status_bar(float width)
     }
 
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(width), FIXED(STATUS_H) } },
-                   .custom = lay_decor((Decor){ .fill = T.window }) }) {
+                   .custom = lay_decor((Decor){ .fill = T.layer }) }) {
         lay_line();
         CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 12, 12, 7, 0 } } }) {
             lay_text(FW_REGULAR, 12, T.text2, text);
@@ -1048,14 +1056,25 @@ static void click(Ui *u, const Hit *h, const Event *e)
     case ID_PASTE: paste(); break;
     case ID_RENAME: start_rename(); break;
     case ID_DELETE: delete_selected(false); break;
-    case ID_VIEW:
-        list_view = !list_view;
-        scroll = 0;
+    case ID_SORT_MENU: {
+        MenuItem m[] = {
+            { "Name", sort_key == 0 ? "check" : NULL, NULL, M_SORT_NAME },
+            { "Date modified", sort_key == 1 ? "check" : NULL, NULL, M_SORT_DATE },
+            { "Size", sort_key == 2 ? "check" : NULL, NULL, M_SORT_SIZE },
+        };
+        app_menu(h->r.x, h->r.y + h->r.height + 2, m, 3, menu_action);
         break;
-    case ID_HIDDEN:
-        show_hidden = !show_hidden;
-        scan();
+    }
+    case ID_VIEW: {
+        MenuItem m[] = {
+            { "Icons", list_view ? "grid" : "check", NULL, M_ICONS },
+            { "Details", list_view ? "check" : "list", NULL, M_DETAILS },
+            { .separator = true },
+            { "Show hidden items", show_hidden ? "check" : "eye", NULL, M_HIDDEN },
+        };
+        app_menu(h->r.x, h->r.y + h->r.height + 2, m, 4, menu_action);
         break;
+    }
     case ID_RESTORE: restore_selected(); break;
     case ID_EMPTY: confirm_empty(); break;
     case ID_PLACE: go(place_path(h->arg)); break;

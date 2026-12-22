@@ -5,15 +5,9 @@
 #include <strings.h>
 #include <webp/demux.h>
 
+#include "font.h"
 #include "gfx.h"
 #include "rlgl.h"
-
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wunused-function"
-#define STBTT_STATIC
-#define STB_TRUETYPE_IMPLEMENTATION
-#include "external/stb_truetype.h" // exact glyph advances for text layout
-#pragma GCC diagnostic pop
 #include "util.h"
 
 Theme T;
@@ -140,56 +134,69 @@ Color gfx_rgba(unsigned hex, int a)
     return c;
 }
 
+// The shade of the accent that Windows 11 uses in each mode: a darker one on
+// light backgrounds, a much lighter one on dark ones.
+static Color accent_shade(bool dark, Color c)
+{
+    if (c.r == 0 && c.g == 0x78 && c.b == 0xD4) // Windows' default blue, its exact shades
+        return dark ? gfx_rgb(0x4CC2FF) : gfx_rgb(0x0067C0);
+    Vector3 hsv = ColorToHSV(c);
+    if (dark) return ColorFromHSV(hsv.x, hsv.y * 0.6f, fminf(1.0f, hsv.z * 1.2f));
+    return ColorFromHSV(hsv.x, hsv.y, hsv.z * 0.9f);
+}
+
+// Colors after Windows 11 (WinUI): Mica windows, acrylic flyouts, one accent.
 void theme_set(bool dark, Color accent)
 {
     T.dark = dark;
-    T.accent = dark ? gfx_mix(accent, WHITE, 0.12f) : gfx_mix(accent, BLACK, 0.08f);
-    T.accent_soft = gfx_fade(T.accent, dark ? 0.24f : 0.16f);
+    T.accent = accent_shade(dark, accent);
+    T.accent_soft = gfx_fade(T.accent, dark ? 0.24f : 0.14f);
     float lum = (0.299f * T.accent.r + 0.587f * T.accent.g + 0.114f * T.accent.b) / 255.0f;
-    T.on_accent = lum > 0.66f ? gfx_rgb(0x12111a) : WHITE;
-    T.danger = gfx_rgb(0xE5484D);
-    T.success = gfx_rgb(0x3DD68C);
-    T.warning = gfx_rgb(0xF5B544);
+    T.on_accent = lum > 0.6f ? gfx_rgb(0x000000) : WHITE;
+    T.danger = gfx_rgb(0xC42B1C);
+    T.success = gfx_rgb(dark ? 0x6CCB5F : 0x0F7B0F);
+    T.warning = gfx_rgb(dark ? 0xFCE100 : 0x9D5D00);
     if (dark) {
-        T.panel = gfx_rgba(0x191823, 214);
-        T.card = gfx_rgba(0xffffff, 13);
-        T.card_hover = gfx_rgba(0xffffff, 26);
-        T.card_press = gfx_rgba(0xffffff, 8);
-        T.field = gfx_rgba(0x0b0a10, 120);
-        T.stroke = gfx_rgba(0xffffff, 20);
-        T.stroke_strong = gfx_rgba(0xffffff, 36);
-        T.text = gfx_rgb(0xF3F2F9);
-        T.text2 = gfx_rgb(0xB9B6C8);
-        T.text3 = gfx_rgb(0x7F7C91);
-        T.window = gfx_rgb(0x1C1B26);
-        T.sidebar = gfx_rgb(0x171620);
-        T.shadow = gfx_rgba(0x000000, 130);
+        T.panel = gfx_rgba(0x202020, 218);
+        T.card = gfx_rgba(0xffffff, 14);
+        T.card_hover = gfx_rgba(0xffffff, 24);
+        T.card_press = gfx_rgba(0xffffff, 9);
+        T.field = gfx_rgba(0xffffff, 16);
+        T.stroke = gfx_rgba(0xffffff, 18);
+        T.stroke_strong = gfx_rgba(0xffffff, 40);
+        T.text = gfx_rgb(0xFFFFFF);
+        T.text2 = gfx_rgb(0xC8C8C8);
+        T.text3 = gfx_rgb(0x969696);
+        T.window = gfx_rgb(0x202020);
+        T.subtle = gfx_rgba(0xffffff, 15);
+        T.memory = gfx_rgb(0xB565D0);
+        T.sidebar = gfx_rgb(0x202020);
+        T.layer = gfx_rgb(0x272727);
+        T.shadow = gfx_rgba(0x000000, 120);
     } else {
-        T.panel = gfx_rgba(0xF4F3FA, 205);
-        T.card = gfx_rgba(0xffffff, 150);
-        T.card_hover = gfx_rgba(0xffffff, 225);
-        T.card_press = gfx_rgba(0xffffff, 110);
-        T.field = gfx_rgba(0xffffff, 200);
-        T.stroke = gfx_rgba(0x1c1446, 22);
-        T.stroke_strong = gfx_rgba(0x1c1446, 40);
-        T.text = gfx_rgb(0x1B1A27);
-        T.text2 = gfx_rgb(0x55516A);
-        T.text3 = gfx_rgb(0x8B879D);
-        T.window = gfx_rgb(0xF7F6FB);
-        T.sidebar = gfx_rgb(0xEEEDF5);
-        T.shadow = gfx_rgba(0x140a3c, 70);
+        T.panel = gfx_rgba(0xF3F3F3, 214);
+        T.card = gfx_rgba(0xffffff, 180);
+        T.card_hover = gfx_rgba(0xffffff, 240);
+        T.card_press = gfx_rgba(0xffffff, 120);
+        T.field = gfx_rgba(0xffffff, 235);
+        T.stroke = gfx_rgba(0x000000, 18);
+        T.stroke_strong = gfx_rgba(0x000000, 38);
+        T.text = gfx_rgb(0x1A1A1A);
+        T.text2 = gfx_rgb(0x5D5D5D);
+        T.text3 = gfx_rgb(0x8A8A8A);
+        T.window = gfx_rgb(0xF3F3F3);
+        T.subtle = gfx_rgba(0x000000, 10);
+        T.memory = gfx_rgb(0x8B12AE);
+        T.sidebar = gfx_rgb(0xF3F3F3);
+        T.layer = gfx_rgb(0xFFFFFF);
+        T.shadow = gfx_rgba(0x000000, 56);
     }
 }
 
 /* ---------------------------------------------------------------- frame */
 
-static void drop_fonts(void);
-static bool atlas_stale, atlas_missed; // the glyph atlases lack something
-
 void gfx_frame_begin(int width, int height, int scale)
 {
-    if (atlas_stale) drop_fonts(); // nothing is batched yet, so textures can go
-    atlas_missed = false;
     surf_w = width;
     surf_h = height;
     surf_scale = scale;
@@ -328,7 +335,7 @@ void gfx_glass(Rectangle r, float radius, float opacity)
         s.uv[3] = (float)screen_h;
         shape(r, gfx_fade(WHITE, opacity), &s);
     } else {
-        Color base = T.dark ? gfx_rgb(0x201f2c) : gfx_rgb(0xF1F0F7);
+        Color base = T.dark ? gfx_rgb(0x2C2C2C) : gfx_rgb(0xF3F3F3);
         shape(r, gfx_fade(base, opacity), &s);
     }
 }
@@ -356,124 +363,20 @@ void gfx_fill(Rectangle r, Color c)
     DrawRectangleRec(r, gfx_fade(c, gfx_alpha));
 }
 
-/* ---------------------------------------------------------------- fonts */
-
-typedef struct {
-    int weight, px, ncp; // ncp: size of its glyph set when the atlas was built
-    Font font;
-} FontEntry;
-
-// Codepoints to put in the atlases. Both sets grow when text needs something
-// else that Inter has; large sizes start with ASCII only to stay small.
-#define MAX_GLYPHS 3000
-typedef struct {
-    int cp[MAX_GLYPHS];
-    int n;
-} GlyphSet;
-
-static FontEntry fonts[64];
-static int nfonts;
-static GlyphSet text_set, large_set;
-
-static void add_range(int a, int b)
-{
-    for (int c = a; c <= b && text_set.n < MAX_GLYPHS; c++) text_set.cp[text_set.n++] = c;
-}
-
-static const char *font_files[FW_COUNT] = {
-    "Inter-Regular.otf", "Inter-Medium.otf", "Inter-SemiBold.otf", "Inter-Bold.otf",
-    "InterDisplay-SemiBold.otf", "InterDisplay-Light.otf",
-};
-
-// UI sizes are line heights; drawing slightly larger matches desktop text sizes.
-#define TEXT_SCALE 1.1f
-
-static stbtt_fontinfo metrics[FW_COUNT];
-static unsigned char *metrics_data[FW_COUNT];
-
-static bool is_large(int px) { return px > 48; }
-
-// A glyph the atlas lacks: queue it, and note that this frame needs drawing again.
-static void want_glyph(const FontEntry *f, int cp)
-{
-    GlyphSet *set = is_large(f->px) ? &large_set : &text_set;
-    int at = 0;
-    while (at < set->n && set->cp[at] != cp) at++;
-    if (at == set->n) {
-        if (at >= MAX_GLYPHS || !stbtt_FindGlyphIndex(&metrics[f->weight], cp)) return;
-        set->cp[set->n++] = cp;
-        atlas_stale = true;
-    }
-    if (at >= f->ncp) atlas_missed = true;
-}
-
-bool gfx_frame_incomplete(void) { return atlas_missed; }
-
-static const FontEntry *font_for(FontWeight w, float size)
-{
-    int px = (int)lroundf(size * TEXT_SCALE * surf_scale);
-    for (int i = 0; i < nfonts; i++)
-        if (fonts[i].weight == (int)w && fonts[i].px == px) return &fonts[i];
-    if (nfonts >= 64) return &fonts[0];
-    char path[900];
-    snprintf(path, sizeof path, "%s/fonts/%s", asset_dir(), font_files[w]);
-    if (!metrics_data[w]) {
-        int len = 0;
-        metrics_data[w] = LoadFileData(path, &len);
-        if (metrics_data[w]) stbtt_InitFont(&metrics[w], metrics_data[w], 0);
-    }
-    GlyphSet *set = is_large(px) ? &large_set : &text_set;
-    Font f = LoadFontEx(path, px, set->cp, set->n);
-    SetTextureFilter(f.texture, TEXTURE_FILTER_BILINEAR);
-    fonts[nfonts] = (FontEntry){ w, px, set->n, f };
-    return &fonts[nfonts++];
-}
-
-static void drop_fonts(void)
-{
-    for (int i = 0; i < nfonts; i++) UnloadFont(fonts[i].font);
-    nfonts = 0;
-    atlas_stale = false;
-}
+/* ---------------------------------------------------------------- text */
 
 static float snap(float v) { return roundf(v * surf_scale) / surf_scale; }
-
-// raylib rounds advances down to whole pixels, which crowds small text, so
-// lay out each glyph with the font's exact advance instead.
-static float text_run(FontWeight w, float size, float x, float y, Color c, const char *s, bool draw)
-{
-    const FontEntry *f = font_for(w, size);
-    if (!f->font.glyphs || !metrics_data[w]) return 0;
-    float unit = stbtt_ScaleForPixelHeight(&metrics[w], size * TEXT_SCALE);
-    float cell = (float)f->px / surf_scale, pen = 0;
-    float top = y - (cell - size) / 2;
-    Color tint = gfx_fade(c, gfx_alpha);
-    for (const char *p = s; *p;) {
-        int n = 0;
-        int cp = GetCodepointNext(p, &n);
-        p += n > 0 ? n : 1;
-        if (cp == '\n') continue;
-        bool tab = cp == '\t';
-        int shown = tab ? ' ' : f->font.glyphs[GetGlyphIndex(f->font, cp)].value;
-        if (!tab && shown != cp && cp > 32) want_glyph(f, cp);
-        if (draw && shown != ' ') DrawTextCodepoint(f->font, shown, (Vector2){ snap(x + pen), snap(top) }, cell, tint);
-        int adv = 0;
-        stbtt_GetCodepointHMetrics(&metrics[w], shown, &adv, NULL);
-        pen += adv * unit * (tab ? 4 : 1);
-    }
-    return pen;
-}
 
 float gfx_text(FontWeight w, float size, float x, float y, Color c, const char *s)
 {
     if (!s || !*s) return 0;
-    return text_run(w, size, x, y, c, s, c.a != 0); // BLANK = measure
+    return font_run(w, size, x, y, gfx_fade(c, gfx_alpha), s, c.a != 0, surf_scale); // BLANK = measure
 }
 
 float gfx_text_w(FontWeight w, float size, const char *s)
 {
     if (!s || !*s) return 0;
-    return text_run(w, size, 0, 0, BLANK, s, false);
+    return font_run(w, size, 0, 0, BLANK, s, false, surf_scale);
 }
 
 // Copy s into out, shortening with an ellipsis so it fits in maxw.
@@ -648,6 +551,18 @@ Image gfx_load_image(const char *path)
     return img;
 }
 
+// Keeps the middle of an image. Whole pixels only: raylib's ImageCrop writes
+// past its buffer when the rectangle is fractional.
+void gfx_crop_cover(Image *img, int w, int h)
+{
+    int cw = img->width, ch = img->height;
+    if ((long long)cw * h > (long long)ch * w) cw = (int)((long long)ch * w / h);
+    else ch = (int)((long long)cw * h / w);
+    cw = cw < 1 ? 1 : cw;
+    ch = ch < 1 ? 1 : ch;
+    ImageCrop(img, (Rectangle){ (float)((img->width - cw) / 2), (float)((img->height - ch) / 2), (float)cw, (float)ch });
+}
+
 static Texture2D load_texture(const char *path, bool white)
 {
     for (int i = 0; i < ntex; i++)
@@ -689,8 +604,47 @@ static void draw_icon(Texture2D t, float x, float y, float size, Color tint)
     DrawTexturePro(t, src, dst, (Vector2){ 0, 0 }, 0, gfx_fade(tint, gfx_alpha));
 }
 
+// Segoe Fluent Icons codepoints of the glyphs in assets/icons/glyphs, which
+// are drawn instead when that font is not installed.
+static const struct {
+    const char *name;
+    unsigned cp;
+} segoe_icons[] = {
+    { "airplane", 0xE709 },    { "arrow-left", 0xE72B },  { "arrow-right", 0xE72A }, { "arrow-up", 0xE74A },
+    { "backspace", 0xE94F },   { "battery", 0xE83F },     { "bell", 0xEA8F },        { "bell-off", 0xE7ED },
+    { "bluetooth", 0xE702 },   { "brightness", 0xE706 },  { "check", 0xE73E },       { "chevron-down", 0xE70D },
+    { "chevron-left", 0xE76B }, { "chevron-right", 0xE76C }, { "chevron-up", 0xE70E }, { "clock", 0xE917 },
+    { "close", 0xE711 },       { "copy", 0xE8C8 },        { "cpu", 0xEEA1 },         { "cut", 0xE8C6 },
+    { "document", 0xE8A5 },    { "download", 0xE896 },    { "drive", 0xEDA2 },       { "ethernet", 0xE839 },
+    { "external", 0xE8A7 },    { "eye", 0xE7B3 },         { "eye-off", 0xED1A },     { "focus", 0xE708 },
+    { "folder", 0xE8B7 },      { "gear", 0xE713 },        { "grid", 0xF0E2 },        { "home", 0xE80F },
+    { "image", 0xEB9F },       { "info", 0xE946 },        { "list", 0xEA37 },        { "lock", 0xE72E },
+    { "logout", 0xF3B1 },      { "maximize", 0xE922 },    { "minus", 0xE921 },       { "monitor", 0xE7F4 },
+    { "moon", 0xE7A1 },        { "more", 0xE712 },        { "performance", 0xE9D9 }, { "process", 0xECAA },        { "music", 0xEC4F },       { "night", 0xF08C },
+    { "palette", 0xE790 },     { "paste", 0xE77F },       { "pin", 0xE718 },         { "plus", 0xE710 },
+    { "power", 0xE7E8 },       { "refresh", 0xE72C },     { "rename", 0xE8AC },      { "restart", 0xE777 },
+    { "search", 0xE721 },      { "share", 0xE72D },       { "sleep", 0xE708 },       { "snap", 0xE90C },
+    { "sort", 0xE8CB },        { "taskbar", 0xE952 },     { "taskview", 0xE7C4 },    { "terminal", 0xE756 },
+    { "trash", 0xE74D },       { "unpin", 0xE77A },       { "video", 0xE714 },       { "view", 0xE890 },
+    { "volume", 0xE995 },      { "volume-low", 0xE993 },  { "volume-mute", 0xE74F }, { "widgets", 0xF246 },
+    { "wifi", 0xE701 },        { "wifi-off", 0xF384 },
+};
+
+static unsigned segoe_icon(const char *name)
+{
+    int level;
+    if (sscanf(name, "battery-%d", &level) == 1) return level >= 10 ? 0xE83F : 0xE850 + (unsigned)level;
+    if (sscanf(name, "charging-%d", &level) == 1) return level >= 10 ? 0xEA93 : level == 9 ? 0xE83E : 0xE85A + (unsigned)level;
+    for (size_t i = 0; i < sizeof segoe_icons / sizeof *segoe_icons; i++)
+        if (!strcmp(segoe_icons[i].name, name)) return segoe_icons[i].cp;
+    return 0;
+}
+
 void gfx_glyph(const char *name, float x, float y, float size, Color tint)
 {
+    unsigned cp = segoe_icon(name);
+    if (cp && font_icon(cp, x, y, size, gfx_fade(tint, gfx_alpha), surf_scale)) return;
+    if (!strncmp(name, "battery-", 8) || !strncmp(name, "charging-", 9)) name = "battery"; // no levels in the SVGs
     char path[900];
     snprintf(path, sizeof path, "%s/icons/webp/glyphs/%s.webp", asset_dir(), name);
     draw_icon(load_texture(path, true), x, y, size, tint);
@@ -720,12 +674,12 @@ void gfx_letter_icon(const char *label, float x, float y, float size)
     unsigned h = 2166136261u;
     for (const char *p = label; *p; p++) h = (h ^ (unsigned char)*p) * 16777619u;
     static const unsigned pairs[][2] = {
-        { 0x7C6CFF, 0x4B3FC6 }, { 0x2DC7B0, 0x14826F }, { 0xFF7A90, 0xC2415A },
-        { 0x4C9BFF, 0x2660C8 }, { 0xF2A93B, 0xC0701C }, { 0x9B8AA8, 0x5E5070 },
+        { 0x3A96DD, 0x0063B1 }, { 0x00B7C3, 0x038387 }, { 0xE74856, 0xA4262C },
+        { 0x4C9BFF, 0x2660C8 }, { 0xF7A32B, 0xCA5010 }, { 0x6B88A8, 0x4A5A78 },
     };
     const unsigned *c = pairs[h % 6];
     float pad = size * 0.06f;
-    gfx_gradient((Rectangle){ x + pad, y + pad, size - 2 * pad, size - 2 * pad }, size * 0.26f,
+    gfx_gradient((Rectangle){ x + pad, y + pad, size - 2 * pad, size - 2 * pad }, size * 0.18f,
                  gfx_rgb(c[0]), gfx_rgb(c[1]), true);
     char first[8] = "?";
     if (label && *label) {
@@ -774,24 +728,6 @@ void gfx_pop_clip(void)
 
 void gfx_init(void)
 {
-    add_range(32, 126);
-    add_range(160, 383);      // Latin-1 and Latin Extended-A
-    add_range(0x400, 0x45F);  // Cyrillic
-    add_range(0x490, 0x491);
-    add_range(0x2010, 0x2027);
-    add_range(0x2030, 0x203A);
-    add_range(0x20AC, 0x20AC);
-    add_range(0x2116, 0x2116);
-    add_range(0x2122, 0x2122);
-    add_range(0x2190, 0x2193);
-    add_range(0x2212, 0x2212);
-    add_range(0x25CF, 0x25CF);
-    add_range(0x391, 0x3C9);    // Greek
-    add_range(0x20BD, 0x20BD);  // ruble
-    add_range(0x221A, 0x221A);
-    add_range(0x221E, 0x221E);
-    add_range(0x2260, 0x2265);
-    for (int c = 32; c <= 126; c++) large_set.cp[large_set.n++] = c;
     SetShapesTexture((Texture2D){ rlGetTextureIdDefault(), 1, 1, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 },
                      (Rectangle){ 0, 0, 1, 1 });
     load_shader();

@@ -13,23 +13,9 @@ static float icon_luma;
 // Fallback when an image can't be decoded: a soft diagonal gradient.
 static Image procedural(int w, int h)
 {
-    Image img = GenImageGradientLinear(w, h, 135, cfg.dark ? gfx_rgb(0x0d1033) : gfx_rgb(0xdfe2fb),
-                                       cfg.dark ? gfx_rgb(0x3a2466) : gfx_rgb(0xfbe4ea));
+    Image img = GenImageGradientLinear(w, h, 135, cfg.dark ? gfx_rgb(0x06122B) : gfx_rgb(0xDCE9F8),
+                                       cfg.dark ? gfx_rgb(0x0A2F66) : gfx_rgb(0xF5F9FD));
     return img;
-}
-
-static void cover_crop(Image *img, int w, int h)
-{
-    float want = (float)w / h, have = (float)img->width / img->height;
-    Rectangle r = { 0, 0, (float)img->width, (float)img->height };
-    if (have > want) {
-        r.width = img->height * want;
-        r.x = (img->width - r.width) / 2;
-    } else {
-        r.height = img->width / want;
-        r.y = (img->height - r.height) / 2;
-    }
-    ImageCrop(img, r);
 }
 
 void wallpaper_load(int screen_w, int screen_h, int scale)
@@ -45,7 +31,7 @@ void wallpaper_load(int screen_w, int screen_h, int scale)
     Image img = gfx_load_image(path);
     if (!img.data) img = procedural(w, h);
     ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
-    cover_crop(&img, w, h);
+    gfx_crop_cover(&img, w, h);
     if (img.width > w) ImageResize(&img, w, h); // never upscale on the CPU
 
     Image small = ImageCopy(img);

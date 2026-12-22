@@ -732,7 +732,6 @@ static void render(Win *w)
     w->draw(w);
     gfx_frame_end();
     if (w->dead) return;
-    if (gfx_frame_incomplete()) w->dirty = true;
     w->frame = wl_surface_frame(w->surface);
     wl_callback_add_listener(w->frame, &frame_listener, w);
     eglSwapBuffers(egl_dpy, w->egl_surface);

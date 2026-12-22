@@ -95,11 +95,30 @@ void app_confirm3(const char *title, const char *message, const char *ok, const 
 
 void app_alert(const char *title, const char *message) { dialog_open(title, message, "OK", false); }
 
-void app_nav_item(Ui *u, float width, float height, int id, int arg, const char *glyph, const char *label,
-                  bool selected)
+float app_command_width(const char *label, bool menu)
 {
-    Decor bg = { .radius = 7, .hit = id, .arg = arg,
-                 .fill = selected ? T.card_hover : ui_hot(u, id, arg) ? T.card : BLANK };
+    return (label ? gfx_text_w(FW_REGULAR, 12.5f, label) + 40 : 32) + (menu ? 14 : 0);
+}
+
+void app_command(Ui *u, int id, const char *glyph, const char *label, bool menu, bool enabled)
+{
+    Color c = enabled ? T.text : T.text3;
+    Decor bg = { .radius = 4, .hit = enabled ? id : 0, .fill = enabled && ui_hot(u, id, 0) ? T.subtle : BLANK };
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(app_command_width(label, menu)), FIXED(30) }, .padding = { 8, 0, 0, 0 },
+                               .childGap = 6, .childAlignment.y = CENTER_Y },
+                   .custom = lay_decor(bg) }) {
+        lay_glyph(glyph, 16, c);
+        if (label) lay_text(FW_REGULAR, 12.5f, c, label);
+        if (menu) lay_glyph("chevron-down", 8, T.text3);
+    }
+}
+
+void app_nav_item(Ui *u, float width, float height, int id, int arg, const char *glyph, const char *label,
+                  bool selected, unsigned rgb)
+{
+    Color tint = !rgb ? T.text : T.dark ? gfx_mix(gfx_rgb(rgb), WHITE, 0.35f) : gfx_rgb(rgb);
+    Decor bg = { .radius = 4, .hit = id, .arg = arg,
+                 .fill = selected || ui_hot(u, id, arg) ? T.subtle : BLANK };
     CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIXED(height) }, .padding = { label ? 13 : 0, label ? 6 : 0, 0, 0 },
                                .childGap = 11,
                                .childAlignment = { label ? CLAY_ALIGN_X_LEFT : CENTER_X, CENTER_Y } },
@@ -110,8 +129,8 @@ void app_nav_item(Ui *u, float width, float height, int id, int arg, const char 
                                          .attachPoints = { CLAY_ATTACH_POINT_LEFT_CENTER,
                                                            CLAY_ATTACH_POINT_LEFT_CENTER } },
                            .custom = lay_decor((Decor){ .radius = 1.5f, .fill = T.accent }) }) {}
-        lay_glyph(glyph, 16, selected ? T.accent : T.text);
-        if (label) lay_label(FW_REGULAR, 13, T.text, label);
+        lay_glyph(glyph, 16, tint);
+        if (label) lay_label(FW_REGULAR, 14, T.text, label);
     }
 }
 
@@ -168,7 +187,7 @@ static void draw_dialog(Win *w)
     lay_begin(&ui, W, H);
     Decor scrim = { .fill = gfx_rgba(0x000000, T.dark ? 120 : 70), .hit = ID_SCRIM };
     CLAY_AUTO_ID({ .layout.sizing = { FIXED(W), FIXED(H) }, .custom = lay_decor(scrim) }) {}
-    Decor panel = { .radius = 12, .shadow = 30, .shadow_dy = 10, .fill = T.dark ? gfx_rgb(0x262533) : WHITE,
+    Decor panel = { .radius = 12, .shadow = 30, .shadow_dy = 10, .fill = T.dark ? gfx_rgb(0x2B2B2B) : WHITE,
                     .border = 1, .line = T.stroke_strong, .hit = ID_DIALOG };
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(pw), FIXED(ph) }, .padding = { 24, 24, 22, 0 } },
                    .floating = AT(roundf((W - pw) / 2), roundf((H - ph) / 2)), .custom = lay_decor(panel) }) {
@@ -181,7 +200,7 @@ static void draw_dialog(Win *w)
             lay_space(FIXED(0), FIXED(17));
             lay_paint(FIXED(pw - 48), FIXED(lines * 18.2f), paint_message, &max_lines, sizeof max_lines);
         }
-        Decor foot = { .radius = 11, .fill = T.dark ? gfx_rgb(0x201f2b) : gfx_rgb(0xf2f1f7) };
+        Decor foot = { .radius = 11, .fill = T.dark ? gfx_rgb(0x202020) : gfx_rgb(0xF3F3F3) };
         CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(pw - 2), FIXED(61) }, .padding = { 23, 23, 14, 0 }, .childGap = 8,
                                    .childAlignment.x = CLAY_ALIGN_X_RIGHT },
                        .floating = { .attachTo = CLAY_ATTACH_TO_PARENT, .offset = { 1, -1 },
@@ -204,7 +223,7 @@ static void draw(Win *w)
         float x = fminf(menu.x, w->width - mw - 4), y = menu.y + mh > w->height - 4 ? menu.y - mh : menu.y;
         menu.r = (Rectangle){ roundf(fmaxf(4, x)), roundf(fmaxf(4, y)), mw, mh };
         gfx_shadow(menu.r, 10, 18, 6, T.shadow);
-        gfx_rect(menu.r, 10, T.dark ? gfx_rgb(0x262533) : WHITE);
+        gfx_rect(menu.r, 10, T.dark ? gfx_rgb(0x2C2C2C) : gfx_rgb(0xF9F9F9));
         ui_hit(&ui, menu.r, ID_DIALOG, 0);
         menu_draw(&ui, menu.r, menu.items, menu.n, ID_MENU);
     }

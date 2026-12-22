@@ -35,14 +35,14 @@ static void meter(Rectangle r, float v, Color c)
 // A clickable card that lights up under the pointer.
 static Clay_CustomElementConfig card(Ui *u, int id)
 {
-    return lay_decor((Decor){ .radius = 12, .border = 1, .line = T.stroke, .hit = id,
+    return lay_decor((Decor){ .radius = 8, .border = 1, .line = T.stroke, .hit = id,
                               .fill = ui_hot(u, id, 0) ? T.card_hover : T.card });
 }
 
 static void paint_graph(Rectangle r, const void *data)
 {
     const int *which = data; // 0 CPU, 1 memory
-    graph(r, *which ? sys.mem_hist : sys.cpu_hist, *which ? gfx_rgb(T.dark ? 0x2DD4BF : 0x0F9D8A) : T.accent);
+    graph(r, *which ? sys.mem_hist : sys.cpu_hist, *which ? T.memory : T.accent);
 }
 
 static void paint_meter(Rectangle r, const void *data)
@@ -67,13 +67,12 @@ static void clock_card(const struct tm *tm)
     char hm[16], date[96];
     strftime(hm, sizeof hm, cfg.clock24 ? "%H:%M" : "%I:%M", tm);
     strftime(date, sizeof date, "%A, %d %B", tm);
-    Color to = gfx_fade(gfx_mix(T.accent, gfx_rgb(0x2DD4BF), 0.65f), 0.92f);
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(112) }, .padding = { 18, 0, 14, 0 } },
-                   .custom = lay_decor((Decor){ .radius = 12, .fill = gfx_fade(T.accent, 0.92f), .fill2 = to }) }) {
-        lay_text(FW_LIGHT, 52, WHITE, hm);
+                   .custom = lay_decor((Decor){ .radius = 8, .border = 1, .line = T.stroke, .fill = T.card }) }) {
+        lay_text(FW_LIGHT, 52, T.text, hm);
         lay_space(FIXED(0), FIXED(14));
         CLAY_AUTO_ID({ .layout.padding = { 2, 0, 0, 0 } }) {
-            lay_text(FW_MEDIUM, 13.5f, gfx_rgba(0xffffff, 225), date);
+            lay_text(FW_REGULAR, 13.5f, T.text2, date);
         }
     }
 }
@@ -84,8 +83,7 @@ static void performance_card(Ui *u)
                    .custom = card(u, ID_PERF) }) {
         history("CPU", TextFormat("%d%%", (int)lroundf(sys.cpu * 100)), T.accent, 0);
         lay_space(FIXED(0), FIXED(16));
-        history("Memory", TextFormat("%.1f / %.1f GB", sys.mem_used_gb, sys.mem_total_gb),
-                gfx_rgb(T.dark ? 0x2DD4BF : 0x0F9D8A), 1);
+        history("Memory", TextFormat("%.1f / %.1f GB", sys.mem_used_gb, sys.mem_total_gb), T.memory, 1);
     }
 }
 

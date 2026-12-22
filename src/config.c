@@ -11,11 +11,11 @@ Config cfg;
 static void defaults(void)
 {
     cfg = (Config){
-        .dark = true,
-        .accent = 0x7C6CFF,
+        .dark = false,
+        .accent = 0x0078D4, // Windows' default blue
         .center_taskbar = true,
-        .floating_taskbar = true,
-        .show_widgets = true,
+        .floating_taskbar = false,
+        .show_widgets = false,
         .show_search = true,
         .show_taskview = true,
         .clock24 = true,
@@ -92,10 +92,10 @@ Color config_accent(void) { return gfx_rgb(cfg.accent); }
 void config_wallpaper_path(char *out, size_t n)
 {
     const char *w = cfg.wallpaper;
-    if (!w[0] || !strcmp(w, "auto")) w = cfg.dark ? "night-glass.webp" : "morning-glass.webp";
+    if (!w[0] || !strcmp(w, "auto")) w = cfg.dark ? "bloom-dark.webp" : "bloom-light.webp";
     if (w[0] == '/') str_copy(out, n, w);
     else snprintf(out, n, "%s/wallpapers/%s", asset_dir(), w);
-    if (!file_exists(out)) snprintf(out, n, "%s/wallpapers/night-glass.webp", asset_dir());
+    if (!file_exists(out)) snprintf(out, n, "%s/wallpapers/bloom-light.webp", asset_dir());
 }
 
 bool config_is_pinned(const char *id)

@@ -135,7 +135,7 @@ static void draw_label(const char *s, Rectangle cell, float y)
     int rest = gfx_break_name(FW_MEDIUM, 12, s, maxw, one, sizeof one);
     str_copy(two, sizeof two, s + rest);
     bool bright = wallpaper_luma() > 0.6f;
-    Color ink = bright ? gfx_rgb(0x1b1a26) : WHITE;
+    Color ink = bright ? gfx_rgb(0x1B1B1B) : WHITE;
     Color shadow = bright ? gfx_rgba(0xffffff, 170) : gfx_rgba(0x000000, 170);
     float w1 = gfx_text_w(FW_MEDIUM, 12, one);
     float x = cell.x + (cell.width - w1) / 2;
@@ -229,12 +229,12 @@ static void open_terminal_at(const char *dir)
 
 static void cycle_wallpaper(void)
 {
-    static const char *list[] = { "night-glass.webp", "morning-glass.webp" };
+    static const char *list[] = { "bloom-light.webp", "bloom-dark.webp", "morning-glass.webp", "night-glass.webp" };
     char cur[700];
     config_wallpaper_path(cur, sizeof cur);
     int next = 0;
-    for (int i = 0; i < 2; i++)
-        if (strstr(cur, list[i])) next = (i + 1) % 2;
+    for (int i = 0; i < 4; i++)
+        if (strstr(cur, list[i])) next = (i + 1) % 4;
     str_copy(cfg.wallpaper, sizeof cfg.wallpaper, list[next]);
     config_save();
     shell_reload();

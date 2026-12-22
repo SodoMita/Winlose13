@@ -14,7 +14,7 @@ include(FetchContent)
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(DEPS REQUIRED IMPORTED_TARGET
-    wayland-client wayland-egl wayland-cursor egl glesv2 xkbcommon libwebp libwebpdemux)
+    wayland-client wayland-egl wayland-cursor egl glesv2 xkbcommon libwebp libwebpdemux freetype2)
 pkg_check_modules(DBUS REQUIRED IMPORTED_TARGET dbus-1)
 find_program(WAYLAND_SCANNER wayland-scanner REQUIRED)
 find_program(RSVG_CONVERT rsvg-convert REQUIRED)   # librsvg2-bin
@@ -81,7 +81,7 @@ add_compile_options(-Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initi
     -Wno-format-truncation)
 
 add_library(winlose_core STATIC
-    src/wl.c src/util.c src/gfx.c src/config.c src/ui.c src/layout.c src/apps.c src/sys.c
+    src/wl.c src/util.c src/gfx.c src/font.c src/config.c src/ui.c src/layout.c src/apps.c src/sys.c
     ${PROTOCOL_SOURCES})
 target_include_directories(winlose_core PUBLIC src ${GEN})
 target_include_directories(winlose_core SYSTEM PUBLIC ${clay_SOURCE_DIR})
@@ -123,11 +123,28 @@ foreach(kind IN ITEMS glyphs apps)
 endforeach()
 add_custom_target(icons ALL DEPENDS ${icons})
 
+# ---------------------------------------------------------------- Windows fonts
+
+# Segoe UI Variable and Segoe Fluent Icons are Microsoft's and are not bundled.
+# `cmake --build build --target fonts` downloads them from Microsoft into your
+# font folder after showing their licence; -DWINLOSE_ACCEPT_MS_EULA=ON accepts
+# it and fetches them as part of the build.
+option(WINLOSE_ACCEPT_MS_EULA "Accept Microsoft's font licence and download the Segoe fonts while building" OFF)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set(FETCH_FONTS ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/session/bin/winlose-fonts)
+if(WINLOSE_ACCEPT_MS_EULA)
+    add_custom_target(fonts ALL COMMAND ${FETCH_FONTS} --accept-eula VERBATIM)
+else()
+    add_custom_target(fonts COMMAND ${FETCH_FONTS} USES_TERMINAL VERBATIM)
+    message(STATUS "Windows fonts: build the 'fonts' target (or run winlose-fonts) to download them")
+endif()
+
 # ---------------------------------------------------------------- install
 
 set(SHARE ${CMAKE_INSTALL_DATADIR}/winlose13)
 install(TARGETS winlose-shell winlose-app)
 install(PROGRAMS session/winlose-session session/bin/winlose-terminal session/bin/winlose-screenshot
+    session/bin/winlose-fonts
     DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY assets/fonts assets/wallpapers DESTINATION ${SHARE}/assets)
 install(DIRECTORY assets/icons/apps ${ASSETS}/icons/webp DESTINATION ${SHARE}/assets/icons)

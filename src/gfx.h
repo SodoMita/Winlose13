@@ -17,7 +17,10 @@ typedef struct {
     Color field;
     Color stroke, stroke_strong;
     Color text, text2, text3;
-    Color window, sidebar;  // application backgrounds
+    Color window, sidebar;  // application backgrounds (Mica)
+    Color layer;            // content areas on the Mica background
+    Color subtle;           // hover and selection in lists
+    Color memory;           // memory graphs, as in Task Manager
     Color shadow, danger, success, warning;
 } Theme;
 
@@ -28,7 +31,6 @@ void gfx_init(void);
 void theme_set(bool dark, Color accent);
 void gfx_frame_begin(int width, int height, int scale);
 void gfx_frame_end(void);
-bool gfx_frame_incomplete(void); // text needed new glyphs: draw the frame again
 int gfx_scale(void);
 void gfx_set_backdrop(Texture2D blurred, int screen_w, int screen_h);
 void gfx_set_origin(float x, float y);   // position of the surface on screen
@@ -58,6 +60,7 @@ void gfx_text_right(FontWeight w, float size, float right, float y, Color c, con
 int gfx_text_wrap(FontWeight w, float size, float x, float y, float maxw, int maxlines, Color c, const char *s);
 
 Image gfx_load_image(const char *path);             // raylib formats plus WebP
+void gfx_crop_cover(Image *img, int w, int h);       // to the aspect ratio of w x h
 Texture2D gfx_texture_file(const char *path);       // cached; id 0 on failure
 void gfx_glyph(const char *name, float x, float y, float size, Color tint);
 void gfx_appicon(const char *name, float x, float y, float size);

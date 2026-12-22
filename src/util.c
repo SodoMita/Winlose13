@@ -65,11 +65,9 @@ static int ifind(const char *hay, const char *needle)
     const char *h = hay;
     while (*h) {
         const char *a = h, *b = needle;
-        while (*b) {
-            if (!*a) break;
-            if (fold(utf8_decode(&a)) != fold(utf8_decode(&b))) break;
-        }
-        if (!*b) return idx;
+        bool same = true;
+        while (same && *b) same = *a && fold(utf8_decode(&a)) == fold(utf8_decode(&b));
+        if (same) return idx;
         utf8_decode(&h);
         idx++;
     }
@@ -554,4 +552,25 @@ void format_number(double v, char *out, size_t n)
         }
         if (!strcmp(out, "-0")) snprintf(out, n, "0");
     }
+}
+
+void read_key(const char *file, const char *key, char *out, size_t n)
+{
+    char line[512];
+    FILE *fp = fopen(file, "r");
+    if (!fp) return;
+    size_t kl = strlen(key);
+    while (fgets(line, sizeof line, fp))
+        if (!strncmp(line, key, kl)) {
+            char *v = line + kl;
+            while (*v == ' ' || *v == '\t' || *v == ':' || *v == '=') v++;
+            v[strcspn(v, "\r\n")] = 0;
+            if (*v == '"') {
+                v++;
+                v[strcspn(v, "\"")] = 0;
+            }
+            str_copy(out, n, v);
+            break;
+        }
+    fclose(fp);
 }

@@ -120,7 +120,7 @@ static void draw_view(Win *w, Ui *u, float t)
     float W = (float)w->width, H = (float)w->height;
     int n = count_windows();
     if (selected >= n) selected = n - 1;
-    Color dim = gfx_rgba(cfg.dark ? 0x07060c : 0x2a2450, (int)(150 * t));
+    Color dim = gfx_rgba(cfg.dark ? 0x000000 : 0x202020, (int)(150 * t));
 
     lay_begin(u, W, H);
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(W), FIXED(H) },

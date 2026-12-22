@@ -209,7 +209,7 @@ static void draw(Win *w, Ui *u)
                 toolbar(W);
                 lay_line();
             }
-        Decor canvas = { .fill = w->fullscreen ? BLACK : T.dark ? gfx_rgb(0x121119) : gfx_rgb(0xe9e8f0),
+        Decor canvas = { .fill = w->fullscreen ? BLACK : T.dark ? gfx_rgb(0x1F1F1F) : gfx_rgb(0xF3F3F3),
                          .hit = ID_CANVAS, .paint = paint_canvas };
         CLAY_AUTO_ID({ .layout.sizing = { GROW, GROW }, .custom = lay_decor(canvas) }) {}
     }

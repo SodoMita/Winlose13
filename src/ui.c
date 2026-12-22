@@ -151,7 +151,7 @@ void ui_slider(Ui *u, Rectangle r, int id, int arg, float value, bool enabled)
     Color fill = enabled ? T.accent : T.text3;
     gfx_rect((Rectangle){ r.x, cy - 2, r.width * value, 4 }, 2, fill);
     float kx = r.x + 10 + (r.width - 20) * value;
-    gfx_circle(kx, cy, 10, T.dark ? gfx_rgb(0x3b394b) : WHITE);
+    gfx_circle(kx, cy, 10, T.dark ? gfx_rgb(0x454545) : WHITE);
     gfx_circle(kx, cy, enabled && (ui_hot(u, id, arg) || ui_held(u, id, arg)) ? 7 : 5, fill);
     if (enabled) ui_hit(u, r, id, arg);
 }
@@ -269,12 +269,14 @@ bool tf_key(TextField *f, const Event *e)
 
 void tf_draw(Rectangle r, TextField *f, const char *placeholder, bool focused, float size, float pad)
 {
-    gfx_box(r, 8, T.field, 1, T.stroke);
-    if (focused) gfx_rect((Rectangle){ r.x + 8, r.y + r.height - 2, r.width - 16, 2 }, 1, T.accent);
+    // Windows 11's text box: a stronger bottom edge, in the accent color when typing.
+    gfx_box(r, 4, T.field, 1, T.stroke);
+    gfx_fill((Rectangle){ r.x + 2, r.y + r.height - (focused ? 2 : 1), r.width - 4, focused ? 2 : 1 },
+             focused ? T.accent : T.stroke_strong);
     float tx = r.x + pad, ty = r.y + (r.height - size) / 2, maxw = r.width - pad - 12;
     gfx_push_clip((Rectangle){ tx - 1, r.y, maxw + 2, r.height });
     if (!f->text[0]) {
-        gfx_text(FW_REGULAR, size, tx, ty, T.text3, placeholder);
+        gfx_text(FW_REGULAR, size, tx + (focused ? 3 : 0), ty, T.text3, placeholder); // after the caret
         if (focused) gfx_fill((Rectangle){ tx, ty, 1, size + 1 }, T.text);
     } else {
         char before[1024];
