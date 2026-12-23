@@ -32,14 +32,19 @@ static Toplevel *nth(int i)
     return t;
 }
 
-// A stylised miniature of the window: title bar plus the app's icon.
+static void paint_preview(Rectangle r, const void *data)
+{
+    const Toplevel *t = toplevel_by_uid(*(const int *)data);
+    if (t) window_preview(t, r, 4);
+}
+
+// A miniature of the window: title bar and preview.
 static void window_card(Ui *u, Toplevel *t, Rectangle r, bool sel)
 {
     bool hot = ui_hot(u, ID_CARD, t->uid) || ui_hot(u, ID_CARD_X, t->uid) || ui_hot(u, ID_CARD_SNAP, t->uid);
     const App *a = apps_match(t->app_id);
     const char *title = t->title[0] ? t->title : (a ? a->name : t->app_id);
     const char *state = t->minimized ? "Minimized" : t->fullscreen ? "Full screen" : t->maximized ? "Maximized" : "";
-    float icon = fminf(56, (r.height - 36) * 0.5f);
     Decor card = { .radius = 10, .shadow = 20, .shadow_dy = 8, .fill = T.window, .border = hot || sel ? 2.5f : 1,
                    .line = hot || sel ? T.accent : T.stroke_strong, .hit = ID_CARD, .arg = t->uid };
 
@@ -53,9 +58,8 @@ static void window_card(Ui *u, Toplevel *t, Rectangle r, bool sel)
             }
         }
         CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 2, 2, 0, 0 } } }) { lay_line(); }
-        CLAY_AUTO_ID({ .layout = { .sizing = { GROW, GROW }, .padding = { 0, 0, 1, 16 },
-                                   .childAlignment = { CENTER_X, CENTER_Y } } }) {
-            lay_app(a, t->app_id, icon);
+        CLAY_AUTO_ID({ .layout = { .sizing = { GROW, GROW }, .padding = { 8, 8, 8, state[0] ? 22 : 8 } } }) {
+            lay_paint(GROW, GROW, paint_preview, &t->uid, sizeof t->uid);
         }
         CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(r.width), FIXED(16) }, .childAlignment.y = CENTER_Y },
                        .floating = { .attachTo = CLAY_ATTACH_TO_PARENT, .offset = { 0, -8 },

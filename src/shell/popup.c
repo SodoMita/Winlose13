@@ -49,6 +49,7 @@ static const PopupClass *class_of(PopupKind k)
     case POP_RUN: return &run_popup;
     case POP_CLIPBOARD: return &clipboard_popup;
     case POP_SECURITY: return &security_popup;
+    case POP_ASSIST: return &assist_popup;
     default: return NULL;
     }
 }
@@ -284,6 +285,7 @@ static void popup_event(Win *w, const Event *e)
         return;
     }
     if (!c || e->type == EV_CONFIGURE) return;
+    if (current == POP_ASSIST) assist_pointer(e);
     // A menu opened by key stays lit although its new surface reports the still pointer.
     if (menu.active && menu.by_key && e->type == EV_ENTER) return;
 

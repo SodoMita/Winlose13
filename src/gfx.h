@@ -31,6 +31,11 @@ void gfx_init(void);
 void theme_set(bool dark, Color accent);
 void gfx_frame_begin(int width, int height, int scale);
 void gfx_frame_end(void);
+// For windows that draw their own frame: later drawing starts at (x, y) and
+// sees a width x height canvas.
+void gfx_set_offset(float x, float y, int width, int height);
+// Rounds the corners of what was drawn inside r and adds a border and a shadow.
+void gfx_window_frame(Rectangle r, float radius, Color border, Color shadow, float blur, float dy);
 int gfx_scale(void);
 void gfx_set_backdrop(Texture2D blurred, int screen_w, int screen_h);
 void gfx_set_origin(float x, float y);   // position of the surface on screen
@@ -48,6 +53,7 @@ void gfx_glass(Rectangle r, float radius, float opacity);   // panel material
 void gfx_circle(float cx, float cy, float radius, Color c);
 void gfx_image(Texture2D t, Rectangle src, Rectangle dst, float radius, Color tint);
 void gfx_line(float x1, float y1, float x2, float y2, float thick, Color c);
+void gfx_seg(float x0, float y0, float x1, float y1, float width, Color c); // anti-aliased
 void gfx_fill(Rectangle r, Color c);     // sharp rectangle
 
 float gfx_text(FontWeight w, float size, float x, float y, Color c, const char *s);

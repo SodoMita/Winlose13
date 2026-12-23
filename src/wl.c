@@ -14,6 +14,7 @@
 #include "raylib.h"
 #include "rlgl.h"
 #include "wl.h"
+#include "csd.h"
 #include "gfx.h"
 #include "util.h"
 #include "xdg-shell-client-protocol.h"
@@ -85,6 +86,20 @@ static Output *outputs;
 static void emit(Win *w, const Event *e)
 {
     if (w && !w->dead && w->event) w->event(w, e);
+}
+
+// Pointer events in the coordinates of what the window draws.
+static void pointer_emit(Win *w, const Event *e)
+{
+    if (!w || w->dead) return;
+    Event t = *e;
+    if (w->csd) {
+        if (!csd_pointer(w, &t)) return;
+    } else if (w->popup && t.type != EV_LEAVE) {
+        t.x -= (float)w->margin;
+        t.y -= (float)w->margin;
+    }
+    emit(w, &t);
 }
 
 /* ---------------------------------------------------------------- outputs */
@@ -174,12 +189,12 @@ static void ptr_enter(void *d, struct wl_pointer *p, uint32_t serial, struct wl_
     str_copy(cursor_name, sizeof cursor_name, "default");
     apply_cursor();
     Event e = { .type = EV_ENTER, .x = ptr_x, .y = ptr_y };
-    emit(pointer_focus, &e);
+    pointer_emit(pointer_focus, &e);
 }
 static void ptr_leave(void *d, struct wl_pointer *p, uint32_t serial, struct wl_surface *s)
 {
     Event e = { .type = EV_LEAVE, .x = -1000, .y = -1000 };
-    emit(pointer_focus, &e);
+    pointer_emit(pointer_focus, &e);
     pointer_focus = NULL;
 }
 static void ptr_motion(void *d, struct wl_pointer *p, uint32_t time, wl_fixed_t x, wl_fixed_t y)
@@ -187,7 +202,7 @@ static void ptr_motion(void *d, struct wl_pointer *p, uint32_t time, wl_fixed_t 
     ptr_x = wl_fixed_to_double(x);
     ptr_y = wl_fixed_to_double(y);
     Event e = { .type = EV_MOTION, .x = ptr_x, .y = ptr_y, .mods = cur_mods };
-    emit(pointer_focus, &e);
+    pointer_emit(pointer_focus, &e);
 }
 static void ptr_button(void *d, struct wl_pointer *p, uint32_t serial, uint32_t time,
                        uint32_t button, uint32_t state)
@@ -208,7 +223,7 @@ static void ptr_button(void *d, struct wl_pointer *p, uint32_t serial, uint32_t 
     }
     Event e = { .type = down ? EV_PRESS : EV_RELEASE, .x = ptr_x, .y = ptr_y,
                 .button = button, .mods = cur_mods, .clicks = press_count };
-    emit(pointer_focus, &e);
+    pointer_emit(pointer_focus, &e);
 }
 // One wheel step or touchpad move arrives as several events ending in "frame".
 static struct {
@@ -222,11 +237,11 @@ static void axis_flush(void)
 {
     Event e = { .type = EV_SCROLL, .x = ptr_x, .y = ptr_y, .scroll = axis.value, .source = axis.source,
                 .time = axis.time, .mods = cur_mods };
-    if (axis.moved) emit(pointer_focus, &e);
+    if (axis.moved) pointer_emit(pointer_focus, &e);
     if (axis.stopped) {
         e.scroll = 0;
         e.stop = true;
-        emit(pointer_focus, &e);
+        pointer_emit(pointer_focus, &e);
     }
     axis.value = 0;
     axis.moved = axis.stopped = false;
@@ -641,8 +656,12 @@ static void xsurf_configure(void *d, struct xdg_surface *xs, uint32_t serial)
 {
     Win *w = d;
     xdg_surface_ack_configure(xs, serial);
-    w->width = w->pending_width > 0 ? w->pending_width : w->req_width;
-    w->height = w->pending_height > 0 ? w->pending_height : w->req_height;
+    if (w->csd)
+        csd_configure(w, w->pending_width, w->pending_height, w->tiled);
+    else if (!w->popup) {
+        w->width = w->pending_width > 0 ? w->pending_width : w->req_width;
+        w->height = w->pending_height > 0 ? w->pending_height : w->req_height;
+    }
     w->configured = true;
     w->dirty = true;
     Event e = { .type = EV_CONFIGURE };
@@ -655,12 +674,13 @@ static void top_configure(void *d, struct xdg_toplevel *t, int32_t width, int32_
     Win *w = d;
     w->pending_width = width;
     w->pending_height = height;
-    w->maximized = w->activated = w->fullscreen = false;
+    w->maximized = w->activated = w->fullscreen = w->tiled = false;
     uint32_t *s;
     wl_array_for_each(s, states) {
         if (*s == XDG_TOPLEVEL_STATE_MAXIMIZED) w->maximized = true;
         if (*s == XDG_TOPLEVEL_STATE_FULLSCREEN) w->fullscreen = true;
         if (*s == XDG_TOPLEVEL_STATE_ACTIVATED) w->activated = true;
+        if (*s >= XDG_TOPLEVEL_STATE_TILED_LEFT && *s <= XDG_TOPLEVEL_STATE_TILED_BOTTOM) w->tiled = true;
     }
 }
 static void top_close(void *d, struct xdg_toplevel *t)
@@ -706,7 +726,41 @@ Win *win_layer(const LayerDesc *d)
     return w;
 }
 
-Win *win_toplevel(const char *app_id, const char *title, int width, int height)
+static void popup_configure(void *d, struct xdg_popup *p, int32_t x, int32_t y, int32_t width, int32_t height) {}
+static void popup_done(void *d, struct xdg_popup *p)
+{
+    Win *w = d;
+    Event e = { .type = EV_CLOSE };
+    emit(w, &e);
+}
+static const struct xdg_popup_listener popup_listener = { .configure = popup_configure, .popup_done = popup_done };
+
+Win *win_popup(Win *parent, int x, int y, int aw, int ah, int width, int height, int margin)
+{
+    if (!parent->xsurf) return NULL;
+    Win *w = win_new(NULL);
+    w->scale = parent->scale;
+    w->width = width;
+    w->height = height;
+    w->margin = margin;
+    struct xdg_positioner *pos = xdg_wm_base_create_positioner(wm_base);
+    xdg_positioner_set_size(pos, width, height);
+    xdg_positioner_set_anchor_rect(pos, x, y, aw, ah);
+    xdg_positioner_set_anchor(pos, XDG_POSITIONER_ANCHOR_BOTTOM);
+    xdg_positioner_set_gravity(pos, XDG_POSITIONER_GRAVITY_BOTTOM);
+    xdg_positioner_set_constraint_adjustment(pos, XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_SLIDE_X |
+                                                      XDG_POSITIONER_CONSTRAINT_ADJUSTMENT_SLIDE_Y);
+    w->xsurf = xdg_wm_base_get_xdg_surface(wm_base, w->surface);
+    xdg_surface_add_listener(w->xsurf, &xsurf_listener, w);
+    w->popup = xdg_surface_get_popup(w->xsurf, parent->xsurf, pos);
+    xdg_popup_add_listener(w->popup, &popup_listener, w);
+    xdg_positioner_destroy(pos);
+    xdg_surface_set_window_geometry(w->xsurf, margin, margin, width, height);
+    wl_surface_commit(w->surface);
+    return w;
+}
+
+Win *win_toplevel(const char *app_id, const char *title, int width, int height, const char *icon)
 {
     Win *w = win_new(NULL);
     w->req_width = width;
@@ -717,10 +771,11 @@ Win *win_toplevel(const char *app_id, const char *title, int width, int height)
     xdg_toplevel_add_listener(w->toplevel, &top_listener, w);
     xdg_toplevel_set_app_id(w->toplevel, app_id);
     xdg_toplevel_set_title(w->toplevel, title);
-    xdg_toplevel_set_min_size(w->toplevel, 320, 240);
+    csd_attach(w, app_id, title, icon);
+    xdg_toplevel_set_min_size(w->toplevel, 320, 240 + CSD_TITLE_H);
     if (deco_manager) {
         w->deco = zxdg_decoration_manager_v1_get_toplevel_decoration(deco_manager, w->toplevel);
-        zxdg_toplevel_decoration_v1_set_mode(w->deco, ZXDG_TOPLEVEL_DECORATION_V1_MODE_SERVER_SIDE);
+        zxdg_toplevel_decoration_v1_set_mode(w->deco, ZXDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE);
     }
     wl_surface_commit(w->surface);
     return w;
@@ -729,6 +784,7 @@ Win *win_toplevel(const char *app_id, const char *title, int width, int height)
 void win_set_title(Win *w, const char *title)
 {
     if (w->toplevel) xdg_toplevel_set_title(w->toplevel, title);
+    csd_set_title(w, title);
 }
 
 void win_set_fullscreen(Win *w, bool on)
@@ -750,10 +806,33 @@ void win_interactive_move(Win *w)
     if (w->toplevel && g_seat) xdg_toplevel_move(w->toplevel, g_seat, last_serial);
 }
 
+void win_interactive_resize(Win *w, unsigned edges)
+{
+    if (w->toplevel && g_seat) xdg_toplevel_resize(w->toplevel, g_seat, last_serial, edges);
+}
+
+void win_window_menu(Win *w, int x, int y)
+{
+    if (w->toplevel && g_seat) xdg_toplevel_show_window_menu(w->toplevel, g_seat, last_serial, x, y);
+}
+
+void win_set_maximized(Win *w, bool on)
+{
+    if (!w->toplevel) return;
+    if (on) xdg_toplevel_set_maximized(w->toplevel);
+    else xdg_toplevel_unset_maximized(w->toplevel);
+}
+
+void win_minimize(Win *w)
+{
+    if (w->toplevel) xdg_toplevel_set_minimized(w->toplevel);
+}
+
 void win_destroy(Win *w)
 {
     if (!w || w->dead) return;
     w->dead = true;
+    csd_free(w); // closes its flyout, which must go before the window
     for (Win **pp = &windows; *pp; pp = &(*pp)->next)
         if (*pp == w) {
             *pp = w->next;
@@ -773,6 +852,7 @@ void win_destroy(Win *w)
     if (w->layer) zwlr_layer_surface_v1_destroy(w->layer);
     if (w->deco) zxdg_toplevel_decoration_v1_destroy(w->deco);
     if (w->toplevel) xdg_toplevel_destroy(w->toplevel);
+    if (w->popup) xdg_popup_destroy(w->popup);
     if (w->xsurf) xdg_surface_destroy(w->xsurf);
     wl_surface_destroy(w->surface);
     // Freed later: the caller may still be inside one of this window's handlers.
@@ -806,7 +886,13 @@ static const struct wl_callback_listener frame_listener = { .done = frame_done }
 
 static void render(Win *w)
 {
-    int bw = w->width * w->scale, bh = w->height * w->scale;
+    int sw = w->width, sh = w->height;
+    if (w->csd) csd_surface_size(w, &sw, &sh);
+    else if (w->popup) {
+        sw += 2 * w->margin;
+        sh += 2 * w->margin;
+    }
+    int bw = sw * w->scale, bh = sh * w->scale;
     if (bw <= 0 || bh <= 0 || !w->draw) return;
     if (!w->egl_window) {
         w->egl_window = wl_egl_window_create(w->surface, bw, bh);
@@ -823,8 +909,15 @@ static void render(Win *w)
     eglMakeCurrent(egl_dpy, w->egl_surface, w->egl_surface, egl_ctx);
     wl_surface_set_buffer_scale(w->surface, w->scale);
     w->dirty = false;
-    gfx_frame_begin(w->width, w->height, w->scale);
+    gfx_frame_begin(sw, sh, w->scale);
+    if (w->csd) csd_begin(w);
+    else if (w->popup) gfx_set_offset((float)w->margin, (float)w->margin, w->width, w->height);
     w->draw(w);
+    if (!w->dead && w->csd) csd_end(w);
+    else if (!w->dead && w->popup) {
+        Rectangle in = { (float)w->margin, (float)w->margin, (float)w->width, (float)w->height };
+        win_input_region(w, &in, 1);
+    }
     gfx_frame_end();
     if (w->dead) return;
     w->frame = wl_surface_frame(w->surface);
@@ -868,8 +961,11 @@ bool wl_iterate(struct pollfd *extra, int nextra, int timeout_ms)
         if (d < 0) d = 0;
         if (t < 0 || d < t) t = (int)d;
     }
-    for (Win *w = windows; w; w = w->next)
+    for (Win *w = windows; w; w = w->next) {
         if (w->configured && w->dirty && !w->frame && w->draw) t = 0;
+        int c = w->csd ? csd_timeout(w) : -1;
+        if (c >= 0 && (t < 0 || c < t)) t = c;
+    }
 
     int r = poll(fds, nextra + 1, t);
     if (r > 0 && (fds[0].revents & POLLIN)) {
@@ -885,6 +981,14 @@ bool wl_iterate(struct pollfd *extra, int nextra, int timeout_ms)
         emit(repeat_win, &repeat_event);
         repeat_next = now_ms() + 1000 / (repeat_rate > 0 ? repeat_rate : 25);
     }
+
+    // Ticking may open or close popups, so collect the framed windows first.
+    Win *framed[8];
+    int nframed = 0;
+    for (Win *w = windows; w && nframed < 8; w = w->next)
+        if (w->csd) framed[nframed++] = w;
+    for (int i = 0; i < nframed; i++)
+        if (!framed[i]->dead) csd_tick(framed[i]);
     return true;
 }
 

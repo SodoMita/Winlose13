@@ -59,7 +59,10 @@ struct Win {
     int req_width, req_height;      // preferred toplevel size
     int pending_width, pending_height;
     int scale;
-    bool configured, dirty, dead, maximized, activated, fullscreen;
+    bool configured, dirty, dead, maximized, activated, fullscreen, tiled;
+    struct Csd *csd;                // toplevels: the frame the app draws (csd.h)
+    struct xdg_popup *popup;
+    int margin;                     // popups: room around the content for a shadow
     void (*draw)(Win *);
     void (*event)(Win *, const Event *);
     void *user;
@@ -85,7 +88,10 @@ typedef void (*GlobalHook)(struct wl_registry *reg, uint32_t name, const char *i
 bool wl_connect(GlobalHook hook);
 void wl_disconnect(void);
 Win *win_layer(const LayerDesc *d);
-Win *win_toplevel(const char *app_id, const char *title, int width, int height);
+// A normal window with a Windows 11 frame; icon names its title bar icon.
+Win *win_toplevel(const char *app_id, const char *title, int width, int height, const char *icon);
+// A popup below the rectangle (x, y, aw, ah) of the parent window.
+Win *win_popup(Win *parent, int x, int y, int aw, int ah, int width, int height, int margin);
 void win_set_title(Win *w, const char *title);
 void win_set_fullscreen(Win *w, bool on);
 void win_resize_layer(Win *w, int width, int height);
@@ -94,6 +100,10 @@ void win_redraw(Win *w);
 // Restrict pointer input to the given rectangles (n = 0 -> no input at all).
 void win_input_region(Win *w, const Rectangle *rects, int n);
 void win_interactive_move(Win *w);
+void win_interactive_resize(Win *w, unsigned edges);
+void win_window_menu(Win *w, int x, int y);
+void win_set_maximized(Win *w, bool on);
+void win_minimize(Win *w);
 
 // Run one iteration of the event loop: render dirty windows, wait for Wayland
 // events or activity on the extra descriptors, then dispatch.

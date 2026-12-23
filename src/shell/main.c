@@ -125,6 +125,22 @@ static void nudge(float *value, float by, void (*set)(float))
     set(v < 0 ? 0 : v > 1 ? 1 : v);
 }
 
+// The window with this app_id and title, the most recently used one first.
+static Toplevel *find_window(const char *app_id, const char *title)
+{
+    Toplevel *best = NULL;
+    bool best_title = false;
+    for (Toplevel *t = toplevels; t; t = t->next) {
+        if (strcmp(t->app_id, app_id)) continue;
+        bool same = !strcmp(t->title, title);
+        if (!best || (same && !best_title) || (same == best_title && t->focus_seq > best->focus_seq)) {
+            best = t;
+            best_title = same;
+        }
+    }
+    return best;
+}
+
 void shell_command(const char *line)
 {
     char cmd[1200];
@@ -145,7 +161,25 @@ void shell_command(const char *line)
             return;
         }
 
-    if (!strcmp(cmd, "snap")) {
+    if (!strcmp(cmd, "snap-window") && arg) { // from a window's maximize button
+        char app[128];
+        int l, k, off = 0;
+        if (sscanf(arg, "%127s %d %d %n", app, &l, &k, &off) >= 3) {
+            Toplevel *t = find_window(app, arg + off);
+            if (t) snap_layout(t->uid, l, k);
+        }
+    } else if (!strcmp(cmd, "snap-drag") && arg) {
+        char app[128];
+        int w, h, off = 0;
+        if (sscanf(arg, "%127s %d %d %n", app, &w, &h, &off) >= 3) {
+            Toplevel *t = find_window(app, arg + off);
+            if (t) assist_drag(t->uid, w);
+        }
+    } else if (!strcmp(cmd, "snap-assist") && arg) { // after Win+Left or Win+Right
+        Toplevel *t = toplevel_last_focused();
+        int other = !strcmp(arg, "left");
+        if (t) assist_start(t->uid, &other, 1);
+    } else if (!strcmp(cmd, "snap")) {
         Toplevel *t = toplevel_last_focused();
         if (arg && t) snap_apply(atoi(arg), t->uid);
         else popup_toggle(POP_SNAP);
@@ -289,13 +323,14 @@ int main(int argc, char **argv)
         if (linked >= 0) fds[nfds++] = (struct pollfd){ .fd = linked, .events = POLLIN };
         int listed = start_fd();
         if (listed >= 0) fds[nfds++] = (struct pollfd){ .fd = listed, .events = POLLIN };
-        if (!wl_iterate(fds, nfds, snap_pending() || clipboard_pending() ? 30 : 250)) break;
+        if (!wl_iterate(fds, nfds, snap_pending() || assist_pending() || clipboard_pending() ? 30 : 250)) break;
         if (server >= 0 && (fds[0].revents & POLLIN)) server_accept();
         notifyd_pump();
         clipboard_pump();
         phone_pump();
         start_pump();
         snap_tick();
+        assist_tick();
         clipboard_tick();
         toasts_tick();
         if (screen_stale) { // resolution, scale or rotation changed

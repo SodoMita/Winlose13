@@ -69,7 +69,7 @@ void taskbar_pin(const App *a, bool pin);
 /* ---- popups ---- */
 typedef enum {
     POP_NONE, POP_START, POP_SEARCH, POP_QUICK, POP_CENTER, POP_WIDGETS, POP_MENU, POP_TASKVIEW, POP_SNAP, POP_RUN,
-    POP_CLIPBOARD, POP_SECURITY
+    POP_CLIPBOARD, POP_SECURITY, POP_ASSIST
 } PopupKind;
 
 typedef struct {
@@ -92,7 +92,7 @@ typedef struct {
 } PopupClass;
 
 extern const PopupClass start_popup, quick_popup, center_popup, widgets_popup, menu_popup, taskview_popup,
-    snap_popup, run_popup, clipboard_popup, security_popup;
+    snap_popup, run_popup, clipboard_popup, security_popup, assist_popup;
 
 #define ID_PANEL 1          // background of a popup panel: clicks inside keep it open
 
@@ -189,6 +189,16 @@ void snap_bind(struct wl_registry *reg, uint32_t name, const char *iface, uint32
 void snap_apply(int region, int toplevel_uid);
 void snap_tick(void);
 bool snap_pending(void);
+void snap_layout(int uid, int layout, int zone); // snap, then Snap Assist for the rest
+
+/* ---- snap assist and window previews ---- */
+void assist_start(int uid, const int *zones, int n); // uid is in place; offer windows for zones
+void assist_drag(int uid, int width);                // uid was dragged to a side
+void assist_pointer(const Event *e);
+void assist_tick(void);
+bool assist_pending(void);
+void window_preview(const Toplevel *t, Rectangle r, float radius);
+const char *window_title(const Toplevel *t);
 void keys_type(char letter, bool ctrl, bool shift, bool super, bool alt); // through a virtual keyboard
 
 /* ---- clipboard history (Win+V) ---- */

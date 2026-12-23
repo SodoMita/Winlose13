@@ -2,8 +2,8 @@
 <openbox_menu>
   <!-- Right-click on a title bar, or Alt+Space. -->
   <menu id="client-menu">
-    <item label="Minimise"><action name="Iconify" /></item>
-    <item label="Maximise / Restore"><action name="ToggleMaximize" /></item>
+    <item label="Minimize"><action name="Iconify" /></item>
+    <item label="Maximize / Restore"><action name="ToggleMaximize" /></item>
     <item label="Full screen"><action name="ToggleFullscreen" /></item>
     <item label="Always on top"><action name="ToggleAlwaysOnTop" /></item>
     <separator />

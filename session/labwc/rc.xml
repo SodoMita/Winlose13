@@ -5,7 +5,7 @@
 
   <core>
     <decoration>server</decoration>
-    <gap>6</gap>
+    <gap>0</gap>
   </core>
 
   <placement>
@@ -229,7 +229,10 @@
         <query tiled_region="snap-g" />
         <query tiled_region="snap-h" />
         <then></then>
-        <else><action name="SnapToEdge" direction="left" /></else>
+        <else>
+          <action name="SnapToEdge" direction="left" />
+          <action name="Execute" command="winlose-shell snap-assist left" />
+        </else>
       </action>
       <action name="If">
         <query tiled_region="snap-g" />
@@ -245,7 +248,10 @@
         <query tiled_region="snap-i" />
         <query tiled_region="snap-j" />
         <then></then>
-        <else><action name="SnapToEdge" direction="right" /></else>
+        <else>
+          <action name="SnapToEdge" direction="right" />
+          <action name="Execute" command="winlose-shell snap-assist right" />
+        </else>
       </action>
       <action name="If">
         <query tiled_region="snap-i" />

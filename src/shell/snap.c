@@ -11,35 +11,10 @@
 #include <xkbcommon/xkbcommon.h>
 
 #include "shell.h"
+#include "../snaplayouts.h"
 #include "virtual-keyboard-unstable-v1-client-protocol.h"
 #include "wlr-foreign-toplevel-management-unstable-v1-client-protocol.h"
 
-typedef struct {
-    float x, y, w, h;
-    char key; // 'a'..'v'
-} Zone;
-
-static const Zone zones[] = {
-    { 0, 0, .5f, 1, 'a' },          { .5f, 0, .5f, 1, 'b' },
-    { 0, 0, .6667f, 1, 'c' },       { .6667f, 0, .3333f, 1, 'd' },
-    { 0, 0, .3333f, 1, 'e' },       { .3333f, 0, .3334f, 1, 'f' },
-    { .5f, 0, .5f, .5f, 'g' },      { .5f, .5f, .5f, .5f, 'h' },
-    { 0, 0, .5f, .5f, 'i' },        { 0, .5f, .5f, .5f, 'j' },
-    { 0, 0, .25f, 1, 'k' },         { .25f, 0, .5f, 1, 'l' },
-    { .75f, 0, .25f, 1, 'm' },
-    // Stacked zones, for portrait screens.
-    { 0, 0, 1, .5f, 'n' },          { 0, .5f, 1, .5f, 'o' },
-    { 0, 0, 1, .6667f, 'p' },       { 0, .6667f, 1, .3333f, 'q' },
-    { 0, 0, 1, .3333f, 'r' },       { 0, .3333f, 1, .3334f, 's' },
-    { 0, 0, 1, .25f, 't' },         { 0, .25f, 1, .5f, 'u' },
-    { 0, .75f, 1, .25f, 'v' },
-};
-
-#define NLAYOUT 6
-static const int layouts[2][NLAYOUT][5] = { // landscape, portrait
-    { { 0, 1, -1 }, { 2, 3, -1 }, { 4, 5, 3, -1 }, { 0, 6, 7, -1 }, { 8, 6, 9, 7, -1 }, { 10, 11, 12, -1 } },
-    { { 13, 14, -1 }, { 15, 16, -1 }, { 17, 18, 16, -1 }, { 13, 9, 7, -1 }, { 8, 6, 9, 7, -1 }, { 19, 20, 21, -1 } },
-};
 static int portrait;
 
 static struct zwp_virtual_keyboard_manager_v1 *manager;
@@ -155,6 +130,16 @@ void snap_apply(int zone, int uid)
 
 bool snap_pending(void) { return pending_zone >= 0; }
 
+void snap_layout(int uid, int l, int k)
+{
+    if (l < 0 || l >= NLAYOUT || k < 0 || k >= LAYOUT_MAX || !toplevel_by_uid(uid)) return;
+    int rest[LAYOUT_MAX], n = 0, side = screen_height > screen_width;
+    for (int j = 0; j < LAYOUT_MAX && layouts[side][l][j] >= 0; j++)
+        if (j != k) rest[n++] = layouts[side][l][j];
+    snap_apply(layouts[side][l][k], uid);
+    assist_start(uid, rest, n);
+}
+
 void snap_tick(void)
 {
     if (pending_zone < 0 || now_s() < pending_at) return;
@@ -250,7 +235,7 @@ static void click_snap(Ui *u, const Hit *h, const Event *e)
     if (h->id == ID_ZONE) {
         int l = h->arg / 8, k = h->arg % 8, target = uid;
         popup_close();
-        snap_apply(layouts[portrait][l][k], target);
+        snap_layout(target, l, k);
     } else if (h->id == ID_MAX) {
         Toplevel *t = toplevel_by_uid(uid);
         popup_close();
@@ -273,9 +258,9 @@ static bool key_snap(const Event *e)
     int count = 0;
     while (count < 5 && layouts[portrait][picked][count] >= 0) count++;
     if (n < count) {
-        int zone = layouts[portrait][picked][n], target = uid;
+        int l = picked, target = uid;
         popup_close();
-        snap_apply(zone, target);
+        snap_layout(target, l, n);
     }
     return true;
 }

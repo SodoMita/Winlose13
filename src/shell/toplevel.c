@@ -16,7 +16,7 @@ static void changed(void)
 {
     taskbar_redraw();
     toasts_update();
-    if (popup_kind() == POP_TASKVIEW) popup_redraw();
+    if (popup_kind() == POP_TASKVIEW || popup_kind() == POP_ASSIST) popup_redraw();
 }
 
 static void h_title(void *d, struct zwlr_foreign_toplevel_handle_v1 *h, const char *title)

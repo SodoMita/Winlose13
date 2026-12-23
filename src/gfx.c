@@ -15,6 +15,9 @@ float gfx_alpha = 1.0f;
 
 static int surf_w, surf_h, surf_scale = 1;
 static float origin_x, origin_y;
+static float off_x, off_y; // where drawing starts inside the surface
+static int fb_h;          // the surface's height
+static bool pushed;       // a translation is on the matrix stack
 static Texture2D backdrop;
 static int screen_w = 1, screen_h = 1;
 
@@ -39,7 +42,8 @@ static const char *HDR_GL33 =
 static const char *HDR_GL21 =
     "#version 120\nvarying vec2 fragTexCoord;\nvarying vec4 fragColor;\n#define TEX texture2D\n#define OUT gl_FragColor\n";
 
-// Modes: 0 fill, 1 shadow, 2 glass (blurred wallpaper), 3 image, 4 gradient.
+// Modes: 0 fill, 1 shadow, 2 glass (blurred wallpaper), 3 image, 4 gradient,
+// 5 line segment from uUV.xy to uUV.zw, uBorder wide.
 static const char *FS_BODY =
     "uniform sampler2D texture0;\n"
     "uniform vec2 uSize; uniform vec2 uPad; uniform float uRadius; uniform float uBorder;\n"
@@ -52,6 +56,13 @@ static const char *FS_BODY =
     "float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\n"
     "void main() {\n"
     "    vec2 local = fragTexCoord - uPad;\n"
+    "    if (uMode > 4.5) {\n"
+    "        vec2 a = uUV.xy, ab = uUV.zw - uUV.xy, ap = local - a;\n"
+    "        float t = clamp(dot(ap, ab) / max(dot(ab, ab), 0.0001), 0.0, 1.0);\n"
+    "        float cov = clamp(0.5 - (length(ap - ab * t) - uBorder * 0.5) / uAA, 0.0, 1.0);\n"
+    "        OUT = vec4(fragColor.rgb, fragColor.a * cov);\n"
+    "        return;\n"
+    "    }\n"
     "    float d = roundBox(local - uSize * 0.5, uSize * 0.5, uRadius);\n"
     "    if (uMode > 0.5 && uMode < 1.5) {\n"
     "        float a = 1.0 - smoothstep(-uSoft, uSoft, d);\n"
@@ -198,8 +209,9 @@ void theme_set(bool dark, Color accent)
 void gfx_frame_begin(int width, int height, int scale)
 {
     surf_w = width;
-    surf_h = height;
+    surf_h = fb_h = height;
     surf_scale = scale;
+    off_x = off_y = 0;
     nclip = 0;
     origin_x = origin_y = 0;
     gfx_alpha = 1.0f;
@@ -217,10 +229,52 @@ void gfx_frame_begin(int width, int height, int scale)
     ClearBackground(BLANK);
 }
 
-void gfx_frame_end(void)
+static void set_translation(float x, float y)
 {
     rlDrawRenderBatchActive();
+    if (pushed) rlPopMatrix();
+    pushed = x || y;
+    if (pushed) {
+        rlPushMatrix();
+        rlTranslatef(x, y, 0);
+    }
+    off_x = x;
+    off_y = y;
+}
+
+void gfx_set_offset(float x, float y, int width, int height)
+{
+    set_translation(x, y);
+    surf_w = width;
+    surf_h = height;
+    nclip = 0;
     rlDisableScissorTest();
+}
+
+void gfx_frame_end(void)
+{
+    set_translation(0, 0);
+    rlDisableScissorTest();
+}
+
+void gfx_window_frame(Rectangle r, float radius, Color border, Color shadow, float blur, float dy)
+{
+    // Erase what lies outside the rounded corners (destination times coverage)...
+    rlDrawRenderBatchActive();
+    rlSetBlendFactorsSeparate(RL_ZERO, RL_SRC_ALPHA, RL_ZERO, RL_SRC_ALPHA, RL_FUNC_ADD, RL_FUNC_ADD);
+    rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);
+    gfx_rect(r, radius, WHITE);
+    rlDrawRenderBatchActive();
+    // ...then put the shadow underneath, where nothing is yet.
+    rlSetBlendFactorsSeparate(RL_ONE_MINUS_DST_ALPHA, RL_ONE, RL_ONE_MINUS_DST_ALPHA, RL_ONE, RL_FUNC_ADD,
+                              RL_FUNC_ADD);
+    rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);
+    gfx_shadow(r, radius, blur, dy, shadow);
+    rlDrawRenderBatchActive();
+    rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ONE, RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD,
+                              RL_FUNC_ADD);
+    rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);
+    gfx_box(r, radius, BLANK, 1, border);
 }
 
 int gfx_scale(void) { return surf_scale; }
@@ -312,6 +366,14 @@ void gfx_gradient(Rectangle r, float radius, Color a, Color b, bool vertical)
 {
     Shape s = { .radius = radius, .mode = 4, .color2 = b, .pad = 1, .uv = { vertical ? 1.f : 0.f, 0, 0, 0 } };
     shape(r, a, &s);
+}
+
+void gfx_seg(float x0, float y0, float x1, float y1, float width, Color c)
+{
+    Rectangle r = { fminf(x0, x1), fminf(y0, y1), fmaxf(fabsf(x1 - x0), 1), fmaxf(fabsf(y1 - y0), 1) };
+    Shape s = { .mode = 5, .border = width, .pad = width + 1,
+                .uv = { x0 - r.x, y0 - r.y, x1 - r.x, y1 - r.y } };
+    shape(r, c, &s);
 }
 
 void gfx_shadow(Rectangle r, float radius, float blur, float dy, Color c)
@@ -709,7 +771,8 @@ static void apply_clip(void)
     Rectangle r = clips[nclip - 1];
     int s = surf_scale;
     rlEnableScissorTest();
-    rlScissor((int)(r.x * s), (int)((surf_h - r.y - r.height) * s), (int)(r.width * s), (int)(r.height * s));
+    rlScissor((int)((r.x + off_x) * s), (int)((fb_h - r.y - off_y - r.height) * s), (int)(r.width * s),
+              (int)(r.height * s));
 }
 
 void gfx_push_clip(Rectangle r)
