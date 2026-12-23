@@ -152,8 +152,9 @@ static void font_settings_load(void)
         return;
     }
     if (!strcmp(mode, "sharp")) {
-        font_settings.hinting = true;
-        font_settings.hint_style = FC_HINT_SLIGHT;
+        /* No hinting: preserves pixelated/straight-line fonts as designed. */
+        font_settings.hinting = false;
+        font_settings.hint_style = FC_HINT_NONE;
         font_settings.antialias = true;
         return;
     }

@@ -363,7 +363,7 @@ static void page_personal(Flow *f)
 
     heading("Text");
     row(f, "file-text", "Font rendering",
-        "System follows your font settings and hinting. Sharp and Smooth (SDF-like) override them.", 230,
+        "System follows your font settings and hinting. Sharp has no hinting; Smooth is SDF-like.", 230,
         font_render_control, NULL);
 
     space(0, 8);
