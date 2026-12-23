@@ -31,6 +31,7 @@ static void defaults(void)
     cfg.start_recent_apps = cfg.start_recent_files = cfg.start_most_used = cfg.start_phone = true;
     str_copy(cfg.start_folders, sizeof cfg.start_folders, "settings,documents,downloads,pictures");
     str_copy(cfg.search_url, sizeof cfg.search_url, "https://duckduckgo.com/?q=%s");
+    str_copy(cfg.font_render, sizeof cfg.font_render, "system");
     str_copy(cfg.pinned, sizeof cfg.pinned,
              "winlose-files,winlose-browser,winlose-terminal,winlose-notepad,winlose-calc,winlose-monitor,winlose-settings");
 }
@@ -103,6 +104,7 @@ void config_load(void)
         else if (!strcmp(k, "icon_symbols")) cfg.theme_symbols = !strcmp(v, "theme");
         else if (!strcmp(k, "desktop_icons"))
             cfg.desktop_icons = !strcmp(v, sizes[0]) ? 0 : !strcmp(v, sizes[2]) ? 2 : 1;
+        else if (!strcmp(k, "font_render")) str_copy(cfg.font_render, sizeof cfg.font_render, v);
     }
     fclose(f);
 }
@@ -144,6 +146,7 @@ void config_save(void)
     fprintf(f, "icon_theme=%s\n", cfg.icon_theme);
     fprintf(f, "icon_symbols=%s\n", cfg.theme_symbols ? "theme" : "windows");
     fprintf(f, "desktop_icons=%s\n", sizes[cfg.desktop_icons]);
+    fprintf(f, "font_render=%s\n", cfg.font_render);
     file_replace_end(f, target);
 }
 

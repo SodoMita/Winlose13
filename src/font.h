@@ -17,4 +17,7 @@ float font_run(FontWeight w, float size, float x, float y, Color c, const char *
 // Segoe Fluent Icons glyph `cp` in a size x size box. False without the font.
 bool font_icon(unsigned cp, float x, float y, float size, Color c, int scale);
 
+// Drop cached glyphs and re-read font rendering settings.
+void font_reload(void);
+
 #endif

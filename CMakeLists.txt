@@ -14,7 +14,7 @@ include(FetchContent)
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(DEPS REQUIRED IMPORTED_TARGET
-    wayland-client wayland-egl wayland-cursor egl glesv2 xkbcommon libwebp libwebpdemux freetype2
+    wayland-client wayland-egl wayland-cursor egl glesv2 xkbcommon libwebp libwebpdemux freetype2 fontconfig
     librsvg-2.0 cairo
     xkbcommon-x11 x11 x11-xcb xcb xrandr xext xtst) # X11 and Wayland backends are both built in
 pkg_check_modules(DBUS REQUIRED IMPORTED_TARGET dbus-1)
@@ -148,7 +148,7 @@ endif()
 
 set(SHARE ${CMAKE_INSTALL_DATADIR}/winlose13)
 install(TARGETS winlose-shell winlose-app)
-install(PROGRAMS session/winlose-session session/bin/winlose-terminal session/bin/winlose-screenshot
+install(PROGRAMS session/winlose-session session/winlose-session-x11 session/bin/winlose-terminal session/bin/winlose-screenshot
     session/bin/winlose-fonts session/bin/winlose-phone session/bin/winlose-uninstall
     DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY assets/fonts assets/wallpapers DESTINATION ${SHARE}/assets)
@@ -157,3 +157,5 @@ install(DIRECTORY session/labwc session/cursors DESTINATION ${SHARE})
 install(DIRECTORY session/applications/ DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
     FILES_MATCHING PATTERN "*.desktop")
 install(FILES session/winlose13.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/wayland-sessions)
+file(GLOB WINLOSE_XSESSIONS session/xsessions/*.desktop)
+install(FILES ${WINLOSE_XSESSIONS} DESTINATION ${CMAKE_INSTALL_DATADIR}/xsessions)

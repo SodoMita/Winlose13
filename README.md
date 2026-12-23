@@ -12,7 +12,7 @@ CMake downloads raylib and Clay when it configures. On Debian 13:
 
 ```sh
 sudo apt install build-essential cmake git pkg-config python3 libwayland-dev libwayland-bin \
-    libxkbcommon-dev libegl-dev libgles-dev libwebp-dev libfreetype-dev libdbus-1-dev librsvg2-dev librsvg2-bin webp
+    libxkbcommon-dev libegl-dev libgles-dev libwebp-dev libfreetype-dev libfontconfig-dev libdbus-1-dev librsvg2-dev librsvg2-bin webp
 cmake -S . -B build
 cmake --build build --parallel
 ```
@@ -51,6 +51,23 @@ Installing is optional. However the programs are started (also `build/bin/winlos
 your own labwc setup), they find their own apps and scripts, and apps installed just for you:
 in `~/.local/bin`, `~/.local/share/applications` or with `flatpak --user`. AppImages and other
 programs marked as executable run when opened.
+
+### X11 sessions
+
+`session/winlose-session-x11` starts the desktop on an X11 window manager: openbox, jwm or xfwm4.
+The `session/xsessions/*.desktop` entries are installed to `.../share/xsessions`, so greeters that
+scan that path (SDDM, GDM) can select **Winlose13 (Openbox)**, **Winlose13 (JWM)** or
+**Winlose13 (XFWM4)** as an X11 session. The window manager is passed to the launcher as its
+argument.
+
+emptty does not scan the GNUInstallDirs path by default; set in `/etc/emptty/conf`:
+
+```
+XORG_SESSIONS_PATH=/usr/local/share/xsessions
+WAYLAND_SESSIONS_PATH=/usr/local/share/wayland-sessions
+```
+
+Or, without touching the system config, copy the `.desktop` files into `~/.config/emptty-custom-sessions/`.
 
 `scripts/preview.sh` runs the desktop headless and serves it to a web browser. It needs labwc,
 wayvnc, wlr-randr, websockify and noVNC.

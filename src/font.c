@@ -12,6 +12,9 @@
 #include FT_MULTIPLE_MASTERS_H
 #include FT_TRUETYPE_TABLES_H
 
+#include <fontconfig/fontconfig.h>
+
+#include "config.h"
 #include "font.h"
 #include "rlgl.h"
 #include "util.h"
@@ -121,6 +124,65 @@ static void set_up(Face *f, int em26, int wght, int opsz)
     }
 }
 
+/* ---------------------------------------------------------------- render settings */
+
+typedef struct {
+    bool antialias;
+    bool hinting;
+    int hint_style;   // FC_HINT_*
+    int rgba;         // FC_RGBA_*
+    bool smooth;      // SDF-similar: no hinting, linear filtering
+} FontSettings;
+
+static FontSettings font_settings;
+static bool font_settings_ready;
+
+static void font_settings_load(void)
+{
+    font_settings = (FontSettings){ .antialias = true, .hinting = true, .hint_style = FC_HINT_SLIGHT,
+                                    .rgba = FC_RGBA_UNKNOWN, .smooth = false };
+    font_settings_ready = true;
+
+    const char *mode = cfg.font_render[0] ? cfg.font_render : "system";
+    if (!strcmp(mode, "smooth") || !strcmp(mode, "sdf")) {
+        font_settings.smooth = true;
+        font_settings.hinting = false;
+        font_settings.hint_style = FC_HINT_NONE;
+        font_settings.rgba = FC_RGBA_NONE;
+        return;
+    }
+    if (!strcmp(mode, "sharp")) {
+        font_settings.hinting = true;
+        font_settings.hint_style = FC_HINT_SLIGHT;
+        font_settings.antialias = true;
+        return;
+    }
+
+    /* "system" (default): follow fontconfig/font settings. */
+    if (!FcInit()) return;
+    FcPattern *pat = FcPatternCreate();
+    FcConfigSubstitute(NULL, pat, FcMatchPattern);
+    FcDefaultSubstitute(pat);
+    FcResult res = FcResultNoMatch;
+    FcPattern *m = FcFontMatch(NULL, pat, &res);
+    if (m) {
+        FcBool b = FcTrue;
+        if (FcPatternGetBool(m, FC_ANTIALIAS, 0, &b) == FcResultMatch) font_settings.antialias = (b != FcFalse);
+        if (FcPatternGetBool(m, FC_HINTING, 0, &b) == FcResultMatch) font_settings.hinting = (b != FcFalse);
+        int v = FC_HINT_SLIGHT;
+        if (FcPatternGetInteger(m, FC_HINT_STYLE, 0, &v) == FcResultMatch) font_settings.hint_style = v;
+        if (FcPatternGetInteger(m, FC_RGBA, 0, &v) == FcResultMatch) font_settings.rgba = v;
+        FcPatternDestroy(m);
+    }
+    FcPatternDestroy(pat);
+}
+
+static FontSettings *settings_get(void)
+{
+    if (!font_settings_ready) font_settings_load();
+    return &font_settings;
+}
+
 /* ---------------------------------------------------------------- atlas */
 
 #define ATLAS 1024
@@ -139,15 +201,56 @@ static Texture2D atlas;
 static int pen_x = 1, pen_y = 1, row_h;
 static unsigned char coverage[256];
 
+static void atlas_reset(void)
+{
+    rlDrawRenderBatchActive();
+    memset(cache, 0, sizeof cache);
+    ncached = 0;
+    pen_x = pen_y = 1;
+    row_h = 0;
+}
+
+void font_reload(void)
+{
+    font_settings_ready = false;
+    if (atlas.id) {
+        rlDrawRenderBatchActive();
+        UnloadTexture(atlas);
+        atlas = (Texture2D){ 0 };
+    }
+    atlas_reset();
+}
+
 static void atlas_init(void)
 {
     Image img = { .data = calloc(ATLAS * ATLAS, 2), .width = ATLAS, .height = ATLAS, .mipmaps = 1,
                   .format = PIXELFORMAT_UNCOMPRESSED_GRAY_ALPHA };
     atlas = LoadTextureFromImage(img);
     free(img.data);
-    SetTextureFilter(atlas, TEXTURE_FILTER_POINT); // drawn pixel for pixel
+    SetTextureFilter(atlas, settings_get()->smooth ? TEXTURE_FILTER_BILINEAR : TEXTURE_FILTER_POINT);
     // A little extra contrast, as text rendering on Windows adds.
     for (int i = 0; i < 256; i++) coverage[i] = (unsigned char)lroundf(powf(i / 255.0f, 0.86f) * 255);
+}
+
+static FT_Int32 load_flags(const Face *f)
+{
+    const FontSettings *s = settings_get();
+    FT_Int32 flags = FT_LOAD_NO_BITMAP;
+    if (f == &faces[F_ICONS]) return flags | FT_LOAD_NO_HINTING; // symbols, not body text
+
+    if (!s->antialias) return flags | FT_LOAD_TARGET_MONO;
+    if (!s->hinting || s->hint_style == FC_HINT_NONE) return flags | FT_LOAD_NO_HINTING;
+    if (s->hint_style == FC_HINT_SLIGHT) return flags | FT_LOAD_TARGET_LIGHT;
+    return flags | FT_LOAD_TARGET_NORMAL;
+}
+
+static unsigned char bitmap_alpha(const FT_Bitmap *bm, int x, int y)
+{
+    if (x < 0 || y < 0 || x >= (int)bm->width || y >= (int)bm->rows) return 0;
+    const unsigned char *row = bm->buffer + y * bm->pitch;
+    if (bm->pixel_mode == FT_PIXEL_MODE_MONO)
+        return (row[x >> 3] & (0x80 >> (x & 7))) ? 255 : 0;
+    return row[x];
 }
 
 // Glyph `gi` of a face at a UI size, rasterised into the atlas on first use.
@@ -165,10 +268,10 @@ static const Glyph *glyph(Face *f, int wght, float size, int scale, FT_UInt gi)
 
     if (!atlas.id) atlas_init();
     set_up(f, em26, wght, opsz);
-    FT_Int32 flags = FT_LOAD_NO_BITMAP;
-    if (f == &faces[F_ICONS]) flags |= FT_LOAD_NO_HINTING;    // drawn on the pixel grid
-    else if (f != &faces[F_SEGOE]) flags |= FT_LOAD_TARGET_LIGHT; // hint heights only
-    if (FT_Load_Glyph(f->face, gi, flags) || FT_Render_Glyph(f->face->glyph, FT_RENDER_MODE_NORMAL)) return NULL;
+    FT_Int32 flags = load_flags(f);
+    FT_Render_Mode mode = (!settings_get()->antialias && f != &faces[F_ICONS]) ? FT_RENDER_MODE_MONO
+                                                                              : FT_RENDER_MODE_NORMAL;
+    if (FT_Load_Glyph(f->face, gi, flags) || FT_Render_Glyph(f->face->glyph, mode)) return NULL;
     const FT_GlyphSlot g = f->face->glyph;
     const FT_Bitmap *bm = &g->bitmap;
     int w = (int)(bm->width + 1) & ~1, h = (int)bm->rows; // even widths keep rows 4-byte aligned
@@ -177,10 +280,7 @@ static const Glyph *glyph(Face *f, int wght, float size, int scale, FT_UInt gi)
     if (pen_x + w + 1 > ATLAS) pen_x = 1, pen_y += row_h + 1, row_h = 0;
     if (pen_y + h + 1 > ATLAS || ncached > SLOTS * 3 / 4) {
         rlDrawRenderBatchActive(); // queued glyphs must be drawn before their pixels change
-        memset(cache, 0, sizeof cache);
-        ncached = 0;
-        pen_x = pen_y = 1;
-        row_h = 0;
+        atlas_reset();
     }
     if (w && h) {
         unsigned char *px = calloc((size_t)w * h, 2);
@@ -188,7 +288,7 @@ static const Glyph *glyph(Face *f, int wght, float size, int scale, FT_UInt gi)
         for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++) {
                 px[(y * w + x) * 2] = 255;
-                if (x < (int)bm->width) px[(y * w + x) * 2 + 1] = coverage[bm->buffer[y * bm->pitch + x]];
+                px[(y * w + x) * 2 + 1] = coverage[bitmap_alpha(bm, x, y)];
             }
         UpdateTextureRec(atlas, (Rectangle){ (float)pen_x, (float)pen_y, (float)w, (float)h }, px);
         free(px);

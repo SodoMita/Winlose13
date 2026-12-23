@@ -12,6 +12,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include "font.h"
 #include "shell.h"
 
 int screen_width = 1280, screen_height = 720;
@@ -300,6 +301,7 @@ void shell_command(const char *line)
     else if (!strcmp(cmd, "reload")) {
         bool night = cfg.night_light;
         config_load();
+        font_reload();
         icons_reload();
         if (night != cfg.night_light) sys_set_night_light(cfg.night_light);
         shell_reload();

@@ -34,6 +34,7 @@ typedef struct {
     char icon_theme[64];        // "winlose" (built in) or an installed theme's folder name
     bool theme_symbols;         // interface symbols from the icon theme too
     int desktop_icons;          // 0 small, 1 medium, 2 large
+    char font_render[16];       // "system", "sharp", or "smooth" (SDF-like)
 } Config;
 
 extern Config cfg;

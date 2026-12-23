@@ -10,6 +10,7 @@
 #include <unistd.h>
 
 #include "app.h"
+#include "font.h"
 
 #define SIDE 220
 
@@ -18,7 +19,7 @@ enum {
     ID_NAV = 10, ID_VOL, ID_MUTE, ID_BRIGHT, ID_WIFI, ID_BT, ID_NIGHT, ID_THEME, ID_ACCENT, ID_WALL, ID_BROWSE,
     ID_ALIGN, ID_FLOAT, ID_SEARCH, ID_TASKVIEW, ID_WIDGETS, ID_CLOCK, ID_DND, ID_TEST, ID_PINS, ID_FIND,
     ID_ICONTHEME, ID_REMOVETHEME, ID_GETTHEME, ID_SYMBOLS, ID_DESKSIZE, ID_ICON, ID_RESET, ID_RESETALL, ID_START_SIZE, ID_START_PINNED, ID_START_RECENT, ID_START_APPS, ID_START_FILES,
-    ID_START_ALL, ID_START_MOST, ID_START_PHONE, ID_START_HIDE, ID_ENGINE, ID_UNHIDE,
+    ID_START_ALL, ID_START_MOST, ID_START_PHONE, ID_START_HIDE, ID_ENGINE, ID_UNHIDE, ID_FONT_RENDER,
     ID_START_FOLDER // + the place
 };
 
@@ -27,7 +28,7 @@ static const struct { const char *glyph, *label, *arg; unsigned color; const cha
     { "monitor", "System", "system", 0x0078D4,
       "display resolution scale brightness night light sound volume mute network wi-fi bluetooth devices" },
     { "palette", "Personalization", "personalization", 0xCA5010,
-      "theme mode dark light accent color colour background wallpaper picture" },
+      "theme mode dark light accent color colour background wallpaper picture font text hinting sharp smooth rendering" },
     { "grid", "Icons", "icons", 0x8764B8,
       "icon theme kde breeze papirus adwaita install symbols desktop size change custom start button folder trash" },
     { "taskbar", "Taskbar", "taskbar", 0x038387,
@@ -318,6 +319,19 @@ static void browse_control(float width, const void *data)
     lay_button(width, 32, ID_BROWSE, 0, "Browse…", NULL, false);
 }
 
+static void font_render_control(float width, const void *data)
+{
+    (void)width, (void)data;
+    static const char *const labels[] = { "System", "Sharp", "Smooth" };
+    static const char *const values[] = { "system", "sharp", "smooth" };
+    const char *cur = cfg.font_render[0] ? cfg.font_render : "system";
+    if (!strcmp(cur, "sdf")) cur = "smooth";
+    CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
+        for (int i = 0; i < 3; i++)
+            lay_button(72, 30, ID_FONT_RENDER, i, labels[i], NULL, !strcmp(cur, values[i]));
+    }
+}
+
 static void page_personal(Flow *f)
 {
     heading("Mode");
@@ -345,6 +359,13 @@ static void page_personal(Flow *f)
             for (int i = first; i < first + per && i < count; i++)
                 lay_paint(FIXED(44), FIXED(44), paint_accent, &i, sizeof i);
         }
+    space(0, 8);
+
+    heading("Text");
+    row(f, "file-text", "Font rendering",
+        "System follows your font settings and hinting. Sharp and Smooth (SDF-like) override them.", 230,
+        font_render_control, NULL);
+
     space(0, 8);
 
     heading("Background");
@@ -957,6 +978,16 @@ static void click(Ui *u, const Hit *h, const Event *e)
         icons_reload();
         break;
     case ID_DESKSIZE: cfg.desktop_icons = h->arg; save(); break;
+    case ID_FONT_RENDER: {
+        static const char *const values[] = { "system", "sharp", "smooth" };
+        if (h->arg >= 0 && h->arg < 3) {
+            str_copy(cfg.font_render, sizeof cfg.font_render, values[h->arg]);
+            save();
+            font_reload();
+            shell_send("reload");
+        }
+        break;
+    }
     case ID_ICON: icons_choose(fixed_icons[h->arg]); break;
     case ID_RESET: {
         const char *const *keys;
