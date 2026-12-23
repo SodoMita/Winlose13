@@ -18,7 +18,7 @@ typedef struct {
 
     bool has_volume, muted;
     float volume;                     // 0..1
-    char audio[64];                   // the sound system, such as "PipeWire" or "JACK (hw:PCH)"
+    char audio[256];                   // the sound system, such as "PipeWire" or "JACK (hw:PCH)"
     bool has_brightness;
     float brightness;                 // 0..1
 

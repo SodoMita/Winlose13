@@ -677,6 +677,9 @@ void format_number(double v, char *out, size_t n)
         }
         if (!strcmp(out, "-0")) snprintf(out, n, "0");
     }
+    char *dot = strchr(out, '.'); // shown with the language's separator
+    const char *sep = tr_c("decimal separator", ".");
+    if (dot && sep[0] && !sep[1]) *dot = sep[0];
 }
 
 void read_key(const char *file, const char *key, char *out, size_t n)

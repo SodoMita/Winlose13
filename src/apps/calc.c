@@ -15,11 +15,11 @@ static const char *labels[K_COUNT] = {
     "±", "0", ".", "=",
 };
 
-static char entry[64] = "0", expr[160];
+static char entry[128] = "0", expr[160];
 static double acc;
 static char op;          // pending operator or 0
 static bool fresh = true, error;
-static struct { char expr[160], result[64]; } hist[30];
+static struct { char expr[160], result[128]; } hist[30];
 static int nhist;
 static int flash = -1;
 static double flash_at;
@@ -29,7 +29,7 @@ static double value(void) { return strtod(entry, NULL); }
 static void show(double v)
 {
     if (!isfinite(v)) {
-        snprintf(entry, sizeof entry, "%s", isnan(v) ? "Invalid input" : "Cannot divide by zero");
+        snprintf(entry, sizeof entry, "%s", isnan(v) ? _("Invalid input") : _("Cannot divide by zero"));
         error = true;
         return;
     }
@@ -187,15 +187,25 @@ static void pretty(const char *in, char *out, size_t n)
         str_copy(out, n, in);
         return;
     }
+    // i18n: between groups of digits, such as "," or a non-breaking space
+    const char *group = tr_c("digit group separator", ",");
+    // i18n: the size of the last group of digits and of the others, "3;2" in India
+    int last = 3, rest = 3;
+    sscanf(tr_c("digit grouping", "3;3"), "%d;%d", &last, &rest);
+    if (last < 1 || rest < 1) last = rest = 3;
     const char *p = in;
     size_t j = 0;
     if (*p == '-') out[j++] = '-', p++;
     size_t digits = strcspn(p, ".");
-    for (size_t i = 0; i < digits && j + 2 < n; i++) {
-        if (i && (digits - i) % 3 == 0) out[j++] = ',';
+    for (size_t i = 0; i < digits && j + strlen(group) + 2 < n; i++) {
+        size_t left = digits - i;
+        if (i && left >= (size_t)last && (left - last) % rest == 0) j += snprintf(out + j, n - j, "%s", group);
         out[j++] = p[i];
     }
-    for (const char *q = p + digits; *q && j + 1 < n; q++) out[j++] = *q;
+    for (const char *q = p + digits; *q && j + 5 < n; q++) {
+        if (*q == '.') j += snprintf(out + j, n - j, "%s", tr_c("decimal separator", "."));
+        else out[j++] = *q;
+    }
     out[j] = 0;
 }
 
@@ -224,7 +234,8 @@ static void key_cell(Ui *u, int k, float fs_digit, float fs_word, float fs_sign)
                    .custom = lay_decor(key) }) {
         if (k == K_BS) lay_glyph("backspace", fs_digit + 2, fg);
         else
-            lay_label_center(num ? FW_SEMIBOLD : FW_REGULAR, sign ? fs_sign : num ? fs_digit : fs_word, fg, labels[k]);
+            lay_label_center(num ? FW_SEMIBOLD : FW_REGULAR, sign ? fs_sign : num ? fs_digit : fs_word, fg,
+                             k == K_DOT ? tr_c("decimal separator", ".") : labels[k]);
     }
 }
 
@@ -246,10 +257,10 @@ static void history(Ui *u, float H)
     CLAY_AUTO_ID({ .layout.sizing = { FIXED(1), GROW }, .custom = lay_decor((Decor){ .fill = T.stroke }) }) {}
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, GROW } } }) {
         CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(44) }, .padding = { 15, 0, 14, 0 } } }) {
-            lay_text(FW_SEMIBOLD, 14, T.text, "History");
+            lay_text(FW_SEMIBOLD, 14, T.text, _("History"));
         }
         if (!nhist) CLAY_AUTO_ID({ .layout.padding = { 15, 0, 4, 0 } }) {
-                lay_text(FW_REGULAR, 12.5f, T.text3, "Nothing yet");
+                lay_text(FW_REGULAR, 12.5f, T.text3, _("Nothing yet"));
             }
         CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .padding = { 7, 0, 0, 0 }, .childGap = 4 } }) {
             float y = 44;
@@ -261,7 +272,9 @@ static void history(Ui *u, float H)
                                .custom = lay_decor(item) }) {
                     lay_label_right(FW_REGULAR, 11.5f, T.text3, hist[i].expr);
                     lay_space(FIXED(0), FIXED(6.5f));
-                    lay_label_right(FW_SEMIBOLD, 17, T.text, hist[i].result);
+                    char result[128];
+                    pretty(hist[i].result, result, sizeof result);
+                    lay_label_right(FW_SEMIBOLD, 17, T.text, result);
                 }
             }
         }
@@ -291,7 +304,7 @@ static void draw(Win *w, Ui *u)
             CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(top) },
                                        .padding = { 16, 16, 0, roomy ? 16 : 8 } } }) {
                 if (roomy) CLAY_AUTO_ID({ .layout.padding = { 0, 0, 14, 0 } }) {
-                        lay_text(FW_SEMIBOLD, 14, T.text, "Standard");
+                        lay_text(FW_SEMIBOLD, 14, T.text, _("Standard"));
                     }
                 lay_space(FIXED(0), GROW);
                 if (expr[0]) {
@@ -329,7 +342,12 @@ static bool key(const Event *e)
 {
     if (e->mods & MOD_CTRL) {
         if (e->sym == XKB_KEY_c) {
-            wl_copy(entry);
+            char number[128]; // with the language's decimal separator
+            str_copy(number, sizeof number, entry);
+            char *dot = error ? NULL : strchr(number, '.');
+            const char *sep = tr_c("decimal separator", ".");
+            if (dot && sep[0] && !sep[1]) *dot = sep[0];
+            wl_copy(number);
             return true;
         }
         if (e->sym == XKB_KEY_v) {
@@ -378,6 +396,6 @@ static void tick(void)
 }
 
 const AppDef calc_app = {
-    .name = "calc", .title = "Calculator", .width = 560, .height = 500, .draw = draw, .click = click, .key = key,
+    .name = "calc", .title = N_("Calculator"), .width = 560, .height = 500, .draw = draw, .click = click, .key = key,
     .tick = tick,
 };

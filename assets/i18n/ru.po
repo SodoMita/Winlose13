@@ -12,33 +12,1635 @@ msgstr ""
 msgid "OK"
 msgstr "ОК"
 
-#: src/apps/files.c:627 src/apps/files.c:979
+#: src/apps/app.c:242 src/apps/files.c:1278 src/apps/iconpicker.c:284
+msgid "Cancel"
+msgstr "Отмена"
+
+#: src/apps/calc.c:32
+msgid "Invalid input"
+msgstr "Неверный ввод"
+
+#: src/apps/calc.c:32
+msgid "Cannot divide by zero"
+msgstr "Деление на ноль невозможно"
+
+#. between groups of digits, such as "," or a non-breaking space
+#: src/apps/calc.c:191
+msgctxt "digit group separator"
+msgid ","
+msgstr " "
+
+#: src/apps/calc.c:194
+msgctxt "digit grouping"
+msgid "3;3"
+msgstr "3;3"
+
+#. the decimal separator, such as "," in Russian
+#: src/apps/calc.c:206 src/apps/calc.c:238 src/apps/calc.c:348
+msgctxt "decimal separator"
+msgid "."
+msgstr ","
+
+#: src/apps/calc.c:260
+msgid "History"
+msgstr "Журнал"
+
+#: src/apps/calc.c:263
+msgid "Nothing yet"
+msgstr "Пока пусто"
+
+#: src/apps/calc.c:307
+msgid "Standard"
+msgstr "Обычный"
+
+#: src/apps/calc.c:399 src/shell/start.c:2043
+msgid "Calculator"
+msgstr "Калькулятор"
+
+#: src/apps/files.c:203 src/shell/desktop.c:563 src/shell/desktop.c:676
+msgid "Desktop"
+msgstr "Рабочий стол"
+
+#: src/apps/files.c:203 src/config.c:274 src/shell/start.c:67
+msgid "Documents"
+msgstr "Документы"
+
+#: src/apps/files.c:203 src/config.c:275
+msgid "Downloads"
+msgstr "Загрузки"
+
+#: src/apps/files.c:204 src/config.c:277
+msgid "Pictures"
+msgstr "Изображения"
+
+#: src/apps/files.c:204 src/config.c:276 src/shell/start.c:74
+msgid "Music"
+msgstr "Музыка"
+
+#: src/apps/files.c:204 src/config.c:278 src/shell/start.c:74
+msgid "Videos"
+msgstr "Видео"
+
+#: src/apps/files.c:206 src/shell/desktop.c:272
+msgid "Trash"
+msgstr "Корзина"
+
+#: src/apps/files.c:207 src/pins.c:158 src/shell/desktop.c:270
+msgid "Computer"
+msgstr "Этот компьютер"
+
+#: src/apps/files.c:208
+msgid "Home"
+msgstr "Главная"
+
+#: src/apps/files.c:219
+msgid "Save File"
+msgstr "Сохранение"
+
+#: src/apps/files.c:219 src/apps/files.c:1261
+msgid "Select Folder"
+msgstr "Выбор папки"
+
+#: src/apps/files.c:219
+msgid "Open File"
+msgstr "Открытие файла"
+
+#. a folder's name in the window title
+#: src/apps/files.c:222
+msgid "%s — Files"
+msgstr "%s — Проводник"
+
+#: src/apps/files.c:255
+msgid "Folder not found"
+msgstr "Папка не найдена"
+
+#: src/apps/files.c:259
+msgid "Access denied"
+msgstr "Нет доступа"
+
+#: src/apps/files.c:259
+msgid "You don't have permission to open this folder."
+msgstr "У вас нет разрешения на открытие этой папки."
+
+#: src/apps/files.c:390
+msgid "Restore this item to open it."
+msgstr "Чтобы открыть этот объект, восстановите его."
+
+#: src/apps/files.c:441
+msgid "Can't move here"
+msgstr "Сюда нельзя переместить"
+
+#: src/apps/files.c:441
+msgid "Can't copy here"
+msgstr "Сюда нельзя скопировать"
+
+#: src/apps/files.c:442
+msgid "The destination folder is inside the folder being moved or copied."
+msgstr "Конечная папка находится внутри перемещаемой или копируемой папки."
+
+#: src/apps/files.c:454
+msgid "Can't paste"
+msgstr "Не удаётся вставить"
+
+#: src/apps/files.c:454 src/shell/desktop.c:710
+msgid "The copied files are no longer there."
+msgstr "Скопированных файлов больше нет."
+
+#: src/apps/files.c:468
+msgid "Couldn't move to Trash"
+msgstr "Не удалось переместить в корзину"
+
+#: src/apps/files.c:468
+msgid "Some items are on another drive or are protected."
+msgstr "Некоторые объекты находятся на другом диске или защищены."
+
+#: src/apps/files.c:497
+msgid "\"%s\" will be permanently deleted. This can't be undone."
+msgstr "«%s» будет удалён без возможности восстановления."
+
+#: src/apps/files.c:498
+msgid "%d item will be permanently deleted. This can't be undone."
+msgid_plural "%d items will be permanently deleted. This can't be undone."
+msgstr[0] "%d объект будет удалён без возможности восстановления."
+msgstr[1] "%d объекта будут удалены без возможности восстановления."
+msgstr[2] "%d объектов будут удалены без возможности восстановления."
+
+#: src/apps/files.c:500
+msgid "Delete permanently?"
+msgstr "Удалить без возможности восстановления?"
+
+#: src/apps/files.c:500 src/apps/files.c:853 src/apps/files.c:864
+msgid "Delete"
+msgstr "Удалить"
+
+#: src/apps/files.c:515
+msgctxt "file name suffix"
+msgid "Restored"
+msgstr "восстановлено"
+
+#: src/apps/files.c:538
+msgid "Empty Trash?"
+msgstr "Очистить корзину?"
+
+#: src/apps/files.c:538
+msgid "All items in the Trash will be permanently deleted."
+msgstr "Все объекты в корзине будут удалены без возможности восстановления."
+
+#: src/apps/files.c:538
+msgid "Empty"
+msgstr "Очистить"
+
+#: src/apps/files.c:544
+msgid "Invalid name"
+msgstr "Недопустимое имя"
+
+#: src/apps/files.c:544 src/shell/desktop.c:580
+msgid "Names can't be empty or contain \"/\"."
+msgstr "Имя не может быть пустым или содержать «/»."
+
+#: src/apps/files.c:556 src/apps/files.c:557 src/shell/desktop.c:563
+msgid "Couldn't rename"
+msgstr "Не удалось переименовать"
+
+#: src/apps/files.c:556 src/shell/desktop.c:581
+msgid "An item with that name already exists."
+msgstr "Объект с таким именем уже существует."
+
+#: src/apps/files.c:592 src/apps/files.c:1466 src/shell/desktop.c:749
+msgid "New folder"
+msgstr "Новая папка"
+
+#: src/apps/files.c:592 src/apps/files.c:1467 src/shell/desktop.c:752
+msgid "New text document"
+msgstr "Новый текстовый документ"
+
+#: src/apps/files.c:595
+msgid "Couldn't create the folder"
+msgstr "Не удалось создать папку"
+
+#: src/apps/files.c:601
+msgid "Couldn't create the file"
+msgstr "Не удалось создать файл"
+
+#: src/apps/files.c:629
+msgid ""
+"%d item\n"
+"Files total %s"
+msgid_plural ""
+"%d items\n"
+"Files total %s"
+msgstr[0] ""
+"%d объект\n"
+"Общий размер файлов: %s"
+msgstr[1] ""
+"%d объекта\n"
+"Общий размер файлов: %s"
+msgstr[2] ""
+"%d объектов\n"
+"Общий размер файлов: %s"
+
+#: src/apps/files.c:630 src/apps/files.c:1433 src/apps/files.c:1455
+msgid "Properties"
+msgstr "Свойства"
+
+#: src/apps/files.c:637 src/apps/files.c:991
 msgctxt "file time"
 msgid "%d.%m.%Y %H:%M"
 msgstr "%d.%m.%Y %H:%M"
 
-#: src/apps/notepad.c:465
+#: src/apps/files.c:646 src/apps/files.c:1106
+msgid "%d item"
+msgid_plural "%d items"
+msgstr[0] "%d элемент"
+msgstr[1] "%d элемента"
+msgstr[2] "%d элементов"
+
+#: src/apps/files.c:649
+msgid ""
+"Location: %s\n"
+"Contains: %s\n"
+"Modified: %s\n"
+"Permissions: %o"
+msgstr ""
+"Расположение: %s\n"
+"Содержит: %s\n"
+"Изменён: %s\n"
+"Разрешения: %o"
+
+#: src/apps/files.c:815 src/apps/iconpicker.c:244
+msgid "Search this folder"
+msgstr "Поиск в этой папке"
+
+#: src/apps/files.c:853 src/apps/files.c:863 src/apps/files.c:1430
+msgid "Restore"
+msgstr "Восстановить"
+
+#: src/apps/files.c:854 src/apps/files.c:865 src/apps/files.c:1460
+msgid "Empty Trash"
+msgstr "Очистить корзину"
+
+#: src/apps/files.c:855 src/apps/files.c:867 src/apps/files.c:870
+msgid "New"
+msgstr "Создать"
+
+#: src/apps/files.c:856 src/apps/files.c:879
+msgid "Sort"
+msgstr "Сортировать"
+
+#: src/apps/files.c:856 src/apps/files.c:880 src/apps/notepad.c:715
+msgid "View"
+msgstr "Вид"
+
+#: src/apps/files.c:934 src/shell/start.c:2042
+msgctxt "kind"
+msgid "Folder"
+msgstr "Папка"
+
+#: src/apps/files.c:936 src/shell/start.c:2042
+msgctxt "kind"
+msgid "File"
+msgstr "Файл"
+
+#. a file type, such as "PDF file"
+#: src/apps/files.c:938
+msgid "%s file"
+msgstr "Файл %s"
+
+#: src/apps/files.c:1007 src/apps/files.c:1007 src/apps/monitor.c:452
+msgctxt "column"
+msgid "Name"
+msgstr "Имя"
+
+#: src/apps/files.c:1013 src/apps/files.c:1013
+msgctxt "column"
+msgid "Modified"
+msgstr "Дата изменения"
+
+#: src/apps/files.c:1015
+msgctxt "column"
+msgid "Type"
+msgstr "Тип"
+
+#: src/apps/files.c:1019 src/apps/files.c:1019
+msgctxt "column"
+msgid "Size"
+msgstr "Размер"
+
+#: src/apps/files.c:1028
+msgid "No items match your search"
+msgstr "Нет элементов, соответствующих запросу"
+
+#: src/apps/files.c:1029
+msgid "Trash is empty"
+msgstr "Корзина пуста"
+
+#: src/apps/files.c:1030
+msgid "This folder is empty"
+msgstr "Эта папка пуста"
+
+#: src/apps/files.c:1109
+msgid "%d selected"
+msgstr "Выбрано: %d"
+
+#: src/apps/files.c:1115
+msgid "%s free"
+msgstr "Свободно %s"
+
+#. what dropping the dragged icons on a folder would do
+#: src/apps/files.c:1249 src/shell/desktop.c:436
+msgid "→ Move to %s"
+msgstr "→ Переместить в «%s»"
+
+#. what dropping the dragged icons on a folder would do
+#: src/apps/files.c:1249 src/shell/desktop.c:436
+msgid "+ Copy to %s"
+msgstr "+ Копировать в «%s»"
+
+#: src/apps/files.c:1261 src/apps/notepad.c:555 src/apps/notepad.c:645
+msgid "Save"
+msgstr "Сохранить"
+
+#: src/apps/files.c:1261 src/apps/files.c:1440 src/apps/notepad.c:574
+msgid "Open"
+msgstr "Открыть"
+
+#: src/apps/files.c:1269
+msgid "File name:"
+msgstr "Имя файла:"
+
+#: src/apps/files.c:1273
+msgid "Choose a folder, or select one and press Select Folder."
+msgstr "Выберите папку или выделите её и нажмите «Выбор папки»."
+
+#: src/apps/files.c:1274
+msgid "Select a file to open."
+msgstr "Выберите файл для открытия."
+
+#: src/apps/files.c:1372 src/apps/files.c:1551
+msgid "Go to folder"
+msgstr "Перейти в папку"
+
+#: src/apps/files.c:1372 src/apps/files.c:1551
+msgid "Go"
+msgstr "Перейти"
+
+#: src/apps/files.c:1375 src/pins.c:253 src/pins.c:299
+msgid "Folder"
+msgstr "Папка"
+
+#: src/apps/files.c:1375
+msgid "Text document"
+msgstr "Текстовый документ"
+
+#: src/apps/files.c:1386
+msgid "Name"
+msgstr "Имя"
+
+#: src/apps/files.c:1387
+msgid "Date modified"
+msgstr "Дата изменения"
+
+#: src/apps/files.c:1388 src/shell/start.c:2119
+msgid "Size"
+msgstr "Размер"
+
+#: src/apps/files.c:1395 src/apps/settings.c:33
+msgid "Icons"
+msgstr "Значки"
+
+#: src/apps/files.c:1396
+msgid "Details"
+msgstr "Таблица"
+
+#: src/apps/files.c:1398 src/apps/files.c:1472
+msgid "Show hidden items"
+msgstr "Показывать скрытые элементы"
+
+#: src/apps/files.c:1431
+msgid "Delete permanently"
+msgstr "Удалить без возможности восстановления"
+
+#: src/apps/files.c:1441 src/apps/files.c:1474 src/shell/desktop.c:818
+msgid "Open in Terminal"
+msgstr "Открыть в терминале"
+
+#: src/apps/files.c:1442
+msgid "Edit in Notepad"
+msgstr "Изменить в Блокноте"
+
+#: src/apps/files.c:1444 src/apps/notepad.c:886 src/apps/notepad.c:941
+msgid "Cut"
+msgstr "Вырезать"
+
+#: src/apps/files.c:1445 src/apps/notepad.c:887 src/apps/notepad.c:942
+msgid "Copy"
+msgstr "Копировать"
+
+#: src/apps/files.c:1447 src/shell/desktop.c:824 src/shell/start.c:1459
+msgid "Rename"
+msgstr "Переименовать"
+
+#: src/apps/files.c:1448 src/shell/desktop.c:825
+msgid "Move to Trash"
+msgstr "Переместить в корзину"
+
+#: src/apps/files.c:1452 src/shell/desktop.c:837 src/shell/start.c:1473
+msgid "Unpin from Start"
+msgstr "Открепить от меню «Пуск»"
+
+#: src/apps/files.c:1453 src/shell/desktop.c:838 src/shell/start.c:1474
+msgid "Pin to Start"
+msgstr "Закрепить на начальном экране"
+
+#: src/apps/files.c:1454 src/shell/desktop.c:840 src/shell/start.c:1491
+msgid "Change icon…"
+msgstr "Сменить значок…"
+
+#: src/apps/files.c:1461 src/apps/files.c:1473 src/shell/desktop.c:851
+msgid "Refresh"
+msgstr "Обновить"
+
+#: src/apps/files.c:1469 src/apps/notepad.c:888 src/apps/notepad.c:943
+msgid "Paste"
+msgstr "Вставить"
+
+#: src/apps/files.c:1470 src/apps/notepad.c:897 src/apps/notepad.c:945
+msgid "Select all"
+msgstr "Выделить все"
+
+#: src/apps/files.c:1472
+msgid "Hide hidden items"
+msgstr "Скрыть скрытые элементы"
+
+#: src/apps/files.c:1745 src/shell/taskbar.c:1109
+msgid "Files"
+msgstr "Проводник"
+
+#: src/apps/fontpicker.c:53 src/apps/fontpicker.c:54
+msgid "System default (sans-serif)"
+msgstr "Системный (sans-serif)"
+
+#: src/apps/fontpicker.c:55 src/apps/fontpicker.c:56
+msgid "Segoe UI (Winlose13)"
+msgstr "Segoe UI (Winlose13)"
+
+#: src/apps/fontpicker.c:57 src/apps/fontpicker.c:58
+msgid "Inter (bundled)"
+msgstr "Inter (встроенный)"
+
+#: src/apps/fontpicker.c:127 src/apps/fontpicker.c:166 src/apps/fontpicker.c:167
+msgid "System default"
+msgstr "Как в системе"
+
+#: src/apps/fontpicker.c:134 src/apps/fontpicker.c:229 src/apps/settings.c:547
+msgid "Font family"
+msgstr "Шрифт"
+
+#: src/apps/fontpicker.c:139
+msgid "Search fonts"
+msgstr "Поиск шрифтов"
+
+#: src/apps/fontpicker.c:158
+msgid "Current"
+msgstr "Текущий"
+
+#: src/apps/fontpicker.c:162
+msgid "Loading fonts…"
+msgstr "Загрузка шрифтов…"
+
+#: src/apps/fontpicker.c:162
+msgid "No fonts match"
+msgstr "Подходящих шрифтов нет"
+
+#: src/apps/fontpicker.c:169 src/apps/notepad.c:878
+msgid "Close"
+msgstr "Закрыть"
+
+#: src/apps/fontpicker.c:170 src/apps/iconpicker.c:285
+msgid "Apply"
+msgstr "Применить"
+
+#: src/apps/iconpicker.c:22 src/shell/start.c:71 src/shell/start.c:1927
+msgid "All"
+msgstr "Все"
+
+#: src/apps/iconpicker.c:22 src/shell/quick.c:259 src/shell/start.c:67
+msgid "Apps"
+msgstr "Приложения"
+
+#: src/apps/iconpicker.c:22
+msgid "Places"
+msgstr "Места"
+
+#: src/apps/iconpicker.c:23
+msgid "Devices"
+msgstr "Устройства"
+
+#: src/apps/iconpicker.c:23
+msgid "File types"
+msgstr "Типы файлов"
+
+#: src/apps/iconpicker.c:23
+msgid "Actions"
+msgstr "Действия"
+
+#: src/apps/iconpicker.c:24
+msgid "Status"
+msgstr "Состояние"
+
+#: src/apps/iconpicker.c:24
+msgid "Files…"
+msgstr "Файлы…"
+
+#: src/apps/iconpicker.c:80 src/apps/iconpicker.c:335
+msgid "Up one folder"
+msgstr "На уровень выше"
+
+#: src/apps/iconpicker.c:134
+msgid "Could not save"
+msgstr "Не удалось сохранить"
+
+#: src/apps/iconpicker.c:134
+msgid "The choice could not be written to the settings folder."
+msgstr "Не удалось записать выбор в папку параметров."
+
+#: src/apps/iconpicker.c:145
+msgid "Could not install the theme"
+msgstr "Не удалось установить тему"
+
+#: src/apps/iconpicker.c:151
+msgid "Theme installed and in use"
+msgstr "Тема установлена и применена"
+
+#: src/apps/iconpicker.c:151
+msgid "Done"
+msgstr "Готово"
+
+#: src/apps/iconpicker.c:213 src/apps/iconpicker.c:373
+msgid "Add an icon theme"
+msgstr "Добавить тему значков"
+
+#: src/apps/iconpicker.c:214
+msgid "Choose a .tar.xz, .tar.gz or .zip archive of an icon theme"
+msgstr "Выберите архив темы значков (.tar.xz, .tar.gz или .zip)"
+
+#: src/apps/iconpicker.c:217
+msgid "Icon for %s"
+msgstr "Значок для «%s»"
+
+#: src/apps/iconpicker.c:220
+msgid "Now: %s"
+msgstr "Сейчас: %s"
+
+#: src/apps/iconpicker.c:221
+msgid "Now: your own choice"
+msgstr "Сейчас: выбранный вами"
+
+#: src/apps/iconpicker.c:221
+msgid "Now: the default"
+msgstr "Сейчас: по умолчанию"
+
+#: src/apps/iconpicker.c:244
+msgid "Search icons"
+msgstr "Поиск значков"
+
+#: src/apps/iconpicker.c:274
+msgid "Loading icons…"
+msgstr "Загрузка значков…"
+
+#: src/apps/iconpicker.c:275
+msgid "No icons match"
+msgstr "Подходящих значков нет"
+
+#: src/apps/iconpicker.c:276
+msgid "Nothing here matches your search"
+msgstr "Здесь нет ничего по вашему запросу"
+
+#: src/apps/iconpicker.c:277
+msgid "No theme archives here"
+msgstr "Здесь нет архивов тем"
+
+#: src/apps/iconpicker.c:277
+msgid "No pictures here"
+msgstr "Здесь нет изображений"
+
+#: src/apps/iconpicker.c:280 src/apps/iconpicker.c:281
+msgid "Use the default"
+msgstr "По умолчанию"
+
+#: src/apps/iconpicker.c:285
+msgid "Install"
+msgstr "Установить"
+
+#: src/apps/iconpicker.c:385 src/shell/start.c:1548
+msgid "Change icon"
+msgstr "Сменить значок"
+
+#: src/apps/monitor.c:162
+msgid "Couldn't end task"
+msgstr "Не удалось завершить задачу"
+
+#: src/apps/monitor.c:173
+msgid "Ending %s will close your desktop session or its taskbar."
+msgstr "Завершение %s закроет сеанс рабочего стола или его панель задач."
+
+#: src/apps/monitor.c:174
+msgid "End a system task?"
+msgstr "Завершить системную задачу?"
+
+#: src/apps/monitor.c:174 src/apps/monitor.c:488 src/apps/monitor.c:564
+msgid "End task"
+msgstr "Снять задачу"
+
+#: src/apps/monitor.c:194 src/apps/monitor.c:275 src/apps/monitor.c:484
+msgid "Processes"
+msgstr "Процессы"
+
+#: src/apps/monitor.c:194 src/apps/monitor.c:484 src/apps/monitor.c:509
+msgid "Performance"
+msgstr "Производительность"
+
+#: src/apps/monitor.c:253
+msgid "%d second"
+msgid_plural "%d seconds"
+msgstr[0] "%d секунда"
+msgstr[1] "%d секунды"
+msgstr[2] "%d секунд"
+
+#: src/apps/monitor.c:275
+msgid "Logical processors"
+msgstr "Логические процессоры"
+
+#: src/apps/monitor.c:275
+msgid "Load (1 min)"
+msgstr "Нагрузка (1 мин)"
+
+#: src/apps/monitor.c:275 src/shell/widgets.c:120
+msgid "Up time"
+msgstr "Время работы"
+
+#: src/apps/monitor.c:275
+msgid "Disk used"
+msgstr "Занято на диске"
+
+#: src/apps/monitor.c:283 src/shell/widgets.c:89
+msgid "%s / %s GB"
+msgstr "%s / %s ГБ"
+
+#: src/apps/monitor.c:307
+msgid "%s GB (%d%%)"
+msgstr "%s ГБ (%d%%)"
+
+#: src/apps/monitor.c:310 src/apps/settings.c:993 src/shell/taskbar.c:294
+msgid "%s GB"
+msgstr "%s ГБ"
+
+#: src/apps/monitor.c:318 src/apps/monitor.c:322 src/apps/monitor.c:462
+msgid "CPU"
+msgstr "ЦП"
+
+#: src/apps/monitor.c:318 src/apps/monitor.c:322
+msgid "% Utilization"
+msgstr "% использования"
+
+#: src/apps/monitor.c:319 src/apps/monitor.c:324 src/apps/monitor.c:464
+msgid "Memory"
+msgstr "Память"
+
+#: src/apps/monitor.c:319 src/apps/monitor.c:324
+msgid "Memory usage"
+msgstr "Использование памяти"
+
+#: src/apps/monitor.c:436
+msgid "%s MB"
+msgstr "%s МБ"
+
+#: src/apps/monitor.c:459
+msgctxt "column"
+msgid "User"
+msgstr "Пользователь"
+
+#: src/apps/monitor.c:487 src/apps/monitor.c:542
+msgid "Run new task"
+msgstr "Запустить новую задачу"
+
+#: src/apps/monitor.c:496
+msgid "Type a name or PID to search"
+msgstr "Введите имя или PID для поиска"
+
+#: src/apps/monitor.c:542 src/shell/dialogs.c:171 src/shell/start.c:96
+msgid "Run"
+msgstr "Выполнить"
+
+#: src/apps/monitor.c:565
+msgid "Force quit"
+msgstr "Принудительно завершить"
+
+#: src/apps/monitor.c:662 src/shell/dialogs.c:239 src/shell/taskbar.c:1107
+msgid "Task Manager"
+msgstr "Диспетчер задач"
+
+#. a file's name in the window title
+#: src/apps/notepad.c:197
+msgid "%s%s — Notepad"
+msgstr "%s%s — Блокнот"
+
+#. a file's name in the window title
+#: src/apps/notepad.c:197 src/apps/notepad.c:553
+msgid "Untitled"
+msgstr "Безымянный"
+
+#: src/apps/notepad.c:455 src/apps/notepad.c:895
+msgid "Go to line"
+msgstr "Перейти к строке"
+
+#: src/apps/notepad.c:455
+msgid "Go to"
+msgstr "Перейти"
+
+#: src/apps/notepad.c:466
 msgctxt "inserted time"
 msgid "%H:%M %d.%m.%Y"
 msgstr "%H:%M %d.%m.%Y"
 
-#: src/apps/notepad.c:465
+#: src/apps/notepad.c:466
 msgctxt "inserted time"
 msgid "%I:%M %p %d.%m.%Y"
 msgstr "%I:%M %p %d.%m.%Y"
 
-#: src/apps/settings.c:1071
+#: src/apps/notepad.c:499
+msgid "File too large"
+msgstr "Слишком большой файл"
+
+#: src/apps/notepad.c:499
+msgid "Notepad opens files up to 4 MB."
+msgstr "Блокнот открывает файлы размером до 4 МБ."
+
+#: src/apps/notepad.c:500
+msgid "Not a text file"
+msgstr "Это не текстовый файл"
+
+#: src/apps/notepad.c:500
+msgid "This file contains binary data."
+msgstr "Файл содержит двоичные данные."
+
+#: src/apps/notepad.c:536
+msgid "Couldn't save"
+msgstr "Не удалось сохранить"
+
+#: src/apps/notepad.c:555
+msgid "Save as"
+msgstr "Сохранить как"
+
+#: src/apps/notepad.c:566
+msgid "File not found"
+msgstr "Файл не найден"
+
+#: src/apps/notepad.c:574
+msgid "Open file"
+msgstr "Открыть файл"
+
+#: src/apps/notepad.c:645
+msgid "Save changes?"
+msgstr "Сохранить изменения?"
+
+#: src/apps/notepad.c:645
+msgid "This document has not been saved yet."
+msgstr "Этот документ ещё не сохранён."
+
+#: src/apps/notepad.c:645
+msgid "Don't save"
+msgstr "Не сохранять"
+
+#: src/apps/notepad.c:715
+msgid "File"
+msgstr "Файл"
+
+#: src/apps/notepad.c:715
+msgid "Edit"
+msgstr "Правка"
+
+#: src/apps/notepad.c:743
+msgid "Ln %d, Col %d"
+msgstr "Стр %d, стлб %d"
+
+#: src/apps/notepad.c:744
+msgid "Wrap"
+msgstr "Перенос"
+
+#: src/apps/notepad.c:744
+msgid "No wrap"
+msgstr "Без переноса"
+
+#: src/apps/notepad.c:745
+msgid "%d character"
+msgid_plural "%d characters"
+msgstr[0] "%d символ"
+msgstr[1] "%d символа"
+msgstr[2] "%d символов"
+
+#: src/apps/notepad.c:771 src/apps/notepad.c:891
+msgid "Find"
+msgstr "Найти"
+
+#: src/apps/notepad.c:780 src/apps/notepad.c:782 src/apps/notepad.c:785
+msgid "Replace"
+msgstr "Заменить"
+
+#: src/apps/notepad.c:781 src/apps/notepad.c:786
+msgid "Replace all"
+msgstr "Заменить все"
+
+#: src/apps/notepad.c:788
+msgid "No results"
+msgstr "Нет результатов"
+
+#: src/apps/notepad.c:876
+msgid "New window"
+msgstr "Новое окно"
+
+#: src/apps/notepad.c:876
+msgid "Open…"
+msgstr "Открыть…"
+
+#: src/apps/notepad.c:877
+msgid "Save as…"
+msgstr "Сохранить как…"
+
+#: src/apps/notepad.c:883
+msgid "Undo"
+msgstr "Отменить"
+
+#: src/apps/notepad.c:884
+msgid "Redo"
+msgstr "Повторить"
+
+#: src/apps/notepad.c:892
+msgid "Find next"
+msgstr "Найти далее"
+
+#: src/apps/notepad.c:893
+msgid "Find previous"
+msgstr "Найти ранее"
+
+#: src/apps/notepad.c:898
+msgid "Time/Date"
+msgstr "Время и дата"
+
+#: src/apps/notepad.c:903
+msgid "Word wrap"
+msgstr "Перенос по словам"
+
+#: src/apps/notepad.c:905
+msgid "Zoom in"
+msgstr "Увеличить"
+
+#: src/apps/notepad.c:906
+msgid "Zoom out"
+msgstr "Уменьшить"
+
+#: src/apps/notepad.c:907
+msgid "Reset zoom"
+msgstr "Восстановить масштаб"
+
+#: src/apps/notepad.c:1155
+msgid "Notepad"
+msgstr "Блокнот"
+
+#: src/apps/photos.c:37 src/apps/photos.c:314 src/shell/start.c:74
+msgid "Photos"
+msgstr "Фотографии"
+
+#. a picture's name in the window title
+#: src/apps/photos.c:43
+msgid "%s — Photos"
+msgstr "%s — Фотографии"
+
+#: src/apps/photos.c:141
+msgid "Wallpaper changed"
+msgstr "Обои изменены"
+
+#: src/apps/photos.c:141
+msgid "This picture is now your desktop background."
+msgstr "Теперь это изображение — фон рабочего стола."
+
+#: src/apps/photos.c:164
+msgid "This picture can't be opened."
+msgstr "Не удаётся открыть это изображение."
+
+#: src/apps/photos.c:164
+msgid "There are no pictures in this folder."
+msgstr "В этой папке нет изображений."
+
+#: src/apps/photos.c:177
+msgid "%d of %d"
+msgstr "%d из %d"
+
+#: src/apps/photos.c:208 src/apps/photos.c:209
+msgid "Set as wallpaper"
+msgstr "Сделать обоями"
+
+#: src/apps/settings.c:29 src/shell/main.c:246 src/shell/taskbar.c:1105
+msgid "System"
+msgstr "Система"
+
+#: src/apps/settings.c:30
+msgid "display resolution scale brightness night light sound volume mute network wi-fi bluetooth devices"
+msgstr "экран разрешение масштаб яркость ночной свет звук громкость отключить сеть wi-fi bluetooth устройства"
+
+#: src/apps/settings.c:31 src/shell/start.c:86
+msgid "Personalization"
+msgstr "Персонализация"
+
+#: src/apps/settings.c:32
+msgid "theme mode dark light accent color colour background wallpaper picture font text hinting sharp smooth rendering"
+msgstr "тема режим темный светлый акцент цвет фон обои рисунок шрифт текст сглаживание четкий плавный отрисовка"
+
+#: src/apps/settings.c:34
+msgid "icon theme kde breeze papirus adwaita install symbols desktop size change custom start button folder trash"
+msgstr "значки тема kde breeze papirus adwaita установить символы рабочий стол размер изменить кнопка пуск папка корзина"
+
+#: src/apps/settings.c:35
+msgid "Taskbar"
+msgstr "Панель задач"
+
+#: src/apps/settings.c:36
+msgid "alignment start center left floating search box task view widgets clock 24-hour seconds date format era"
+msgstr "выравнивание пуск центр слева плавающая поиск представление задач виджеты часы 24-часовой секунды дата формат летосчисление"
+
+#: src/apps/settings.c:37 src/shell/start.c:705 src/shell/start.c:1361
+msgid "Start"
+msgstr "Пуск"
+
+#: src/apps/settings.c:38
+msgid "menu size small large pinned recent recommended files apps all most used folders power phone account name picture web search engine"
+msgstr "меню размер маленький большой закреплённые недавние рекомендуемые файлы приложения все часто папки питание телефон учётная запись имя фото веб поиск поисковая система"
+
+#: src/apps/settings.c:40 src/apps/settings.c:951 src/shell/center.c:115
+msgid "Notifications"
+msgstr "Уведомления"
+
+#: src/apps/settings.c:40
+msgid "do not disturb focus alerts test"
+msgstr "не беспокоить фокусировка оповещения проверка"
+
+#: src/apps/settings.c:41
+msgid "Time & language"
+msgstr "Время и язык"
+
+#: src/apps/settings.c:41
+msgid "display language translation locale region english"
+msgstr "язык интерфейса перевод локаль регион английский"
+
+#: src/apps/settings.c:42
+msgid "About"
+msgstr "О системе"
+
+#: src/apps/settings.c:43
+msgid "device name operating system kernel processor memory storage session version"
+msgstr "устройство имя операционная система ядро процессор память хранилище сеанс версия"
+
+#: src/apps/settings.c:141
+msgid "Picture not found"
+msgstr "Изображение не найдено"
+
+#: src/apps/settings.c:242
+msgid "On"
+msgstr "Вкл."
+
+#: src/apps/settings.c:242
+msgid "Off"
+msgstr "Откл."
+
+#: src/apps/settings.c:250
+msgid "Not available"
+msgstr "Недоступно"
+
+#: src/apps/settings.c:278 src/apps/settings.c:572
+msgid "Display"
+msgstr "Дисплей"
+
+#: src/apps/settings.c:284
+msgid "Display %d"
+msgstr "Дисплей %d"
+
+#: src/apps/settings.c:286
+msgid ", %d Hz"
+msgstr ", %d Гц"
+
+#: src/apps/settings.c:287
+msgid "%d × %d%s, scale %d00%%%s%s"
+msgstr "%d × %d%s, масштаб %d00%%%s%s"
+
+#: src/apps/settings.c:290
+msgid "Brightness"
+msgstr "Яркость"
+
+#: src/apps/settings.c:290
+msgid "Built-in display"
+msgstr "Встроенный дисплей"
+
+#: src/apps/settings.c:290
+msgid "No backlight control"
+msgstr "Управление подсветкой недоступно"
+
+#: src/apps/settings.c:292 src/shell/quick.c:105
+msgid "Night light"
+msgstr "Ночной свет"
+
+#: src/apps/settings.c:292
+msgid "Warmer colors that are easier on the eyes"
+msgstr "Более тёплые цвета, меньше утомляющие глаза"
+
+#: src/apps/settings.c:296
+msgid "Sound"
+msgstr "Звук"
+
+#: src/apps/settings.c:297
+msgid "Volume"
+msgstr "Громкость"
+
+#: src/apps/settings.c:298
+msgid "Default output · %s"
+msgstr "Выход по умолчанию · %s"
+
+#: src/apps/settings.c:298
+msgid "No audio device found"
+msgstr "Звуковое устройство не найдено"
+
+#: src/apps/settings.c:302
+msgid "Network & devices"
+msgstr "Сеть и устройства"
+
+#: src/apps/settings.c:304
+msgid "Connected · %s"
+msgstr "Подключено · %s"
+
+#: src/apps/settings.c:305
+msgid "Not connected"
+msgstr "Нет подключения"
+
+#: src/apps/settings.c:306 src/config.c:279 src/shell/widgets.c:120
+msgid "Network"
+msgstr "Сеть"
+
+#: src/apps/settings.c:307 src/shell/quick.c:105 src/sys.c:120
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: src/apps/settings.c:307
+msgid "Wireless networking"
+msgstr "Беспроводная сеть"
+
+#: src/apps/settings.c:308 src/shell/quick.c:105
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+#: src/apps/settings.c:308
+msgid "Wireless devices"
+msgstr "Беспроводные устройства"
+
+#: src/apps/settings.c:354 src/apps/settings.c:703
+msgid "Browse…"
+msgstr "Обзор…"
+
+#: src/apps/settings.c:377
+msgid "Fill"
+msgstr "Заполнить"
+
+#: src/apps/settings.c:377
+msgid "Fit"
+msgstr "Вписать"
+
+#: src/apps/settings.c:377
+msgid "Crop H"
+msgstr "Обрезка ↔"
+
+#: src/apps/settings.c:377
+msgid "Crop V"
+msgstr "Обрезка ↕"
+
+#: src/apps/settings.c:378
+msgid "Inertia"
+msgstr "По инерции"
+
+#: src/apps/settings.c:378 src/apps/settings.c:385
+msgid "Smooth"
+msgstr "Плавный"
+
+#: src/apps/settings.c:379 src/apps/settings.c:380
+msgid "Small"
+msgstr "Малый"
+
+#: src/apps/settings.c:379
+msgid "Medium"
+msgstr "Средний"
+
+#: src/apps/settings.c:379 src/apps/settings.c:380
+msgid "Large"
+msgstr "Крупный"
+
+#: src/apps/settings.c:380
+msgid "Automatic"
+msgstr "Авто"
+
+#: src/apps/settings.c:381
+msgid "Left"
+msgstr "Слева"
+
+#: src/apps/settings.c:381
+msgid "Center"
+msgstr "По центру"
+
+#: src/apps/settings.c:385
+msgctxt "font rendering"
+msgid "System"
+msgstr "Системный"
+
+#: src/apps/settings.c:385
+msgid "Sharp"
+msgstr "Чёткий"
+
+#: src/apps/settings.c:401 src/apps/settings.c:401
+msgid "All displays"
+msgstr "Все дисплеи"
+
+#: src/apps/settings.c:519
+msgid "Mode"
+msgstr "Режим"
+
+#: src/apps/settings.c:529
+msgid "Dark"
+msgstr "Темная"
+
+#: src/apps/settings.c:529
+msgid "Light"
+msgstr "Светлая"
+
+#: src/apps/settings.c:536
+msgid "Accent color"
+msgstr "Цвет элементов"
+
+#: src/apps/settings.c:546
+msgid "Text"
+msgstr "Текст"
+
+#: src/apps/settings.c:548
+msgid "System uses your desktop font. Segoe UI and Inter are the built-in choices."
+msgstr "«Системный» — шрифт вашего рабочего стола. Встроенные варианты: Segoe UI и Inter."
+
+#: src/apps/settings.c:550
+msgid "Font rendering"
+msgstr "Отрисовка шрифтов"
+
+#: src/apps/settings.c:551
+msgid "System follows your font settings and hinting. Sharp has no hinting; Smooth is SDF-like."
+msgstr "«Системный» следует вашим настройкам шрифтов и хинтинга. «Чёткий» — без хинтинга; «Плавный» — похож на SDF."
+
+#: src/apps/settings.c:553
+msgid "Scrolling"
+msgstr "Прокрутка"
+
+#: src/apps/settings.c:554
+msgid "Inertia coasts after a wheel scroll. Smooth eases to a stop."
+msgstr "«По инерции» прокрутка продолжается после поворота колеса; «Плавный» мягко останавливает её."
+
+#: src/apps/settings.c:556
+msgid "Scroll force"
+msgstr "Сила прокрутки"
+
+#: src/apps/settings.c:557
+msgid "Impulse per wheel unit (px/s)."
+msgstr "Импульс на один шаг колеса (пикс/с)."
+
+#: src/apps/settings.c:559
+msgid "Scroll drag"
+msgstr "Торможение прокрутки"
+
+#: src/apps/settings.c:560
+msgid "Exponential decay rate (1/s). Higher = stops sooner."
+msgstr "Скорость экспоненциального затухания (1/с). Чем больше, тем быстрее остановка."
+
+#: src/apps/settings.c:562
+msgid "Scroll weight"
+msgstr "Инертность прокрутки"
+
+#: src/apps/settings.c:563
+msgid "Mass. Higher = more resistance to force."
+msgstr "Масса. Чем больше, тем сильнее сопротивление."
+
+#: src/apps/settings.c:565
+msgid "Scroll smoothing"
+msgstr "Сглаживание прокрутки"
+
+#: src/apps/settings.c:566
+msgid "Force smoothing time (s). 0 = instant, higher = smoother."
+msgstr "Время сглаживания силы (с). 0 — мгновенно, чем больше, тем плавнее."
+
+#: src/apps/settings.c:571
+msgid "Background"
+msgstr "Фон"
+
+#: src/apps/settings.c:572
+msgid "Choose which display to configure. \"All displays\" sets the default."
+msgstr "Выберите дисплей для настройки. «Все дисплеи» задаёт значения по умолчанию."
+
+#: src/apps/settings.c:586
+msgid "Choose a picture"
+msgstr "Выбрать изображение"
+
+#: src/apps/settings.c:586
+msgid "WebP, PNG or JPEG — also picks up files in Pictures"
+msgstr "WebP, PNG или JPEG — подхватываются и файлы из «Изображений»"
+
+#: src/apps/settings.c:588
+msgid "Wallpaper fit"
+msgstr "Положение обоев"
+
+#: src/apps/settings.c:588
+msgid "Fill crops to cover. Fit shows the whole image. Crop H crops left/right, Crop V crops top/bottom."
+msgstr "«Заполнить» обрезает края, «Вписать» показывает всё изображение, «Обрезка ↔» обрезает слева и справа, «Обрезка ↕» — сверху и снизу."
+
+#: src/apps/settings.c:590
+msgid "Show wallpaper"
+msgstr "Показывать обои"
+
+#: src/apps/settings.c:590
+msgid "Display the wallpaper background"
+msgstr "Отображать фоновый рисунок"
+
+#: src/apps/settings.c:681
+msgid "Could not remove the theme"
+msgstr "Не удалось удалить тему"
+
+#: src/apps/settings.c:681
+msgid "Its folder could not be moved to the Trash."
+msgstr "Не удалось переместить её папку в корзину."
+
+#: src/apps/settings.c:692
+msgid "Remove %.80s?"
+msgstr "Удалить «%.80s»?"
+
+#: src/apps/settings.c:695
+msgid "The theme is moved to the Trash, and the built-in icons are used instead."
+msgstr "Тема будет перемещена в корзину, а вместо неё будут использованы встроенные значки."
+
+#: src/apps/settings.c:696
+msgid "The theme is moved to the Trash."
+msgstr "Тема будет перемещена в корзину."
+
+#: src/apps/settings.c:697
+msgid "Remove"
+msgstr "Удалить"
+
+#: src/apps/settings.c:742
+msgid "Built-in art"
+msgstr "Встроенный рисунок"
+
+#: src/apps/settings.c:753
+msgid "Reset"
+msgstr "Сбросить"
+
+#: src/apps/settings.c:761
+msgid "Icon theme"
+msgstr "Тема значков"
+
+#: src/apps/settings.c:765
+msgid "Add a theme"
+msgstr "Добавить тему"
+
+#: src/apps/settings.c:765
+msgid "Install a .tar.xz, .tar.gz or .zip file, such as one from the KDE Store"
+msgstr "Установить файл .tar.xz, .tar.gz или .zip, например из KDE Store"
+
+#: src/apps/settings.c:769
+msgid "Options"
+msgstr "Дополнительно"
+
+#: src/apps/settings.c:770
+msgid "Theme icons in menus and toolbars"
+msgstr "Значки темы в меню и панелях"
+
+#: src/apps/settings.c:771
+msgid "The taskbar, menus and toolbars use the theme's symbols"
+msgstr "Панель задач, меню и панели инструментов используют значки темы"
+
+#: src/apps/settings.c:771
+msgid "Choose an icon theme first"
+msgstr "Сначала выберите тему значков"
+
+#: src/apps/settings.c:773
+msgid "Show desktop icons"
+msgstr "Отображать значки рабочего стола"
+
+#: src/apps/settings.c:773
+msgid "Show icons and folders on the desktop"
+msgstr "Показывать значки и папки на рабочем столе"
+
+#: src/apps/settings.c:774
+msgid "Desktop icon size"
+msgstr "Размер значков рабочего стола"
+
+#: src/apps/settings.c:777
+msgid "Single icons"
+msgstr "Отдельные значки"
+
+#: src/apps/settings.c:788
+msgid "For any other app or folder, right-click it and choose Change icon."
+msgstr "Для другого приложения или папки щёлкните правой кнопкой и выберите «Сменить значок»."
+
+#: src/apps/settings.c:795
+msgid "Your icons"
+msgstr "Ваши значки"
+
+#: src/apps/settings.c:797 src/apps/settings.c:1374
+msgid "Reset all"
+msgstr "Сбросить все"
+
+#: src/apps/settings.c:829 src/apps/settings.c:906
+msgid "Layout"
+msgstr "Расположение"
+
+#: src/apps/settings.c:830
+msgid "Taskbar alignment"
+msgstr "Выравнивание панели задач"
+
+#: src/apps/settings.c:830
+msgid "Where Start and your apps sit"
+msgstr "Где находятся «Пуск» и приложения"
+
+#: src/apps/settings.c:831
+msgid "Floating taskbar"
+msgstr "Плавающая панель задач"
+
+#: src/apps/settings.c:831
+msgid "Rounded islands instead of an edge-to-edge bar"
+msgstr "Скруглённые островки вместо панели во всю ширину"
+
+#: src/apps/settings.c:835
+msgid "Items"
+msgstr "Элементы"
+
+#: src/apps/settings.c:836 src/apps/settings.c:936 src/shell/taskbar.c:310
+msgid "Search"
+msgstr "Поиск"
+
+#: src/apps/settings.c:836
+msgid "Search box next to Start"
+msgstr "Поле поиска рядом с кнопкой «Пуск»"
+
+#: src/apps/settings.c:837 src/shell/start.c:99
+msgid "Task view"
+msgstr "Представление задач"
+
+#: src/apps/settings.c:837
+msgid "Overview button (Super+Tab)"
+msgstr "Кнопка обзора (Super+Tab)"
+
+#: src/apps/settings.c:838 src/shell/taskbar.c:561
+msgid "Widgets"
+msgstr "Мини-приложения"
+
+#: src/apps/settings.c:838
+msgid "Live system stats (Super+W)"
+msgstr "Состояние системы в реальном времени (Super+W)"
+
+#: src/apps/settings.c:839 src/shell/taskbar.c:1080
+msgid "24-hour clock"
+msgstr "24-часовой формат"
+
+#: src/apps/settings.c:840 src/shell/taskbar.c:1081
+msgid "Show seconds"
+msgstr "Показывать секунды"
+
+#: src/apps/settings.c:840
+msgid "Display seconds in the taskbar clock"
+msgstr "Секунды в часах на панели задач"
+
+#: src/apps/settings.c:841 src/shell/taskbar.c:1082
+msgid "Show date"
+msgstr "Показывать дату"
+
+#: src/apps/settings.c:841
+msgid "Display the date under the clock in the taskbar"
+msgstr "Дата под часами на панели задач"
+
+#: src/apps/settings.c:842
+msgid "Show era label"
+msgstr "Показывать эру"
+
+#: src/apps/settings.c:842
+msgid "Year offset %+lld%s%s"
+msgstr "Сдвиг года %+lld%s%s"
+
+#: src/apps/settings.c:844
+msgid "Date format"
+msgstr "Формат даты"
+
+#: src/apps/settings.c:844
+msgid "strftime format, e.g. %d.%m.%Y (empty = default)"
+msgstr "Формат strftime, например %d.%m.%Y (пусто — по умолчанию)"
+
+#: src/apps/settings.c:882
+msgid "Show"
+msgstr "Показать"
+
+#: src/apps/settings.c:896 src/shell/start.c:1361
+msgid "Hidden from Start"
+msgstr "Скрыто из меню «Пуск»"
+
+#: src/apps/settings.c:899
+msgid "Not installed"
+msgstr "Не установлено"
+
+#: src/apps/settings.c:907
+msgid "Start size"
+msgstr "Размер меню «Пуск»"
+
+#: src/apps/settings.c:907
+msgid "Automatic follows the screen: Large from 1440 x 900"
+msgstr "«Авто» зависит от экрана: крупный начиная с 1440 x 900"
+
+#: src/apps/settings.c:911
+msgid "Sections"
+msgstr "Разделы"
+
+#: src/apps/settings.c:912
+msgid "Show pinned"
+msgstr "Показывать закреплённые"
+
+#: src/apps/settings.c:913
+msgid "Show recent"
+msgstr "Показывать недавние"
+
+#: src/apps/settings.c:914
+msgid "Recently added apps"
+msgstr "Недавно добавленные приложения"
+
+#: src/apps/settings.c:914
+msgid "In Recent, for a week after they are installed"
+msgstr "В «Недавних» в течение недели после установки"
+
+#: src/apps/settings.c:916
+msgid "Recent files"
+msgstr "Недавние файлы"
+
+#: src/apps/settings.c:916
+msgid "In Recent, and in apps' jump lists on Start"
+msgstr "В «Недавних» и в списках переходов приложений в меню «Пуск»"
+
+#: src/apps/settings.c:918 src/shell/start.c:1877
+msgid "Show all"
+msgstr "Показать все"
+
+#: src/apps/settings.c:919
+msgid "Show most used apps"
+msgstr "Показывать часто используемые"
+
+#: src/apps/settings.c:919
+msgid "Atop All in Grid and List; by category, they come first"
+msgstr "Над разделом «Все» в виде плиток и списка; в категориях — первыми"
+
+#: src/apps/settings.c:923
+msgid "Phone and account"
+msgstr "Телефон и учётная запись"
+
+#: src/apps/settings.c:924
+msgid "Show mobile device in Start"
+msgstr "Показывать мобильное устройство в меню «Пуск»"
+
+#: src/apps/settings.c:925
+msgid "A phone paired with KDE Connect"
+msgstr "Телефон, сопряжённый через KDE Connect"
+
+#: src/apps/settings.c:925
+msgid "Install KDE Connect to link a phone"
+msgstr "Установите KDE Connect, чтобы подключить телефон"
+
+#: src/apps/settings.c:927
+msgid "Hide your name and picture"
+msgstr "Скрыть имя и фото"
+
+#: src/apps/settings.c:930
+msgid "Folders next to the power button"
+msgstr "Папки рядом с кнопкой питания"
+
+#: src/apps/settings.c:937
+msgid "Web search"
+msgstr "Поиск в Интернете"
+
+#: src/apps/settings.c:937
+msgid "What Start's Web results open"
+msgstr "Что открывают веб-результаты в меню «Пуск»"
+
+#: src/apps/settings.c:945
+msgid "Send"
+msgstr "Отправить"
+
+#: src/apps/settings.c:946
+msgid "notify-send not installed"
+msgstr "notify-send не установлен"
+
+#: src/apps/settings.c:952
+msgid "Do not disturb"
+msgstr "Не беспокоить"
+
+#: src/apps/settings.c:952
+msgid "Keep alerts in the notification center without pop-ups"
+msgstr "Уведомления попадают в центр уведомлений без всплывающих окон"
+
+#: src/apps/settings.c:954
+msgid "Test notification"
+msgstr "Проверочное уведомление"
+
+#: src/apps/settings.c:975
+msgid "A desktop drawn with raylib on Wayland"
+msgstr "Рабочий стол на Wayland, нарисованный с помощью raylib"
+
+#: src/apps/settings.c:989 src/shell/quick.c:163
+msgid "Device"
+msgstr "Устройство"
+
+#: src/apps/settings.c:996
+msgid "%s GB, %s GB used"
+msgstr "%s ГБ, занято %s ГБ"
+
+#: src/apps/settings.c:998
+msgid "Device name"
+msgstr "Имя устройства"
+
+#: src/apps/settings.c:998
+msgid "Operating system"
+msgstr "Операционная система"
+
+#: src/apps/settings.c:998
+msgid "Kernel"
+msgstr "Ядро"
+
+#: src/apps/settings.c:998
+msgid "Processor"
+msgstr "Процессор"
+
+#: src/apps/settings.c:999 src/shell/widgets.c:100
+msgid "Storage"
+msgstr "Хранилище"
+
+#: src/apps/settings.c:999
+msgid "Session"
+msgstr "Сеанс"
+
+#: src/apps/settings.c:1010
+msgid "Unknown"
+msgstr "Неизвестно"
+
+#: src/apps/settings.c:1058
+msgid "Local account"
+msgstr "Локальная учётная запись"
+
+#: src/apps/settings.c:1063
+msgid "Find a setting"
+msgstr "Найти параметр"
+
+#: src/apps/settings.c:1103
 msgid "Display language"
 msgstr "Язык интерфейса"
 
-#: src/apps/settings.c:1075
+#: src/apps/settings.c:1107
 msgid "Use the system language"
 msgstr "Как в системе"
 
 #. apps outside Winlose13 follow the language too
-#: src/apps/settings.c:1079 src/apps/settings.c:1080
+#: src/apps/settings.c:1111 src/apps/settings.c:1112
 msgid "Other apps started from the desktop use this language too."
 msgstr "Другие приложения, запущенные с рабочего стола, тоже будут на этом языке."
+
+#: src/apps/settings.c:1277
+msgid "Picture file path"
+msgstr "Путь к файлу изображения"
+
+#: src/apps/settings.c:1277
+msgid "Use picture"
+msgstr "Использовать"
+
+#: src/apps/settings.c:1374
+msgid "Reset all icons?"
+msgstr "Сбросить все значки?"
+
+#: src/apps/settings.c:1374
+msgid "Every app, folder and item goes back to its default icon."
+msgstr "Все приложения, папки и объекты получат значки по умолчанию."
+
+#: src/apps/settings.c:1399 src/apps/settings.c:1449 src/config.c:272
+msgid "Settings"
+msgstr "Параметры"
+
+#: src/apps/settings.c:1400
+msgid "Notifications are working"
+msgstr "Уведомления работают"
+
+#: src/apps/settings.c:1401
+msgid "This came through org.freedesktop.Notifications."
+msgstr "Это пришло через org.freedesktop.Notifications."
 
 #: src/audio.c:538 src/audio.c:678
 msgid "Stream %u"
@@ -64,37 +1666,9 @@ msgstr "Выход по умолчанию"
 msgid "Install alsa-utils to control ALSA and JACK volume"
 msgstr "Установите alsa-utils, чтобы управлять громкостью ALSA и JACK"
 
-#: src/config.c:272 src/shell/start.c:67 src/shell/start.c:71
-msgid "Settings"
-msgstr "Параметры"
-
 #: src/config.c:273
 msgid "File Explorer"
 msgstr "Проводник"
-
-#: src/config.c:274 src/shell/start.c:67 src/shell/start.c:71
-msgid "Documents"
-msgstr "Документы"
-
-#: src/config.c:275
-msgid "Downloads"
-msgstr "Загрузки"
-
-#: src/config.c:276 src/shell/start.c:74
-msgid "Music"
-msgstr "Музыка"
-
-#: src/config.c:277
-msgid "Pictures"
-msgstr "Изображения"
-
-#: src/config.c:278 src/shell/start.c:74
-msgid "Videos"
-msgstr "Видео"
-
-#: src/config.c:279 src/shell/widgets.c:120
-msgid "Network"
-msgstr "Сеть"
 
 #: src/config.c:280
 msgid "Personal folder"
@@ -377,12 +1951,6 @@ msgctxt "time"
 msgid "%I:%M %p"
 msgstr "%I:%M %p"
 
-#. the decimal separator, such as "," in Russian
-#: src/format.c:112
-msgctxt "decimal separator"
-msgid "."
-msgstr ","
-
 #: src/format.c:118
 msgctxt "size"
 msgid "B"
@@ -439,21 +2007,9 @@ msgstr "tar или unzip не смогли открыть этот файл."
 msgid "There is no icon theme (a folder with index.theme) in this archive."
 msgstr "В этом архиве нет темы значков (папки с index.theme)."
 
-#: src/pins.c:158 src/shell/desktop.c:270
-msgid "Computer"
-msgstr "Этот компьютер"
-
-#: src/pins.c:253 src/pins.c:299
-msgid "Folder"
-msgstr "Папка"
-
 #: src/shell/center.c:82 src/shell/toast.c:171
 msgid "Notification"
 msgstr "Уведомление"
-
-#: src/shell/center.c:115 src/shell/start.c:2355
-msgid "Notifications"
-msgstr "Уведомления"
 
 #: src/shell/center.c:122 src/shell/clipboard.c:420 src/shell/clipboard_x11.c:88
 msgid "Clear all"
@@ -501,36 +2057,6 @@ msgstr "Скопируйте что-нибудь, и оно появится з�
 msgid "(empty)"
 msgstr "(пусто)"
 
-#: src/shell/desktop.c:272
-msgid "Trash"
-msgstr "Корзина"
-
-#. what dropping the dragged icons on a folder would do
-#: src/shell/desktop.c:436
-msgid "+ Copy to %s"
-msgstr "+ Копировать в «%s»"
-
-#. what dropping the dragged icons on a folder would do
-#: src/shell/desktop.c:436
-msgid "→ Move to %s"
-msgstr "→ Переместить в «%s»"
-
-#: src/shell/desktop.c:563 src/shell/desktop.c:676 src/shell/desktop.c:708
-msgid "Desktop"
-msgstr "Рабочий стол"
-
-#: src/shell/desktop.c:563
-msgid "Couldn't rename"
-msgstr "Не удалось переименовать"
-
-#: src/shell/desktop.c:580
-msgid "Names can't be empty or contain \"/\"."
-msgstr "Имя не может быть пустым или содержать «/»."
-
-#: src/shell/desktop.c:581
-msgid "An item with that name already exists."
-msgstr "Объект с таким именем уже существует."
-
 #: src/shell/desktop.c:661 src/shell/desktop.c:661 src/shell/desktop.c:662
 msgid "Pasted image"
 msgstr "Вставленный рисунок"
@@ -555,65 +2081,9 @@ msgstr "Сюда нельзя вставить"
 msgid "A folder can't be pasted into itself."
 msgstr "Папку нельзя вставить в саму себя."
 
-#: src/shell/desktop.c:710
-msgid "The copied files are no longer there."
-msgstr "Скопированных файлов больше нет."
-
-#: src/shell/desktop.c:749 src/shell/desktop.c:854
-msgid "New folder"
-msgstr "Новая папка"
-
-#: src/shell/desktop.c:752 src/shell/desktop.c:855
-msgid "New text document"
-msgstr "Новый текстовый документ"
-
 #: src/shell/desktop.c:801
 msgid "Size: %s"
 msgstr "Размер: %s"
-
-#: src/shell/desktop.c:803 src/shell/desktop.c:841
-msgid "Properties"
-msgstr "Свойства"
-
-#: src/shell/desktop.c:817 src/shell/start.c:1458 src/shell/start.c:1469
-msgid "Open"
-msgstr "Открыть"
-
-#: src/shell/desktop.c:818 src/shell/desktop.c:856
-msgid "Open in Terminal"
-msgstr "Открыть в терминале"
-
-#: src/shell/desktop.c:821
-msgid "Cut"
-msgstr "Вырезать"
-
-#: src/shell/desktop.c:822
-msgid "Copy"
-msgstr "Копировать"
-
-#: src/shell/desktop.c:824 src/shell/start.c:1459
-msgid "Rename"
-msgstr "Переименовать"
-
-#: src/shell/desktop.c:825
-msgid "Move to Trash"
-msgstr "Переместить в корзину"
-
-#: src/shell/desktop.c:829
-msgid "Empty Trash"
-msgstr "Очистить корзину"
-
-#: src/shell/desktop.c:837 src/shell/start.c:1473 src/shell/start.c:1477
-msgid "Unpin from Start"
-msgstr "Открепить от меню «Пуск»"
-
-#: src/shell/desktop.c:838 src/shell/start.c:1474 src/shell/start.c:1542
-msgid "Pin to Start"
-msgstr "Закрепить на начальном экране"
-
-#: src/shell/desktop.c:840 src/shell/start.c:1491 src/shell/taskbar.c:1040
-msgid "Change icon…"
-msgstr "Сменить значок…"
 
 #: src/shell/desktop.c:846
 msgid "Large icons"
@@ -630,14 +2100,6 @@ msgstr "Мелкие значки"
 #: src/shell/desktop.c:850
 msgid "Sort by name"
 msgstr "Сортировать по имени"
-
-#: src/shell/desktop.c:851
-msgid "Refresh"
-msgstr "Обновить"
-
-#: src/shell/desktop.c:853
-msgid "Paste"
-msgstr "Вставить"
 
 #: src/shell/desktop.c:858
 msgid "Next wallpaper"
@@ -659,17 +2121,9 @@ msgstr "Не удаётся найти «%.80s». Проверьте имя и �
 msgid "Type the name of a program, folder, document or web address, and it will be opened for you."
 msgstr "Введите имя программы, папки, документа или веб-адрес, и это будет открыто."
 
-#: src/shell/dialogs.c:171 src/shell/start.c:96 src/shell/taskbar.c:1111
-msgid "Run"
-msgstr "Выполнить"
-
 #: src/shell/dialogs.c:180 src/shell/dialogs.c:181
 msgid "Open:"
 msgstr "Открыть:"
-
-#: src/shell/dialogs.c:195 src/shell/dialogs.c:265 src/shell/start.c:1375
-msgid "Cancel"
-msgstr "Отмена"
 
 #: src/shell/dialogs.c:239 src/shell/start.c:102 src/shell/start.c:2779
 msgid "Lock"
@@ -678,10 +2132,6 @@ msgstr "Заблокировать"
 #: src/shell/dialogs.c:239 src/shell/start.c:107 src/shell/start.c:2780
 msgid "Sign out"
 msgstr "Выйти"
-
-#: src/shell/dialogs.c:239 src/shell/taskbar.c:1107 src/shell/taskbar.c:1220
-msgid "Task Manager"
-msgstr "Диспетчер задач"
 
 #: src/shell/dialogs.c:295 src/shell/start.c:103 src/shell/start.c:2798
 msgid "Sleep"
@@ -694,10 +2144,6 @@ msgstr "Завершение работы"
 #: src/shell/dialogs.c:297 src/shell/start.c:104 src/shell/start.c:2800
 msgid "Restart"
 msgstr "Перезагрузка"
-
-#: src/shell/main.c:246 src/shell/taskbar.c:1105
-msgid "System"
-msgstr "Система"
 
 #: src/shell/main.c:246
 msgid "Not available on this system"
@@ -719,21 +2165,9 @@ msgstr "Добро пожаловать в Winlose13"
 msgid "Press Super for Start, Super+E for Files and Super+Z for snap layouts."
 msgstr "Super открывает «Пуск», Super+E — Проводник, Super+Z — макеты прикрепления."
 
-#: src/shell/quick.c:105 src/sys.c:120
-msgid "Wi-Fi"
-msgstr "Wi-Fi"
-
-#: src/shell/quick.c:105
-msgid "Bluetooth"
-msgstr "Bluetooth"
-
 #: src/shell/quick.c:105
 msgid "Airplane mode"
 msgstr "Авиарежим"
-
-#: src/shell/quick.c:105
-msgid "Night light"
-msgstr "Ночной свет"
 
 #: src/shell/quick.c:106 src/shell/start.c:95
 msgid "Dark mode"
@@ -742,10 +2176,6 @@ msgstr "Темный режим"
 #: src/shell/quick.c:106
 msgid "Focus"
 msgstr "Фокусировка"
-
-#: src/shell/quick.c:163
-msgid "Device"
-msgstr "Устройство"
 
 #: src/shell/quick.c:182 src/shell/start.c:2040
 msgctxt "kind"
@@ -775,10 +2205,6 @@ msgstr "Устройства ввода"
 #: src/shell/quick.c:252
 msgid "No input devices"
 msgstr "Нет устройств ввода"
-
-#: src/shell/quick.c:259 src/shell/start.c:67 src/shell/start.c:71
-msgid "Apps"
-msgstr "Приложения"
 
 #: src/shell/quick.c:260
 msgid "No apps playing audio"
@@ -828,10 +2254,6 @@ msgstr "Команды"
 msgid "Web"
 msgstr "Интернет"
 
-#: src/shell/start.c:71 src/shell/start.c:1927
-msgid "All"
-msgstr "Все"
-
 #: src/shell/start.c:72 src/shell/start.c:1920
 msgid "More"
 msgstr "Ещё"
@@ -840,17 +2262,9 @@ msgstr "Ещё"
 msgid "Folders"
 msgstr "Папки"
 
-#: src/shell/start.c:74
-msgid "Photos"
-msgstr "Фотографии"
-
 #: src/shell/start.c:85
 msgid "screen resolution scale brightness sound volume network wi-fi bluetooth devices"
 msgstr "экран разрешение масштаб яркость звук громкость сеть wi-fi bluetooth устройства"
-
-#: src/shell/start.c:86
-msgid "Personalization"
-msgstr "Персонализация"
 
 #: src/shell/start.c:87
 msgid "theme accent color colour background wallpaper picture"
@@ -919,10 +2333,6 @@ msgstr "Снимок экрана"
 #: src/shell/start.c:98
 msgid "snipping tool capture print screen"
 msgstr "ножницы захват печать экрана скриншот"
-
-#: src/shell/start.c:99
-msgid "Task view"
-msgstr "Представление задач"
 
 #: src/shell/start.c:99
 msgid "windows overview switch"
@@ -1039,10 +2449,6 @@ msgctxt "date"
 msgid "%-d %B %Y"
 msgstr "%-d %B %Y г."
 
-#: src/shell/start.c:705 src/shell/start.c:1361 src/shell/taskbar.c:558
-msgid "Start"
-msgstr "Пуск"
-
 #: src/shell/start.c:705
 msgid "No web browser"
 msgstr "Нет веб-браузера"
@@ -1058,10 +2464,6 @@ msgstr "Нажмите Enter, чтобы закрыть."
 #: src/shell/start.c:1359
 msgid "%s is no longer listed. Show it again in Settings > Start."
 msgstr "%s больше не отображается. Вернуть: Параметры > Пуск."
-
-#: src/shell/start.c:1361
-msgid "Hidden from Start"
-msgstr "Скрыто из меню «Пуск»"
 
 #: src/shell/start.c:1370
 msgid "Uninstall %s?"
@@ -1144,15 +2546,12 @@ msgstr "Запустить"
 msgid "Search in the browser"
 msgstr "Искать в браузере"
 
-#: src/shell/start.c:1548
-msgid "Change icon"
-msgstr "Сменить значок"
-
 #: src/shell/start.c:1683
 msgid "Recently added"
 msgstr "Недавно добавленные"
 
 #: src/shell/start.c:1800
+msgctxt "badge"
 msgid "New"
 msgstr "Новое"
 
@@ -1167,10 +2566,6 @@ msgstr "Закреплённые"
 #: src/shell/start.c:1877
 msgid "Show less"
 msgstr "Свернуть"
-
-#: src/shell/start.c:1877
-msgid "Show all"
-msgstr "Показать все"
 
 #: src/shell/start.c:1883
 msgid "Drop here to pin."
@@ -1217,20 +2612,6 @@ msgctxt "kind"
 msgid "System"
 msgstr "Система"
 
-#: src/shell/start.c:2042
-msgctxt "kind"
-msgid "Folder"
-msgstr "Папка"
-
-#: src/shell/start.c:2042
-msgctxt "kind"
-msgid "File"
-msgstr "Файл"
-
-#: src/shell/start.c:2043
-msgid "Calculator"
-msgstr "Калькулятор"
-
 #: src/shell/start.c:2044
 msgid "Website"
 msgstr "Веб-сайт"
@@ -1250,10 +2631,6 @@ msgstr "Расположение"
 #: src/shell/start.c:2118
 msgid "Modified"
 msgstr "Изменён"
-
-#: src/shell/start.c:2119
-msgid "Size"
-msgstr "Размер"
 
 #: src/shell/start.c:2168
 msgid "No results for \"%s\""
@@ -1339,14 +2716,6 @@ msgstr "Сменить пользователя"
 msgid "CPU %d%%"
 msgstr "ЦП %d%%"
 
-#: src/shell/taskbar.c:294
-msgid "%s GB"
-msgstr "%s ГБ"
-
-#: src/shell/taskbar.c:310 src/shell/taskbar.c:559 src/shell/taskbar.c:1110
-msgid "Search"
-msgstr "Поиск"
-
 #: src/shell/taskbar.c:397
 msgctxt "taskbar date"
 msgid "%d.%m.%Y"
@@ -1366,10 +2735,6 @@ msgstr[2] "%s — %d окон"
 #: src/shell/taskbar.c:560
 msgid "More apps"
 msgstr "Другие приложения"
-
-#: src/shell/taskbar.c:561
-msgid "Widgets"
-msgstr "Мини-приложения"
 
 #. a keyboard layout and the keys that change it
 #: src/shell/taskbar.c:566
@@ -1579,6 +2944,11 @@ msgstr "Закрыть все окна"
 msgid "Close window"
 msgstr "Закрыть окно"
 
+#: src/shell/taskbar.c:1066
+msgctxt "state"
+msgid "Open"
+msgstr "Открыто"
+
 #: src/shell/taskbar.c:1075
 msgid "Adjust date and time"
 msgstr "Настройка даты и времени"
@@ -1594,18 +2964,6 @@ msgstr "Копировать дату"
 #: src/shell/taskbar.c:1078
 msgid "Copy time"
 msgstr "Копировать время"
-
-#: src/shell/taskbar.c:1080
-msgid "24-hour clock"
-msgstr "24-часовой формат"
-
-#: src/shell/taskbar.c:1081
-msgid "Show seconds"
-msgstr "Показывать секунды"
-
-#: src/shell/taskbar.c:1082
-msgid "Show date"
-msgstr "Показывать дату"
 
 #: src/shell/taskbar.c:1084
 msgid "Era"
@@ -1626,10 +2984,6 @@ msgstr "Очистить все уведомления"
 #: src/shell/taskbar.c:1106
 msgid "Terminal"
 msgstr "Терминал"
-
-#: src/shell/taskbar.c:1109
-msgid "Files"
-msgstr "Проводник"
 
 #: src/shell/taskbar.c:1113
 msgid "Shut down or sign out"
@@ -1660,22 +3014,6 @@ msgctxt "date"
 msgid "%A, %d %B"
 msgstr "%A, %-d %B"
 
-#: src/shell/widgets.c:84
-msgid "CPU"
-msgstr "ЦП"
-
-#: src/shell/widgets.c:89
-msgid "Memory"
-msgstr "Память"
-
-#: src/shell/widgets.c:89
-msgid "%s / %s GB"
-msgstr "%s / %s ГБ"
-
-#: src/shell/widgets.c:100
-msgid "Storage"
-msgstr "Хранилище"
-
 #: src/shell/widgets.c:105
 msgid "%s GB free of %s GB"
 msgstr "Свободно %s ГБ из %s ГБ"
@@ -1695,10 +3033,6 @@ msgstr "%d%%, заряжается"
 #: src/shell/widgets.c:119
 msgid "Plugged in"
 msgstr "От сети"
-
-#: src/shell/widgets.c:120
-msgid "Up time"
-msgstr "Время работы"
 
 #: src/sys.c:111
 msgid "Ethernet"

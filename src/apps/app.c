@@ -22,7 +22,7 @@ static bool from_key;
 static struct {
     bool active;
     MenuItem items[20];
-    char labels[20][96];
+    char labels[20][160];
     int n;
     float x, y;
     Rectangle r;
@@ -31,7 +31,7 @@ static struct {
 
 static struct {
     bool active, prompt, danger;
-    char title[96], message[600], ok[32], alt[32];
+    char title[200], message[1200], ok[96], alt[96]; // translations are longer
     bool single; // only the OK button
     TextField field;
     void (*done_text)(const char *);
@@ -239,7 +239,7 @@ static void dialog_buttons(float bw)
     } else
         lay_button(bw, 34, ID_OK, 0, dialog.ok, NULL, true);
     if (dialog.alt[0]) lay_button(bw, 34, ID_ALT, 0, dialog.alt, NULL, false);
-    if (!alert) lay_button(bw, 34, ID_CANCEL, 0, "Cancel", NULL, false);
+    if (!alert) lay_button(bw, 34, ID_CANCEL, 0, _("Cancel"), NULL, false);
 }
 
 static void draw_dialog(Win *w)
@@ -411,7 +411,7 @@ static int app_run(const AppDef *d, int argc, char **argv)
     int float_w = d->width, float_h = d->height;
     bool maximized = false;
     if (!d->shares) window_state(d->name, &float_w, &float_h, &maximized, false);
-    app_win = win_toplevel(id, d->title, float_w, float_h, d->shares ? d->shares : d->name);
+    app_win = win_toplevel(id, _(d->title), float_w, float_h, d->shares ? d->shares : d->name);
     if (maximized) win_set_maximized(app_win, true);
     app_win->draw = draw;
     app_win->event = event;
@@ -433,8 +433,14 @@ static int app_run(const AppDef *d, int argc, char **argv)
             long long stamp = config_stamp();
             if (stamp != seen) {
                 seen = stamp;
+                char language[16];
+                str_copy(language, sizeof language, i18n_language());
                 config_load();
                 i18n_init();
+                if (strcmp(language, i18n_language())) {
+                    if (d->retitle) d->retitle();
+                    else app_set_title(_(d->title));
+                }
                 icons_reload();
                 theme_set(cfg.dark, config_accent());
                 app_redraw();

@@ -612,7 +612,7 @@ static void when(long long t, char *out, size_t n)
         return;
     }
     struct tm a = *localtime(&now), b = *localtime(&then);
-    char at[32];
+    char at[64];
     fmt_time(at, sizeof at, &b, cfg.clock24, false);
     struct tm a0 = a, b0 = b;
     a0.tm_hour = b0.tm_hour = 12;
@@ -1366,7 +1366,7 @@ static void act(int id)
         break;
     case A_UNINSTALL: // ask first, as Windows does
         if (a) {
-            char title[96];
+            char title[200];
             snprintf(title, sizeof title, _("Uninstall %s?"), a->name);
             MenuItem m[] = {
                 { title, NULL, NULL, 0, .disabled = true },
@@ -1679,7 +1679,7 @@ static void rec_item(Ui *u, int i, float width)
 {
     const Rec *r = &recs[i];
     const App *a = r->path ? NULL : apps_find(r->app);
-    char detail[64];
+    char detail[128];
     if (!r->path) str_copy(detail, sizeof detail, _("Recently added"));
     else when(r->time, detail, sizeof detail);
     const char *name = r->path ? base_name(r->path) : a ? a->name : r->app;
@@ -1797,7 +1797,7 @@ static void app_row(Ui *u, int id, int i)
                                                 .fill = ui_hot(u, id, i) ? T.card_hover : BLANK }) }) {
         lay_app(a, a->name, 24);
         lay_label(FW_REGULAR, 13, T.text, a->name);
-        if (is_new(a)) lay_text(FW_REGULAR, 12, T.accent, _("New"));
+        if (is_new(a)) lay_text(FW_REGULAR, 12, T.accent, tr_c("badge", "New"));
     }
 }
 
@@ -2324,7 +2324,7 @@ static void phone_panel(Ui *u, float x, float y, float ph)
                                .padding = { 16, 16, 20, 12 }, .childGap = 4 },
                    .floating = AT(x, y), .clip = { .vertical = true }, .custom = lay_decor(panel_decor(8)) }) {
         const char *name = phone.id[0] ? phone.name : _("Mobile device");
-        char status[96] = "";
+        char status[160] = "";
         if (!phone.known) str_copy(status, sizeof status, _("Looking for your phone…"));
         else if (phone.id[0] && !phone.reachable) str_copy(status, sizeof status, _("Not reachable"));
         else if (phone.id[0] && phone.battery < 0) str_copy(status, sizeof status, _("Connected"));

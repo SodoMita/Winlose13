@@ -19,9 +19,9 @@ enum { TAB_ALL, TAB_APPS, TAB_PLACES, TAB_DEVICES, TAB_TYPES, TAB_ACTIONS, TAB_S
        TAB_COUNT };
 
 static const struct { const char *label; IconContext context; } tabs[TAB_COUNT] = {
-    { "All", ICON_ALL },      { "Apps", ICON_APPS },           { "Places", ICON_PLACES },
-    { "Devices", ICON_DEVICES }, { "File types", ICON_MIMETYPES }, { "Actions", ICON_ACTIONS },
-    { "Status", ICON_STATUS }, { "Winlose13" },                 { "Files…" },
+    { N_("All"), ICON_ALL },      { N_("Apps"), ICON_APPS },           { N_("Places"), ICON_PLACES },
+    { N_("Devices"), ICON_DEVICES }, { N_("File types"), ICON_MIMETYPES }, { N_("Actions"), ICON_ACTIONS },
+    { N_("Status"), ICON_STATUS }, { "Winlose13" },                 { N_("Files…") },
 };
 
 static const char *const bundled[] = {
@@ -77,7 +77,7 @@ static void list_folder(void)
         str_copy(up, sizeof up, folder);
         char *slash = strrchr(up, '/');
         if (slash) slash[slash == up] = 0;
-        add("Up one folder", up, true);
+        add(_("Up one folder"), up, true);
     }
     int first = nitems;
     DIR *d = opendir(folder);
@@ -131,7 +131,7 @@ static void go(const char *path)
 static void choose(const char *value) // NULL: back to the default
 {
     if (!icons_set_custom(key, value)) {
-        app_alert("Could not save", "The choice could not be written to the settings folder.");
+        app_alert(_("Could not save"), _("The choice could not be written to the settings folder."));
         return;
     }
     shell_send("reload");
@@ -142,13 +142,13 @@ static void install_theme(const char *path)
 {
     char message[600], id[64];
     if (!icons_install(path, message, sizeof message, id, sizeof id)) {
-        app_alert("Could not install the theme", message);
+        app_alert(_("Could not install the theme"), message);
         return;
     }
     str_copy(cfg.icon_theme, sizeof cfg.icon_theme, id);
     config_save();
     shell_send("reload");
-    app_notice("Theme installed and in use", message, "Done", app_quit);
+    app_notice(_("Theme installed and in use"), message, _("Done"), app_quit);
 }
 
 static void apply(void)
@@ -210,15 +210,15 @@ static void draw(Win *w, Ui *u)
     float W = (float)w->width, H = (float)w->height, inner = fmaxf(100, W - 2 * PAD);
     char title[200], name[160], sub[1300];
     if (install) {
-        str_copy(title, sizeof title, "Add an icon theme");
-        str_copy(sub, sizeof sub, "Choose a .tar.xz, .tar.gz or .zip archive of an icon theme");
+        str_copy(title, sizeof title, _("Add an icon theme"));
+        str_copy(sub, sizeof sub, _("Choose a .tar.xz, .tar.gz or .zip archive of an icon theme"));
     } else {
         icons_label(key, name, sizeof name);
-        snprintf(title, sizeof title, "Icon for %s", name);
+        snprintf(title, sizeof title, _("Icon for %s"), name);
         const char *custom = icons_custom(key);
         if (sel >= 0 && sel < nitems && !items[sel].folder) snprintf(sub, sizeof sub, "%s", items[sel].value);
-        else if (custom && strcmp(custom, ".directory")) snprintf(sub, sizeof sub, "Now: %s", custom);
-        else str_copy(sub, sizeof sub, custom ? "Now: your own choice" : "Now: the default");
+        else if (custom && strcmp(custom, ".directory")) snprintf(sub, sizeof sub, _("Now: %s"), custom);
+        else str_copy(sub, sizeof sub, custom ? _("Now: your own choice") : _("Now: the default"));
     }
     bool tabbed = !install;
     float head = PAD + 52 + 10 + 34 + 10 + (tabbed ? 30 + 8 : 20), foot = 64;
@@ -241,7 +241,7 @@ static void draw(Win *w, Ui *u)
             }
         }
         lay_space(FIXED(0), FIXED(10));
-        const char *hint = tab == TAB_FILES ? "Search this folder" : "Search icons";
+        const char *hint = tab == TAB_FILES ? _("Search this folder") : _("Search icons");
         lay_field(inner, 34, ID_FIND, (LayField){ .field = &search, .placeholder = hint, .focused = true,
                                                   .size = 13.5f, .pad = 34, .glyph = "search", .glyph_x = 11 });
         lay_space(FIXED(0), FIXED(10));
@@ -251,10 +251,10 @@ static void draw(Win *w, Ui *u)
                 for (int t = 0; t < TAB_COUNT; t++) {
                     Decor bg = { .radius = 4, .hit = ID_TAB, .arg = t,
                                  .fill = t == tab ? T.accent : ui_hot(u, ID_TAB, t) ? T.subtle : BLANK };
-                    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(gfx_text_w(FW_REGULAR, 12.5f, tabs[t].label) + 20), FIXED(28) },
+                    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(gfx_text_w(FW_REGULAR, 12.5f, _(tabs[t].label)) + 20), FIXED(28) },
                                                .childAlignment.y = CENTER_Y },
                                    .custom = lay_decor(bg) }) {
-                        lay_label_center(FW_REGULAR, 12.5f, t == tab ? T.on_accent : T.text, tabs[t].label);
+                        lay_label_center(FW_REGULAR, 12.5f, t == tab ? T.on_accent : T.text, _(tabs[t].label));
                     }
                 }
             }
@@ -271,17 +271,18 @@ static void draw(Win *w, Ui *u)
                     for (int i = r * cols; i < nitems && i < (r + 1) * cols; i++) cell(u, i);
                 }
             if (!nitems)
-                lay_label_center(FW_REGULAR, 13, T.text2, loading ? "Loading icons…"
-                                                          : tab != TAB_FILES ? "No icons match"
-                                                          : search.text[0] ? "Nothing here matches your search"
-                                                          : install ? "No theme archives here" : "No pictures here");
+                lay_label_center(FW_REGULAR, 13, T.text2, loading ? _("Loading icons…")
+                                                          : tab != TAB_FILES ? _("No icons match")
+                                                          : search.text[0] ? _("Nothing here matches your search")
+                                                          : install ? _("No theme archives here") : _("No pictures here"));
         }
         CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(inner), FIXED(foot) }, .childGap = 8, .childAlignment.y = CENTER_Y } }) {
-            if (!install && icons_custom(key)) lay_button(130, 32, ID_DEFAULT, 0, "Use the default", NULL, false);
+            if (!install && icons_custom(key)) lay_button(fmaxf(130, ceilf(gfx_text_w(FW_MEDIUM, 13, _("Use the default"))) + 24), 32, ID_DEFAULT, 0,
+                       _("Use the default"), NULL, false);
             if (tab == TAB_FILES && !install) lay_label(FW_REGULAR, 12, T.text2, folder);
             lay_space(GROW, FIXED(0));
-            lay_button(96, 32, ID_DONT, 0, "Cancel", NULL, false);
-            lay_button(110, 32, ID_APPLY, 0, install ? "Install" : "Apply", NULL, true);
+            lay_button(96, 32, ID_DONT, 0, _("Cancel"), NULL, false);
+            lay_button(110, 32, ID_APPLY, 0, install ? _("Install") : _("Apply"), NULL, true);
         }
     }
     lay_end();
@@ -331,7 +332,7 @@ static bool key_press(const Event *e)
     case XKB_KEY_Page_Up: step = -cols * (int)(view_h / CELL_H); break;
     case XKB_KEY_Page_Down: step = cols * (int)(view_h / CELL_H); break;
     case XKB_KEY_BackSpace:
-        if (tab == TAB_FILES && !search.text[0] && nitems && items[0].folder && !strcmp(items[0].label, "Up one folder")) {
+        if (tab == TAB_FILES && !search.text[0] && nitems && items[0].folder && !strcmp(items[0].label, _("Up one folder"))) {
             sel = 0;
             apply();
             return true;
@@ -369,7 +370,7 @@ static void init(int argc, char **argv)
     if (install) {
         tab = TAB_FILES;
         str_copy(folder, sizeof folder, user_dir("DOWNLOAD"));
-        app_set_title("Add an icon theme");
+        app_set_title(_("Add an icon theme"));
     } else {
         tab = !strncmp(key, "app:", 4) || app_kind ? TAB_APPS
               : !icons_themed()                     ? TAB_BUNDLED
@@ -381,6 +382,6 @@ static void init(int argc, char **argv)
 }
 
 const AppDef icons_app = {
-    .name = "icons", .title = "Change icon", .shares = "settings", .width = 720, .height = 580, .init = init,
+    .name = "icons", .title = N_("Change icon"), .shares = "settings", .width = 720, .height = 580, .init = init,
     .draw = draw, .click = click, .key = key_press, .scroll = scroll_view,
 };

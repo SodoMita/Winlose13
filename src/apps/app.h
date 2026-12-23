@@ -19,6 +19,7 @@
 typedef struct {
     const char *name;       // "files" -> app_id "winlose-files"
     const char *title;
+    void (*retitle)(void); // after a language change, if the title says more
     const char *shares; // a dialog: the app whose taskbar button it belongs to
     int width, height;
     void (*init)(int argc, char **argv);    // arguments after the app name

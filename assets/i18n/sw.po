@@ -12,33 +12,1628 @@ msgstr ""
 msgid "OK"
 msgstr "Sawa"
 
-#: src/apps/files.c:627 src/apps/files.c:979
+#: src/apps/app.c:242 src/apps/files.c:1278 src/apps/iconpicker.c:284
+msgid "Cancel"
+msgstr "Ghairi"
+
+#: src/apps/calc.c:32
+msgid "Invalid input"
+msgstr "Ingizo si sahihi"
+
+#: src/apps/calc.c:32
+msgid "Cannot divide by zero"
+msgstr "Haiwezekani kugawanya kwa sifuri"
+
+#. between groups of digits, such as "," or a non-breaking space
+#: src/apps/calc.c:191
+msgctxt "digit group separator"
+msgid ","
+msgstr ","
+
+#: src/apps/calc.c:194
+msgctxt "digit grouping"
+msgid "3;3"
+msgstr "3;3"
+
+#. the decimal separator, such as "," in Russian
+#: src/apps/calc.c:206 src/apps/calc.c:238 src/apps/calc.c:348
+msgctxt "decimal separator"
+msgid "."
+msgstr "."
+
+#: src/apps/calc.c:260
+msgid "History"
+msgstr "Historia"
+
+#: src/apps/calc.c:263
+msgid "Nothing yet"
+msgstr "Bado hakuna"
+
+#: src/apps/calc.c:307
+msgid "Standard"
+msgstr "Kawaida"
+
+#: src/apps/calc.c:399 src/shell/start.c:2043
+msgid "Calculator"
+msgstr "Kikokotoo"
+
+#: src/apps/files.c:203 src/shell/desktop.c:563 src/shell/desktop.c:676
+msgid "Desktop"
+msgstr "Eneo-kazi"
+
+#: src/apps/files.c:203 src/config.c:274 src/shell/start.c:67
+msgid "Documents"
+msgstr "Hati"
+
+#: src/apps/files.c:203 src/config.c:275
+msgid "Downloads"
+msgstr "Vipakuliwa"
+
+#: src/apps/files.c:204 src/config.c:277
+msgid "Pictures"
+msgstr "Picha"
+
+#: src/apps/files.c:204 src/config.c:276 src/shell/start.c:74
+msgid "Music"
+msgstr "Muziki"
+
+#: src/apps/files.c:204 src/config.c:278 src/shell/start.c:74
+msgid "Videos"
+msgstr "Video"
+
+#: src/apps/files.c:206 src/shell/desktop.c:272
+msgid "Trash"
+msgstr "Pipa la Taka"
+
+#: src/apps/files.c:207 src/pins.c:158 src/shell/desktop.c:270
+msgid "Computer"
+msgstr "Kompyuta Hii"
+
+#: src/apps/files.c:208
+msgid "Home"
+msgstr "Nyumbani"
+
+#: src/apps/files.c:219
+msgid "Save File"
+msgstr "Hifadhi faili"
+
+#: src/apps/files.c:219 src/apps/files.c:1261
+msgid "Select Folder"
+msgstr "Chagua folda"
+
+#: src/apps/files.c:219
+msgid "Open File"
+msgstr "Fungua faili"
+
+#. a folder's name in the window title
+#: src/apps/files.c:222
+msgid "%s — Files"
+msgstr "%s — Faili"
+
+#: src/apps/files.c:255
+msgid "Folder not found"
+msgstr "Folda haikupatikana"
+
+#: src/apps/files.c:259
+msgid "Access denied"
+msgstr "Ufikiaji umekataliwa"
+
+#: src/apps/files.c:259
+msgid "You don't have permission to open this folder."
+msgstr "Huna ruhusa ya kufungua folda hii."
+
+#: src/apps/files.c:390
+msgid "Restore this item to open it."
+msgstr "Rejesha kipengee hiki ili ukifungue."
+
+#: src/apps/files.c:441
+msgid "Can't move here"
+msgstr "Haiwezi kuhamishwa hapa"
+
+#: src/apps/files.c:441
+msgid "Can't copy here"
+msgstr "Haiwezi kunakiliwa hapa"
+
+#: src/apps/files.c:442
+msgid "The destination folder is inside the folder being moved or copied."
+msgstr "Folda lengwa iko ndani ya folda inayohamishwa au kunakiliwa."
+
+#: src/apps/files.c:454
+msgid "Can't paste"
+msgstr "Haiwezi kubandika"
+
+#: src/apps/files.c:454 src/shell/desktop.c:710
+msgid "The copied files are no longer there."
+msgstr "Faili zilizonakiliwa hazipo tena."
+
+#: src/apps/files.c:468
+msgid "Couldn't move to Trash"
+msgstr "Imeshindwa kuhamishia Pipa la Taka"
+
+#: src/apps/files.c:468
+msgid "Some items are on another drive or are protected."
+msgstr "Baadhi ya vipengee viko kwenye diski nyingine au vimelindwa."
+
+#: src/apps/files.c:497
+msgid "\"%s\" will be permanently deleted. This can't be undone."
+msgstr "\"%s\" itafutwa kabisa. Hatua hii haiwezi kutenduliwa."
+
+#: src/apps/files.c:498
+msgid "%d item will be permanently deleted. This can't be undone."
+msgid_plural "%d items will be permanently deleted. This can't be undone."
+msgstr[0] "Kipengee %d kitafutwa kabisa. Hatua hii haiwezi kutenduliwa."
+msgstr[1] "Vipengee %d vitafutwa kabisa. Hatua hii haiwezi kutenduliwa."
+
+#: src/apps/files.c:500
+msgid "Delete permanently?"
+msgstr "Futa kabisa?"
+
+#: src/apps/files.c:500 src/apps/files.c:853 src/apps/files.c:864
+msgid "Delete"
+msgstr "Futa"
+
+#: src/apps/files.c:515
+msgctxt "file name suffix"
+msgid "Restored"
+msgstr "Imerejeshwa"
+
+#: src/apps/files.c:538
+msgid "Empty Trash?"
+msgstr "Safisha Pipa la Taka?"
+
+#: src/apps/files.c:538
+msgid "All items in the Trash will be permanently deleted."
+msgstr "Vipengee vyote kwenye Pipa la Taka vitafutwa kabisa."
+
+#: src/apps/files.c:538
+msgid "Empty"
+msgstr "Safisha"
+
+#: src/apps/files.c:544
+msgid "Invalid name"
+msgstr "Jina si sahihi"
+
+#: src/apps/files.c:544 src/shell/desktop.c:580
+msgid "Names can't be empty or contain \"/\"."
+msgstr "Jina haliwezi kuwa tupu wala kuwa na \"/\"."
+
+#: src/apps/files.c:556 src/apps/files.c:557 src/shell/desktop.c:563
+msgid "Couldn't rename"
+msgstr "Imeshindwa kubadilisha jina"
+
+#: src/apps/files.c:556 src/shell/desktop.c:581
+msgid "An item with that name already exists."
+msgstr "Tayari kuna kipengee chenye jina hilo."
+
+#: src/apps/files.c:592 src/apps/files.c:1466 src/shell/desktop.c:749
+msgid "New folder"
+msgstr "Folda mpya"
+
+#: src/apps/files.c:592 src/apps/files.c:1467 src/shell/desktop.c:752
+msgid "New text document"
+msgstr "Hati mpya ya maandishi"
+
+#: src/apps/files.c:595
+msgid "Couldn't create the folder"
+msgstr "Imeshindwa kuunda folda"
+
+#: src/apps/files.c:601
+msgid "Couldn't create the file"
+msgstr "Imeshindwa kuunda faili"
+
+#: src/apps/files.c:629
+msgid ""
+"%d item\n"
+"Files total %s"
+msgid_plural ""
+"%d items\n"
+"Files total %s"
+msgstr[0] ""
+"Kipengee %d\n"
+"Jumla ya faili: %s"
+msgstr[1] ""
+"Vipengee %d\n"
+"Jumla ya faili: %s"
+
+#: src/apps/files.c:630 src/apps/files.c:1433 src/apps/files.c:1455
+msgid "Properties"
+msgstr "Sifa"
+
+#: src/apps/files.c:637 src/apps/files.c:991
 msgctxt "file time"
 msgid "%d.%m.%Y %H:%M"
 msgstr "%d/%m/%Y %H:%M"
 
-#: src/apps/notepad.c:465
+#: src/apps/files.c:646 src/apps/files.c:1106
+msgid "%d item"
+msgid_plural "%d items"
+msgstr[0] "Kipengee %d"
+msgstr[1] "Vipengee %d"
+
+#: src/apps/files.c:649
+msgid ""
+"Location: %s\n"
+"Contains: %s\n"
+"Modified: %s\n"
+"Permissions: %o"
+msgstr ""
+"Mahali: %s\n"
+"Ina: %s\n"
+"Imebadilishwa: %s\n"
+"Ruhusa: %o"
+
+#: src/apps/files.c:815 src/apps/iconpicker.c:244
+msgid "Search this folder"
+msgstr "Tafuta kwenye folda hii"
+
+#: src/apps/files.c:853 src/apps/files.c:863 src/apps/files.c:1430
+msgid "Restore"
+msgstr "Rejesha"
+
+#: src/apps/files.c:854 src/apps/files.c:865 src/apps/files.c:1460
+msgid "Empty Trash"
+msgstr "Safisha Pipa la Taka"
+
+#: src/apps/files.c:855 src/apps/files.c:867 src/apps/files.c:870
+msgid "New"
+msgstr "Mpya"
+
+#: src/apps/files.c:856 src/apps/files.c:879
+msgid "Sort"
+msgstr "Panga"
+
+#: src/apps/files.c:856 src/apps/files.c:880 src/apps/notepad.c:715
+msgid "View"
+msgstr "Tazama"
+
+#: src/apps/files.c:934 src/shell/start.c:2042
+msgctxt "kind"
+msgid "Folder"
+msgstr "Folda"
+
+#: src/apps/files.c:936 src/shell/start.c:2042
+msgctxt "kind"
+msgid "File"
+msgstr "Faili"
+
+#. a file type, such as "PDF file"
+#: src/apps/files.c:938
+msgid "%s file"
+msgstr "Faili ya %s"
+
+#: src/apps/files.c:1007 src/apps/files.c:1007 src/apps/monitor.c:452
+msgctxt "column"
+msgid "Name"
+msgstr "Jina"
+
+#: src/apps/files.c:1013 src/apps/files.c:1013
+msgctxt "column"
+msgid "Modified"
+msgstr "Tarehe ya kubadilishwa"
+
+#: src/apps/files.c:1015
+msgctxt "column"
+msgid "Type"
+msgstr "Aina"
+
+#: src/apps/files.c:1019 src/apps/files.c:1019
+msgctxt "column"
+msgid "Size"
+msgstr "Ukubwa"
+
+#: src/apps/files.c:1028
+msgid "No items match your search"
+msgstr "Hakuna kipengee kinacholingana na utafutaji"
+
+#: src/apps/files.c:1029
+msgid "Trash is empty"
+msgstr "Pipa la Taka ni tupu"
+
+#: src/apps/files.c:1030
+msgid "This folder is empty"
+msgstr "Folda hii ni tupu"
+
+#: src/apps/files.c:1109
+msgid "%d selected"
+msgstr "%d zimechaguliwa"
+
+#: src/apps/files.c:1115
+msgid "%s free"
+msgstr "Nafasi %s"
+
+#. what dropping the dragged icons on a folder would do
+#: src/apps/files.c:1249 src/shell/desktop.c:436
+msgid "→ Move to %s"
+msgstr "→ Hamisha kwenda %s"
+
+#. what dropping the dragged icons on a folder would do
+#: src/apps/files.c:1249 src/shell/desktop.c:436
+msgid "+ Copy to %s"
+msgstr "+ Nakili kwenda %s"
+
+#: src/apps/files.c:1261 src/apps/notepad.c:555 src/apps/notepad.c:645
+msgid "Save"
+msgstr "Hifadhi"
+
+#: src/apps/files.c:1261 src/apps/files.c:1440 src/apps/notepad.c:574
+msgid "Open"
+msgstr "Fungua"
+
+#: src/apps/files.c:1269
+msgid "File name:"
+msgstr "Jina la faili:"
+
+#: src/apps/files.c:1273
+msgid "Choose a folder, or select one and press Select Folder."
+msgstr "Chagua folda, au iteue kisha bonyeza Chagua folda."
+
+#: src/apps/files.c:1274
+msgid "Select a file to open."
+msgstr "Chagua faili ya kufungua."
+
+#: src/apps/files.c:1372 src/apps/files.c:1551
+msgid "Go to folder"
+msgstr "Nenda kwenye folda"
+
+#: src/apps/files.c:1372 src/apps/files.c:1551
+msgid "Go"
+msgstr "Nenda"
+
+#: src/apps/files.c:1375 src/pins.c:253 src/pins.c:299
+msgid "Folder"
+msgstr "Folda"
+
+#: src/apps/files.c:1375
+msgid "Text document"
+msgstr "Hati ya maandishi"
+
+#: src/apps/files.c:1386
+msgid "Name"
+msgstr "Jina"
+
+#: src/apps/files.c:1387
+msgid "Date modified"
+msgstr "Tarehe ya kubadilishwa"
+
+#: src/apps/files.c:1388 src/shell/start.c:2119
+msgid "Size"
+msgstr "Ukubwa"
+
+#: src/apps/files.c:1395 src/apps/settings.c:33
+msgid "Icons"
+msgstr "Aikoni"
+
+#: src/apps/files.c:1396
+msgid "Details"
+msgstr "Maelezo"
+
+#: src/apps/files.c:1398 src/apps/files.c:1472
+msgid "Show hidden items"
+msgstr "Onyesha vipengee vilivyofichwa"
+
+#: src/apps/files.c:1431
+msgid "Delete permanently"
+msgstr "Futa kabisa"
+
+#: src/apps/files.c:1441 src/apps/files.c:1474 src/shell/desktop.c:818
+msgid "Open in Terminal"
+msgstr "Fungua katika Kituo cha amri"
+
+#: src/apps/files.c:1442
+msgid "Edit in Notepad"
+msgstr "Hariri kwenye Daftari"
+
+#: src/apps/files.c:1444 src/apps/notepad.c:886 src/apps/notepad.c:941
+msgid "Cut"
+msgstr "Kata"
+
+#: src/apps/files.c:1445 src/apps/notepad.c:887 src/apps/notepad.c:942
+msgid "Copy"
+msgstr "Nakili"
+
+#: src/apps/files.c:1447 src/shell/desktop.c:824 src/shell/start.c:1459
+msgid "Rename"
+msgstr "Badilisha jina"
+
+#: src/apps/files.c:1448 src/shell/desktop.c:825
+msgid "Move to Trash"
+msgstr "Hamishia Pipa la Taka"
+
+#: src/apps/files.c:1452 src/shell/desktop.c:837 src/shell/start.c:1473
+msgid "Unpin from Start"
+msgstr "Bandua kutoka Anza"
+
+#: src/apps/files.c:1453 src/shell/desktop.c:838 src/shell/start.c:1474
+msgid "Pin to Start"
+msgstr "Bandika kwenye Anza"
+
+#: src/apps/files.c:1454 src/shell/desktop.c:840 src/shell/start.c:1491
+msgid "Change icon…"
+msgstr "Badilisha aikoni…"
+
+#: src/apps/files.c:1461 src/apps/files.c:1473 src/shell/desktop.c:851
+msgid "Refresh"
+msgstr "Onyesha upya"
+
+#: src/apps/files.c:1469 src/apps/notepad.c:888 src/apps/notepad.c:943
+msgid "Paste"
+msgstr "Bandika"
+
+#: src/apps/files.c:1470 src/apps/notepad.c:897 src/apps/notepad.c:945
+msgid "Select all"
+msgstr "Chagua vyote"
+
+#: src/apps/files.c:1472
+msgid "Hide hidden items"
+msgstr "Ficha vipengee vilivyofichwa"
+
+#: src/apps/files.c:1745 src/shell/taskbar.c:1109
+msgid "Files"
+msgstr "Faili"
+
+#: src/apps/fontpicker.c:53 src/apps/fontpicker.c:54
+msgid "System default (sans-serif)"
+msgstr "Chaguo-msingi la mfumo (sans-serif)"
+
+#: src/apps/fontpicker.c:55 src/apps/fontpicker.c:56
+msgid "Segoe UI (Winlose13)"
+msgstr "Segoe UI (Winlose13)"
+
+#: src/apps/fontpicker.c:57 src/apps/fontpicker.c:58
+msgid "Inter (bundled)"
+msgstr "Inter (iliyojumuishwa)"
+
+#: src/apps/fontpicker.c:127 src/apps/fontpicker.c:166 src/apps/fontpicker.c:167
+msgid "System default"
+msgstr "Chaguo-msingi la mfumo"
+
+#: src/apps/fontpicker.c:134 src/apps/fontpicker.c:229 src/apps/settings.c:547
+msgid "Font family"
+msgstr "Familia ya fonti"
+
+#: src/apps/fontpicker.c:139
+msgid "Search fonts"
+msgstr "Tafuta fonti"
+
+#: src/apps/fontpicker.c:158
+msgid "Current"
+msgstr "Inayotumika"
+
+#: src/apps/fontpicker.c:162
+msgid "Loading fonts…"
+msgstr "Inapakia fonti…"
+
+#: src/apps/fontpicker.c:162
+msgid "No fonts match"
+msgstr "Hakuna fonti zinazolingana"
+
+#: src/apps/fontpicker.c:169 src/apps/notepad.c:878
+msgid "Close"
+msgstr "Funga"
+
+#: src/apps/fontpicker.c:170 src/apps/iconpicker.c:285
+msgid "Apply"
+msgstr "Tumia"
+
+#: src/apps/iconpicker.c:22 src/shell/start.c:71 src/shell/start.c:1927
+msgid "All"
+msgstr "Zote"
+
+#: src/apps/iconpicker.c:22 src/shell/quick.c:259 src/shell/start.c:67
+msgid "Apps"
+msgstr "Programu"
+
+#: src/apps/iconpicker.c:22
+msgid "Places"
+msgstr "Maeneo"
+
+#: src/apps/iconpicker.c:23
+msgid "Devices"
+msgstr "Vifaa"
+
+#: src/apps/iconpicker.c:23
+msgid "File types"
+msgstr "Aina za faili"
+
+#: src/apps/iconpicker.c:23
+msgid "Actions"
+msgstr "Vitendo"
+
+#: src/apps/iconpicker.c:24
+msgid "Status"
+msgstr "Hali"
+
+#: src/apps/iconpicker.c:24
+msgid "Files…"
+msgstr "Faili…"
+
+#: src/apps/iconpicker.c:80 src/apps/iconpicker.c:335
+msgid "Up one folder"
+msgstr "Folda moja juu"
+
+#: src/apps/iconpicker.c:134
+msgid "Could not save"
+msgstr "Imeshindwa kuhifadhi"
+
+#: src/apps/iconpicker.c:134
+msgid "The choice could not be written to the settings folder."
+msgstr "Chaguo halikuweza kuandikwa kwenye folda ya mipangilio."
+
+#: src/apps/iconpicker.c:145
+msgid "Could not install the theme"
+msgstr "Imeshindwa kusakinisha mandhari"
+
+#: src/apps/iconpicker.c:151
+msgid "Theme installed and in use"
+msgstr "Mandhari imesakinishwa na inatumika"
+
+#: src/apps/iconpicker.c:151
+msgid "Done"
+msgstr "Imekamilika"
+
+#: src/apps/iconpicker.c:213 src/apps/iconpicker.c:373
+msgid "Add an icon theme"
+msgstr "Ongeza mandhari ya aikoni"
+
+#: src/apps/iconpicker.c:214
+msgid "Choose a .tar.xz, .tar.gz or .zip archive of an icon theme"
+msgstr "Chagua kumbukumbu ya .tar.xz, .tar.gz au .zip ya mandhari ya aikoni"
+
+#: src/apps/iconpicker.c:217
+msgid "Icon for %s"
+msgstr "Aikoni ya %s"
+
+#: src/apps/iconpicker.c:220
+msgid "Now: %s"
+msgstr "Sasa: %s"
+
+#: src/apps/iconpicker.c:221
+msgid "Now: your own choice"
+msgstr "Sasa: chaguo lako"
+
+#: src/apps/iconpicker.c:221
+msgid "Now: the default"
+msgstr "Sasa: chaguo-msingi"
+
+#: src/apps/iconpicker.c:244
+msgid "Search icons"
+msgstr "Tafuta aikoni"
+
+#: src/apps/iconpicker.c:274
+msgid "Loading icons…"
+msgstr "Inapakia aikoni…"
+
+#: src/apps/iconpicker.c:275
+msgid "No icons match"
+msgstr "Hakuna aikoni zinazolingana"
+
+#: src/apps/iconpicker.c:276
+msgid "Nothing here matches your search"
+msgstr "Hakuna kinacholingana na utafutaji hapa"
+
+#: src/apps/iconpicker.c:277
+msgid "No theme archives here"
+msgstr "Hakuna kumbukumbu za mandhari hapa"
+
+#: src/apps/iconpicker.c:277
+msgid "No pictures here"
+msgstr "Hakuna picha hapa"
+
+#: src/apps/iconpicker.c:280 src/apps/iconpicker.c:281
+msgid "Use the default"
+msgstr "Tumia chaguo-msingi"
+
+#: src/apps/iconpicker.c:285
+msgid "Install"
+msgstr "Sakinisha"
+
+#: src/apps/iconpicker.c:385 src/shell/start.c:1548
+msgid "Change icon"
+msgstr "Badilisha aikoni"
+
+#: src/apps/monitor.c:162
+msgid "Couldn't end task"
+msgstr "Imeshindwa kumaliza kazi"
+
+#: src/apps/monitor.c:173
+msgid "Ending %s will close your desktop session or its taskbar."
+msgstr "Kumaliza %s kutafunga kipindi cha eneo-kazi au upau wake wa kazi."
+
+#: src/apps/monitor.c:174
+msgid "End a system task?"
+msgstr "Maliza kazi ya mfumo?"
+
+#: src/apps/monitor.c:174 src/apps/monitor.c:488 src/apps/monitor.c:564
+msgid "End task"
+msgstr "Maliza kazi"
+
+#: src/apps/monitor.c:194 src/apps/monitor.c:275 src/apps/monitor.c:484
+msgid "Processes"
+msgstr "Michakato"
+
+#: src/apps/monitor.c:194 src/apps/monitor.c:484 src/apps/monitor.c:509
+msgid "Performance"
+msgstr "Utendaji"
+
+#: src/apps/monitor.c:253
+msgid "%d second"
+msgid_plural "%d seconds"
+msgstr[0] "sekunde %d"
+msgstr[1] "sekunde %d"
+
+#: src/apps/monitor.c:275
+msgid "Logical processors"
+msgstr "Vichakataji vya kimantiki"
+
+#: src/apps/monitor.c:275
+msgid "Load (1 min)"
+msgstr "Mzigo (dak 1)"
+
+#: src/apps/monitor.c:275 src/shell/widgets.c:120
+msgid "Up time"
+msgstr "Muda wa kufanya kazi"
+
+#: src/apps/monitor.c:275
+msgid "Disk used"
+msgstr "Diski iliyotumika"
+
+#: src/apps/monitor.c:283 src/shell/widgets.c:89
+msgid "%s / %s GB"
+msgstr "GB %s / %s"
+
+#: src/apps/monitor.c:307
+msgid "%s GB (%d%%)"
+msgstr "GB %s (%d%%)"
+
+#: src/apps/monitor.c:310 src/apps/settings.c:993 src/shell/taskbar.c:294
+msgid "%s GB"
+msgstr "GB %s"
+
+#: src/apps/monitor.c:318 src/apps/monitor.c:322 src/apps/monitor.c:462
+msgid "CPU"
+msgstr "CPU"
+
+#: src/apps/monitor.c:318 src/apps/monitor.c:322
+msgid "% Utilization"
+msgstr "% matumizi"
+
+#: src/apps/monitor.c:319 src/apps/monitor.c:324 src/apps/monitor.c:464
+msgid "Memory"
+msgstr "Kumbukumbu"
+
+#: src/apps/monitor.c:319 src/apps/monitor.c:324
+msgid "Memory usage"
+msgstr "Matumizi ya kumbukumbu"
+
+#: src/apps/monitor.c:436
+msgid "%s MB"
+msgstr "MB %s"
+
+#: src/apps/monitor.c:459
+msgctxt "column"
+msgid "User"
+msgstr "Mtumiaji"
+
+#: src/apps/monitor.c:487 src/apps/monitor.c:542
+msgid "Run new task"
+msgstr "Endesha kazi mpya"
+
+#: src/apps/monitor.c:496
+msgid "Type a name or PID to search"
+msgstr "Andika jina au PID ili kutafuta"
+
+#: src/apps/monitor.c:542 src/shell/dialogs.c:171 src/shell/start.c:96
+msgid "Run"
+msgstr "Endesha"
+
+#: src/apps/monitor.c:565
+msgid "Force quit"
+msgstr "Lazimisha kufunga"
+
+#: src/apps/monitor.c:662 src/shell/dialogs.c:239 src/shell/taskbar.c:1107
+msgid "Task Manager"
+msgstr "Kidhibiti Kazi"
+
+#. a file's name in the window title
+#: src/apps/notepad.c:197
+msgid "%s%s — Notepad"
+msgstr "%s%s — Daftari"
+
+#. a file's name in the window title
+#: src/apps/notepad.c:197 src/apps/notepad.c:553
+msgid "Untitled"
+msgstr "Bila jina"
+
+#: src/apps/notepad.c:455 src/apps/notepad.c:895
+msgid "Go to line"
+msgstr "Nenda kwenye mstari"
+
+#: src/apps/notepad.c:455
+msgid "Go to"
+msgstr "Nenda"
+
+#: src/apps/notepad.c:466
 msgctxt "inserted time"
 msgid "%H:%M %d.%m.%Y"
 msgstr "%H:%M %d/%m/%Y"
 
-#: src/apps/notepad.c:465
+#: src/apps/notepad.c:466
 msgctxt "inserted time"
 msgid "%I:%M %p %d.%m.%Y"
 msgstr "%I:%M %p %d/%m/%Y"
 
-#: src/apps/settings.c:1071
+#: src/apps/notepad.c:499
+msgid "File too large"
+msgstr "Faili ni kubwa mno"
+
+#: src/apps/notepad.c:499
+msgid "Notepad opens files up to 4 MB."
+msgstr "Daftari hufungua faili za hadi MB 4."
+
+#: src/apps/notepad.c:500
+msgid "Not a text file"
+msgstr "Si faili ya maandishi"
+
+#: src/apps/notepad.c:500
+msgid "This file contains binary data."
+msgstr "Faili hii ina data ya binary."
+
+#: src/apps/notepad.c:536
+msgid "Couldn't save"
+msgstr "Imeshindwa kuhifadhi"
+
+#: src/apps/notepad.c:555
+msgid "Save as"
+msgstr "Hifadhi kama"
+
+#: src/apps/notepad.c:566
+msgid "File not found"
+msgstr "Faili haikupatikana"
+
+#: src/apps/notepad.c:574
+msgid "Open file"
+msgstr "Fungua faili"
+
+#: src/apps/notepad.c:645
+msgid "Save changes?"
+msgstr "Hifadhi mabadiliko?"
+
+#: src/apps/notepad.c:645
+msgid "This document has not been saved yet."
+msgstr "Hati hii bado haijahifadhiwa."
+
+#: src/apps/notepad.c:645
+msgid "Don't save"
+msgstr "Usihifadhi"
+
+#: src/apps/notepad.c:715
+msgid "File"
+msgstr "Faili"
+
+#: src/apps/notepad.c:715
+msgid "Edit"
+msgstr "Hariri"
+
+#: src/apps/notepad.c:743
+msgid "Ln %d, Col %d"
+msgstr "Mst %d, Safu %d"
+
+#: src/apps/notepad.c:744
+msgid "Wrap"
+msgstr "Kunja"
+
+#: src/apps/notepad.c:744
+msgid "No wrap"
+msgstr "Bila kukunja"
+
+#: src/apps/notepad.c:745
+msgid "%d character"
+msgid_plural "%d characters"
+msgstr[0] "herufi %d"
+msgstr[1] "herufi %d"
+
+#: src/apps/notepad.c:771 src/apps/notepad.c:891
+msgid "Find"
+msgstr "Tafuta"
+
+#: src/apps/notepad.c:780 src/apps/notepad.c:782 src/apps/notepad.c:785
+msgid "Replace"
+msgstr "Badilisha"
+
+#: src/apps/notepad.c:781 src/apps/notepad.c:786
+msgid "Replace all"
+msgstr "Badilisha zote"
+
+#: src/apps/notepad.c:788
+msgid "No results"
+msgstr "Hakuna matokeo"
+
+#: src/apps/notepad.c:876
+msgid "New window"
+msgstr "Dirisha jipya"
+
+#: src/apps/notepad.c:876
+msgid "Open…"
+msgstr "Fungua…"
+
+#: src/apps/notepad.c:877
+msgid "Save as…"
+msgstr "Hifadhi kama…"
+
+#: src/apps/notepad.c:883
+msgid "Undo"
+msgstr "Tendua"
+
+#: src/apps/notepad.c:884
+msgid "Redo"
+msgstr "Rudia"
+
+#: src/apps/notepad.c:892
+msgid "Find next"
+msgstr "Tafuta inayofuata"
+
+#: src/apps/notepad.c:893
+msgid "Find previous"
+msgstr "Tafuta iliyotangulia"
+
+#: src/apps/notepad.c:898
+msgid "Time/Date"
+msgstr "Saa/Tarehe"
+
+#: src/apps/notepad.c:903
+msgid "Word wrap"
+msgstr "Kunja maneno"
+
+#: src/apps/notepad.c:905
+msgid "Zoom in"
+msgstr "Kuza"
+
+#: src/apps/notepad.c:906
+msgid "Zoom out"
+msgstr "Punguza"
+
+#: src/apps/notepad.c:907
+msgid "Reset zoom"
+msgstr "Weka upya ukuzaji"
+
+#: src/apps/notepad.c:1155
+msgid "Notepad"
+msgstr "Daftari"
+
+#: src/apps/photos.c:37 src/apps/photos.c:314 src/shell/start.c:74
+msgid "Photos"
+msgstr "Picha"
+
+#. a picture's name in the window title
+#: src/apps/photos.c:43
+msgid "%s — Photos"
+msgstr "%s — Picha"
+
+#: src/apps/photos.c:141
+msgid "Wallpaper changed"
+msgstr "Mandharinyuma imebadilishwa"
+
+#: src/apps/photos.c:141
+msgid "This picture is now your desktop background."
+msgstr "Picha hii sasa ni mandharinyuma ya eneo-kazi lako."
+
+#: src/apps/photos.c:164
+msgid "This picture can't be opened."
+msgstr "Picha hii haiwezi kufunguliwa."
+
+#: src/apps/photos.c:164
+msgid "There are no pictures in this folder."
+msgstr "Hakuna picha kwenye folda hii."
+
+#: src/apps/photos.c:177
+msgid "%d of %d"
+msgstr "%d kati ya %d"
+
+#: src/apps/photos.c:208 src/apps/photos.c:209
+msgid "Set as wallpaper"
+msgstr "Weka kama mandharinyuma"
+
+#: src/apps/settings.c:29 src/shell/main.c:246 src/shell/taskbar.c:1105
+msgid "System"
+msgstr "Mfumo"
+
+#: src/apps/settings.c:30
+msgid "display resolution scale brightness night light sound volume mute network wi-fi bluetooth devices"
+msgstr "onyesho mwonekano ukubwa mwangaza usiku sauti nyamazisha mtandao wi-fi bluetooth vifaa"
+
+#: src/apps/settings.c:31 src/shell/start.c:86
+msgid "Personalization"
+msgstr "Ubinafsishaji"
+
+#: src/apps/settings.c:32
+msgid "theme mode dark light accent color colour background wallpaper picture font text hinting sharp smooth rendering"
+msgstr "mandhari hali giza mwanga rangi mandharinyuma picha fonti maandishi laini kali"
+
+#: src/apps/settings.c:34
+msgid "icon theme kde breeze papirus adwaita install symbols desktop size change custom start button folder trash"
+msgstr "aikoni mandhari kde breeze papirus adwaita sakinisha alama eneo-kazi ukubwa badilisha kitufe anza folda pipa"
+
+#: src/apps/settings.c:35
+msgid "Taskbar"
+msgstr "Upau wa kazi"
+
+#: src/apps/settings.c:36
+msgid "alignment start center left floating search box task view widgets clock 24-hour seconds date format era"
+msgstr "mpangilio anza katikati kushoto inayoelea tafuta mwonekano wa kazi wijeti saa sekunde tarehe muundo enzi"
+
+#: src/apps/settings.c:37 src/shell/start.c:705 src/shell/start.c:1361
+msgid "Start"
+msgstr "Anza"
+
+#: src/apps/settings.c:38
+msgid "menu size small large pinned recent recommended files apps all most used folders power phone account name picture web search engine"
+msgstr "menyu ukubwa ndogo kubwa zilizobandikwa karibuni zinazopendekezwa faili programu zote folda nguvu simu akaunti jina picha wavuti utafutaji"
+
+#: src/apps/settings.c:40 src/apps/settings.c:951 src/shell/center.c:115
+msgid "Notifications"
+msgstr "Arifa"
+
+#: src/apps/settings.c:40
+msgid "do not disturb focus alerts test"
+msgstr "usinisumbue umakini arifa jaribio"
+
+#: src/apps/settings.c:41
+msgid "Time & language"
+msgstr "Saa na lugha"
+
+#: src/apps/settings.c:41
+msgid "display language translation locale region english"
+msgstr "lugha ya kuonyesha tafsiri eneo kiingereza"
+
+#: src/apps/settings.c:42
+msgid "About"
+msgstr "Kuhusu"
+
+#: src/apps/settings.c:43
+msgid "device name operating system kernel processor memory storage session version"
+msgstr "kifaa jina mfumo wa uendeshaji kernel kichakataji kumbukumbu hifadhi kipindi toleo"
+
+#: src/apps/settings.c:141
+msgid "Picture not found"
+msgstr "Picha haikupatikana"
+
+#: src/apps/settings.c:242
+msgid "On"
+msgstr "Imewashwa"
+
+#: src/apps/settings.c:242
+msgid "Off"
+msgstr "Imezimwa"
+
+#: src/apps/settings.c:250
+msgid "Not available"
+msgstr "Haipatikani"
+
+#: src/apps/settings.c:278 src/apps/settings.c:572
+msgid "Display"
+msgstr "Onyesho"
+
+#: src/apps/settings.c:284
+msgid "Display %d"
+msgstr "Onyesho %d"
+
+#: src/apps/settings.c:286
+msgid ", %d Hz"
+msgstr ", %d Hz"
+
+#: src/apps/settings.c:287
+msgid "%d × %d%s, scale %d00%%%s%s"
+msgstr "%d × %d%s, ukubwa %d00%%%s%s"
+
+#: src/apps/settings.c:290
+msgid "Brightness"
+msgstr "Mwangaza"
+
+#: src/apps/settings.c:290
+msgid "Built-in display"
+msgstr "Onyesho lililojengwa ndani"
+
+#: src/apps/settings.c:290
+msgid "No backlight control"
+msgstr "Hakuna udhibiti wa taa ya nyuma"
+
+#: src/apps/settings.c:292 src/shell/quick.c:105
+msgid "Night light"
+msgstr "Mwanga wa usiku"
+
+#: src/apps/settings.c:292
+msgid "Warmer colors that are easier on the eyes"
+msgstr "Rangi zenye joto zisizochosha macho"
+
+#: src/apps/settings.c:296
+msgid "Sound"
+msgstr "Sauti"
+
+#: src/apps/settings.c:297
+msgid "Volume"
+msgstr "Kiwango cha sauti"
+
+#: src/apps/settings.c:298
+msgid "Default output · %s"
+msgstr "Toleo chaguo-msingi · %s"
+
+#: src/apps/settings.c:298
+msgid "No audio device found"
+msgstr "Hakuna kifaa cha sauti kilichopatikana"
+
+#: src/apps/settings.c:302
+msgid "Network & devices"
+msgstr "Mtandao na vifaa"
+
+#: src/apps/settings.c:304
+msgid "Connected · %s"
+msgstr "Imeunganishwa · %s"
+
+#: src/apps/settings.c:305
+msgid "Not connected"
+msgstr "Haijaunganishwa"
+
+#: src/apps/settings.c:306 src/config.c:279 src/shell/widgets.c:120
+msgid "Network"
+msgstr "Mtandao"
+
+#: src/apps/settings.c:307 src/shell/quick.c:105 src/sys.c:120
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: src/apps/settings.c:307
+msgid "Wireless networking"
+msgstr "Mtandao usiotumia waya"
+
+#: src/apps/settings.c:308 src/shell/quick.c:105
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+#: src/apps/settings.c:308
+msgid "Wireless devices"
+msgstr "Vifaa visivyotumia waya"
+
+#: src/apps/settings.c:354 src/apps/settings.c:703
+msgid "Browse…"
+msgstr "Vinjari…"
+
+#: src/apps/settings.c:377
+msgid "Fill"
+msgstr "Jaza"
+
+#: src/apps/settings.c:377
+msgid "Fit"
+msgstr "Lingana"
+
+#: src/apps/settings.c:377
+msgid "Crop H"
+msgstr "Kata ↔"
+
+#: src/apps/settings.c:377
+msgid "Crop V"
+msgstr "Kata ↕"
+
+#: src/apps/settings.c:378
+msgid "Inertia"
+msgstr "Mwendo wa kasi"
+
+#: src/apps/settings.c:378 src/apps/settings.c:385
+msgid "Smooth"
+msgstr "Laini"
+
+#: src/apps/settings.c:379 src/apps/settings.c:380
+msgid "Small"
+msgstr "Ndogo"
+
+#: src/apps/settings.c:379
+msgid "Medium"
+msgstr "Wastani"
+
+#: src/apps/settings.c:379 src/apps/settings.c:380
+msgid "Large"
+msgstr "Kubwa"
+
+#: src/apps/settings.c:380
+msgid "Automatic"
+msgstr "Otomatiki"
+
+#: src/apps/settings.c:381
+msgid "Left"
+msgstr "Kushoto"
+
+#: src/apps/settings.c:381
+msgid "Center"
+msgstr "Katikati"
+
+#: src/apps/settings.c:385
+msgctxt "font rendering"
+msgid "System"
+msgstr "Mfumo"
+
+#: src/apps/settings.c:385
+msgid "Sharp"
+msgstr "Kali"
+
+#: src/apps/settings.c:401 src/apps/settings.c:401
+msgid "All displays"
+msgstr "Maonyesho yote"
+
+#: src/apps/settings.c:519
+msgid "Mode"
+msgstr "Hali"
+
+#: src/apps/settings.c:529
+msgid "Dark"
+msgstr "Giza"
+
+#: src/apps/settings.c:529
+msgid "Light"
+msgstr "Mwanga"
+
+#: src/apps/settings.c:536
+msgid "Accent color"
+msgstr "Rangi ya msisitizo"
+
+#: src/apps/settings.c:546
+msgid "Text"
+msgstr "Maandishi"
+
+#: src/apps/settings.c:548
+msgid "System uses your desktop font. Segoe UI and Inter are the built-in choices."
+msgstr "\"Mfumo\" hutumia fonti ya eneo-kazi lako. Segoe UI na Inter ni chaguo zilizojengwa ndani."
+
+#: src/apps/settings.c:550
+msgid "Font rendering"
+msgstr "Uchoraji wa fonti"
+
+#: src/apps/settings.c:551
+msgid "System follows your font settings and hinting. Sharp has no hinting; Smooth is SDF-like."
+msgstr "\"Mfumo\" hufuata mipangilio yako ya fonti. \"Kali\" haina hinting; \"Laini\" ni kama SDF."
+
+#: src/apps/settings.c:553
+msgid "Scrolling"
+msgstr "Kusogeza"
+
+#: src/apps/settings.c:554
+msgid "Inertia coasts after a wheel scroll. Smooth eases to a stop."
+msgstr "\"Mwendo wa kasi\" huendelea baada ya kugeuza gurudumu. \"Laini\" husimama polepole."
+
+#: src/apps/settings.c:556
+msgid "Scroll force"
+msgstr "Nguvu ya kusogeza"
+
+#: src/apps/settings.c:557
+msgid "Impulse per wheel unit (px/s)."
+msgstr "Msukumo kwa kila hatua ya gurudumu (px/s)."
+
+#: src/apps/settings.c:559
+msgid "Scroll drag"
+msgstr "Msuguano wa kusogeza"
+
+#: src/apps/settings.c:560
+msgid "Exponential decay rate (1/s). Higher = stops sooner."
+msgstr "Kasi ya kupungua (1/s). Kubwa zaidi = husimama mapema."
+
+#: src/apps/settings.c:562
+msgid "Scroll weight"
+msgstr "Uzito wa kusogeza"
+
+#: src/apps/settings.c:563
+msgid "Mass. Higher = more resistance to force."
+msgstr "Uzito. Kubwa zaidi = upinzani zaidi."
+
+#: src/apps/settings.c:565
+msgid "Scroll smoothing"
+msgstr "Ulainishaji wa kusogeza"
+
+#: src/apps/settings.c:566
+msgid "Force smoothing time (s). 0 = instant, higher = smoother."
+msgstr "Muda wa kulainisha (s). 0 = papo hapo, kubwa zaidi = laini zaidi."
+
+#: src/apps/settings.c:571
+msgid "Background"
+msgstr "Mandharinyuma"
+
+#: src/apps/settings.c:572
+msgid "Choose which display to configure. \"All displays\" sets the default."
+msgstr "Chagua onyesho la kusanidi. \"Maonyesho yote\" huweka chaguo-msingi."
+
+#: src/apps/settings.c:586
+msgid "Choose a picture"
+msgstr "Chagua picha"
+
+#: src/apps/settings.c:586
+msgid "WebP, PNG or JPEG — also picks up files in Pictures"
+msgstr "WebP, PNG au JPEG — faili zilizo kwenye Picha pia huonekana"
+
+#: src/apps/settings.c:588
+msgid "Wallpaper fit"
+msgstr "Mpangilio wa mandharinyuma"
+
+#: src/apps/settings.c:588
+msgid "Fill crops to cover. Fit shows the whole image. Crop H crops left/right, Crop V crops top/bottom."
+msgstr "\"Jaza\" hupunguza ili kufunika. \"Lingana\" huonyesha picha nzima. \"Kata ↔\" hukata kushoto na kulia, \"Kata ↕\" hukata juu na chini."
+
+#: src/apps/settings.c:590
+msgid "Show wallpaper"
+msgstr "Onyesha mandharinyuma"
+
+#: src/apps/settings.c:590
+msgid "Display the wallpaper background"
+msgstr "Onyesha picha ya mandharinyuma"
+
+#: src/apps/settings.c:681
+msgid "Could not remove the theme"
+msgstr "Imeshindwa kuondoa mandhari"
+
+#: src/apps/settings.c:681
+msgid "Its folder could not be moved to the Trash."
+msgstr "Folda yake haikuweza kuhamishiwa Pipa la Taka."
+
+#: src/apps/settings.c:692
+msgid "Remove %.80s?"
+msgstr "Ondoa %.80s?"
+
+#: src/apps/settings.c:695
+msgid "The theme is moved to the Trash, and the built-in icons are used instead."
+msgstr "Mandhari itahamishiwa Pipa la Taka, na aikoni zilizojengwa ndani zitatumika."
+
+#: src/apps/settings.c:696
+msgid "The theme is moved to the Trash."
+msgstr "Mandhari itahamishiwa Pipa la Taka."
+
+#: src/apps/settings.c:697
+msgid "Remove"
+msgstr "Ondoa"
+
+#: src/apps/settings.c:742
+msgid "Built-in art"
+msgstr "Sanaa iliyojengwa ndani"
+
+#: src/apps/settings.c:753
+msgid "Reset"
+msgstr "Weka upya"
+
+#: src/apps/settings.c:761
+msgid "Icon theme"
+msgstr "Mandhari ya aikoni"
+
+#: src/apps/settings.c:765
+msgid "Add a theme"
+msgstr "Ongeza mandhari"
+
+#: src/apps/settings.c:765
+msgid "Install a .tar.xz, .tar.gz or .zip file, such as one from the KDE Store"
+msgstr "Sakinisha faili ya .tar.xz, .tar.gz au .zip, kama ile ya KDE Store"
+
+#: src/apps/settings.c:769
+msgid "Options"
+msgstr "Chaguo"
+
+#: src/apps/settings.c:770
+msgid "Theme icons in menus and toolbars"
+msgstr "Aikoni za mandhari kwenye menyu na upau wa zana"
+
+#: src/apps/settings.c:771
+msgid "The taskbar, menus and toolbars use the theme's symbols"
+msgstr "Upau wa kazi, menyu na upau wa zana hutumia alama za mandhari"
+
+#: src/apps/settings.c:771
+msgid "Choose an icon theme first"
+msgstr "Chagua mandhari ya aikoni kwanza"
+
+#: src/apps/settings.c:773
+msgid "Show desktop icons"
+msgstr "Onyesha aikoni za eneo-kazi"
+
+#: src/apps/settings.c:773
+msgid "Show icons and folders on the desktop"
+msgstr "Onyesha aikoni na folda kwenye eneo-kazi"
+
+#: src/apps/settings.c:774
+msgid "Desktop icon size"
+msgstr "Ukubwa wa aikoni za eneo-kazi"
+
+#: src/apps/settings.c:777
+msgid "Single icons"
+msgstr "Aikoni moja moja"
+
+#: src/apps/settings.c:788
+msgid "For any other app or folder, right-click it and choose Change icon."
+msgstr "Kwa programu au folda nyingine, bofya kulia kisha chagua Badilisha aikoni."
+
+#: src/apps/settings.c:795
+msgid "Your icons"
+msgstr "Aikoni zako"
+
+#: src/apps/settings.c:797 src/apps/settings.c:1374
+msgid "Reset all"
+msgstr "Weka upya zote"
+
+#: src/apps/settings.c:829 src/apps/settings.c:906
+msgid "Layout"
+msgstr "Mpangilio"
+
+#: src/apps/settings.c:830
+msgid "Taskbar alignment"
+msgstr "Mpangilio wa upau wa kazi"
+
+#: src/apps/settings.c:830
+msgid "Where Start and your apps sit"
+msgstr "Mahali pa Anza na programu zako"
+
+#: src/apps/settings.c:831
+msgid "Floating taskbar"
+msgstr "Upau wa kazi unaoelea"
+
+#: src/apps/settings.c:831
+msgid "Rounded islands instead of an edge-to-edge bar"
+msgstr "Visiwa vyenye pembe za mviringo badala ya upau mrefu"
+
+#: src/apps/settings.c:835
+msgid "Items"
+msgstr "Vipengee"
+
+#: src/apps/settings.c:836 src/apps/settings.c:936 src/shell/taskbar.c:310
+msgid "Search"
+msgstr "Tafuta"
+
+#: src/apps/settings.c:836
+msgid "Search box next to Start"
+msgstr "Kisanduku cha utafutaji karibu na Anza"
+
+#: src/apps/settings.c:837 src/shell/start.c:99
+msgid "Task view"
+msgstr "Mwonekano wa kazi"
+
+#: src/apps/settings.c:837
+msgid "Overview button (Super+Tab)"
+msgstr "Kitufe cha muhtasari (Super+Tab)"
+
+#: src/apps/settings.c:838 src/shell/taskbar.c:561
+msgid "Widgets"
+msgstr "Wijeti"
+
+#: src/apps/settings.c:838
+msgid "Live system stats (Super+W)"
+msgstr "Takwimu za mfumo za moja kwa moja (Super+W)"
+
+#: src/apps/settings.c:839 src/shell/taskbar.c:1080
+msgid "24-hour clock"
+msgstr "Mfumo wa saa 24"
+
+#: src/apps/settings.c:840 src/shell/taskbar.c:1081
+msgid "Show seconds"
+msgstr "Onyesha sekunde"
+
+#: src/apps/settings.c:840
+msgid "Display seconds in the taskbar clock"
+msgstr "Onyesha sekunde kwenye saa ya upau wa kazi"
+
+#: src/apps/settings.c:841 src/shell/taskbar.c:1082
+msgid "Show date"
+msgstr "Onyesha tarehe"
+
+#: src/apps/settings.c:841
+msgid "Display the date under the clock in the taskbar"
+msgstr "Onyesha tarehe chini ya saa kwenye upau wa kazi"
+
+#: src/apps/settings.c:842
+msgid "Show era label"
+msgstr "Onyesha jina la enzi"
+
+#: src/apps/settings.c:842
+msgid "Year offset %+lld%s%s"
+msgstr "Mwaka umesogezwa %+lld%s%s"
+
+#: src/apps/settings.c:844
+msgid "Date format"
+msgstr "Muundo wa tarehe"
+
+#: src/apps/settings.c:844
+msgid "strftime format, e.g. %d.%m.%Y (empty = default)"
+msgstr "Muundo wa strftime, k.m. %d.%m.%Y (tupu = chaguo-msingi)"
+
+#: src/apps/settings.c:882
+msgid "Show"
+msgstr "Onyesha"
+
+#: src/apps/settings.c:896 src/shell/start.c:1361
+msgid "Hidden from Start"
+msgstr "Imefichwa kutoka Anza"
+
+#: src/apps/settings.c:899
+msgid "Not installed"
+msgstr "Haijasakinishwa"
+
+#: src/apps/settings.c:907
+msgid "Start size"
+msgstr "Ukubwa wa Anza"
+
+#: src/apps/settings.c:907
+msgid "Automatic follows the screen: Large from 1440 x 900"
+msgstr "Otomatiki hufuata skrini: kubwa kuanzia 1440 x 900"
+
+#: src/apps/settings.c:911
+msgid "Sections"
+msgstr "Sehemu"
+
+#: src/apps/settings.c:912
+msgid "Show pinned"
+msgstr "Onyesha zilizobandikwa"
+
+#: src/apps/settings.c:913
+msgid "Show recent"
+msgstr "Onyesha za karibuni"
+
+#: src/apps/settings.c:914
+msgid "Recently added apps"
+msgstr "Programu zilizoongezwa karibuni"
+
+#: src/apps/settings.c:914
+msgid "In Recent, for a week after they are installed"
+msgstr "Kwenye Za karibuni, kwa wiki moja baada ya kusakinishwa"
+
+#: src/apps/settings.c:916
+msgid "Recent files"
+msgstr "Faili za karibuni"
+
+#: src/apps/settings.c:916
+msgid "In Recent, and in apps' jump lists on Start"
+msgstr "Kwenye Za karibuni na orodha za haraka za programu kwenye Anza"
+
+#: src/apps/settings.c:918 src/shell/start.c:1877
+msgid "Show all"
+msgstr "Onyesha zote"
+
+#: src/apps/settings.c:919
+msgid "Show most used apps"
+msgstr "Onyesha programu zinazotumika zaidi"
+
+#: src/apps/settings.c:919
+msgid "Atop All in Grid and List; by category, they come first"
+msgstr "Juu ya Zote kwenye Gridi na Orodha; kwenye kategoria huja kwanza"
+
+#: src/apps/settings.c:923
+msgid "Phone and account"
+msgstr "Simu na akaunti"
+
+#: src/apps/settings.c:924
+msgid "Show mobile device in Start"
+msgstr "Onyesha kifaa cha mkononi kwenye Anza"
+
+#: src/apps/settings.c:925
+msgid "A phone paired with KDE Connect"
+msgstr "Simu iliyooanishwa na KDE Connect"
+
+#: src/apps/settings.c:925
+msgid "Install KDE Connect to link a phone"
+msgstr "Sakinisha KDE Connect ili kuunganisha simu"
+
+#: src/apps/settings.c:927
+msgid "Hide your name and picture"
+msgstr "Ficha jina na picha yako"
+
+#: src/apps/settings.c:930
+msgid "Folders next to the power button"
+msgstr "Folda karibu na kitufe cha nguvu"
+
+#: src/apps/settings.c:937
+msgid "Web search"
+msgstr "Utafutaji wa wavuti"
+
+#: src/apps/settings.c:937
+msgid "What Start's Web results open"
+msgstr "Kinachofunguliwa na matokeo ya wavuti ya Anza"
+
+#: src/apps/settings.c:945
+msgid "Send"
+msgstr "Tuma"
+
+#: src/apps/settings.c:946
+msgid "notify-send not installed"
+msgstr "notify-send haijasakinishwa"
+
+#: src/apps/settings.c:952
+msgid "Do not disturb"
+msgstr "Usinisumbue"
+
+#: src/apps/settings.c:952
+msgid "Keep alerts in the notification center without pop-ups"
+msgstr "Weka arifa katika kituo cha arifa bila kujitokeza"
+
+#: src/apps/settings.c:954
+msgid "Test notification"
+msgstr "Arifa ya majaribio"
+
+#: src/apps/settings.c:975
+msgid "A desktop drawn with raylib on Wayland"
+msgstr "Eneo-kazi lililochorwa kwa raylib juu ya Wayland"
+
+#: src/apps/settings.c:989 src/shell/quick.c:163
+msgid "Device"
+msgstr "Kifaa"
+
+#: src/apps/settings.c:996
+msgid "%s GB, %s GB used"
+msgstr "GB %s, GB %s imetumika"
+
+#: src/apps/settings.c:998
+msgid "Device name"
+msgstr "Jina la kifaa"
+
+#: src/apps/settings.c:998
+msgid "Operating system"
+msgstr "Mfumo wa uendeshaji"
+
+#: src/apps/settings.c:998
+msgid "Kernel"
+msgstr "Kernel"
+
+#: src/apps/settings.c:998
+msgid "Processor"
+msgstr "Kichakataji"
+
+#: src/apps/settings.c:999 src/shell/widgets.c:100
+msgid "Storage"
+msgstr "Hifadhi"
+
+#: src/apps/settings.c:999
+msgid "Session"
+msgstr "Kipindi"
+
+#: src/apps/settings.c:1010
+msgid "Unknown"
+msgstr "Haijulikani"
+
+#: src/apps/settings.c:1058
+msgid "Local account"
+msgstr "Akaunti ya ndani"
+
+#: src/apps/settings.c:1063
+msgid "Find a setting"
+msgstr "Tafuta mpangilio"
+
+#: src/apps/settings.c:1103
 msgid "Display language"
 msgstr "Lugha ya kuonyesha"
 
-#: src/apps/settings.c:1075
+#: src/apps/settings.c:1107
 msgid "Use the system language"
 msgstr "Tumia lugha ya mfumo"
 
 #. apps outside Winlose13 follow the language too
-#: src/apps/settings.c:1079 src/apps/settings.c:1080
+#: src/apps/settings.c:1111 src/apps/settings.c:1112
 msgid "Other apps started from the desktop use this language too."
 msgstr "Programu nyingine zinazoanzishwa kutoka eneo-kazi zitatumia lugha hii pia."
+
+#: src/apps/settings.c:1277
+msgid "Picture file path"
+msgstr "Njia ya faili ya picha"
+
+#: src/apps/settings.c:1277
+msgid "Use picture"
+msgstr "Tumia picha"
+
+#: src/apps/settings.c:1374
+msgid "Reset all icons?"
+msgstr "Weka upya aikoni zote?"
+
+#: src/apps/settings.c:1374
+msgid "Every app, folder and item goes back to its default icon."
+msgstr "Kila programu, folda na kipengee kitarudi kwenye aikoni yake ya msingi."
+
+#: src/apps/settings.c:1399 src/apps/settings.c:1449 src/config.c:272
+msgid "Settings"
+msgstr "Mipangilio"
+
+#: src/apps/settings.c:1400
+msgid "Notifications are working"
+msgstr "Arifa zinafanya kazi"
+
+#: src/apps/settings.c:1401
+msgid "This came through org.freedesktop.Notifications."
+msgstr "Hii imekuja kupitia org.freedesktop.Notifications."
 
 #: src/audio.c:538 src/audio.c:678
 msgid "Stream %u"
@@ -64,37 +1659,9 @@ msgstr "Toleo chaguo-msingi"
 msgid "Install alsa-utils to control ALSA and JACK volume"
 msgstr "Sakinisha alsa-utils ili kudhibiti sauti ya ALSA na JACK"
 
-#: src/config.c:272 src/shell/start.c:67 src/shell/start.c:71
-msgid "Settings"
-msgstr "Mipangilio"
-
 #: src/config.c:273
 msgid "File Explorer"
 msgstr "Kichunguzi cha Faili"
-
-#: src/config.c:274 src/shell/start.c:67 src/shell/start.c:71
-msgid "Documents"
-msgstr "Hati"
-
-#: src/config.c:275
-msgid "Downloads"
-msgstr "Vipakuliwa"
-
-#: src/config.c:276 src/shell/start.c:74
-msgid "Music"
-msgstr "Muziki"
-
-#: src/config.c:277
-msgid "Pictures"
-msgstr "Picha"
-
-#: src/config.c:278 src/shell/start.c:74
-msgid "Videos"
-msgstr "Video"
-
-#: src/config.c:279 src/shell/widgets.c:120
-msgid "Network"
-msgstr "Mtandao"
 
 #: src/config.c:280
 msgid "Personal folder"
@@ -377,12 +1944,6 @@ msgctxt "time"
 msgid "%I:%M %p"
 msgstr "%I:%M %p"
 
-#. the decimal separator, such as "," in Russian
-#: src/format.c:112
-msgctxt "decimal separator"
-msgid "."
-msgstr "."
-
 #: src/format.c:118
 msgctxt "size"
 msgid "B"
@@ -438,20 +1999,8 @@ msgstr "tar au unzip haikuweza kufungua faili hili."
 msgid "There is no icon theme (a folder with index.theme) in this archive."
 msgstr "Hakuna mandhari ya aikoni (folda yenye index.theme) katika kumbukumbu hii."
 
-#: src/pins.c:158 src/shell/desktop.c:270
-msgid "Computer"
-msgstr "Kompyuta Hii"
-
-#: src/pins.c:253 src/pins.c:299
-msgid "Folder"
-msgstr "Folda"
-
 #: src/shell/center.c:82 src/shell/toast.c:171
 msgid "Notification"
-msgstr "Arifa"
-
-#: src/shell/center.c:115 src/shell/start.c:2355
-msgid "Notifications"
 msgstr "Arifa"
 
 #: src/shell/center.c:122 src/shell/clipboard.c:420 src/shell/clipboard_x11.c:88
@@ -500,36 +2049,6 @@ msgstr "Nakili kitu ili ukione hapa."
 msgid "(empty)"
 msgstr "(tupu)"
 
-#: src/shell/desktop.c:272
-msgid "Trash"
-msgstr "Pipa la Taka"
-
-#. what dropping the dragged icons on a folder would do
-#: src/shell/desktop.c:436
-msgid "+ Copy to %s"
-msgstr "+ Nakili kwenda %s"
-
-#. what dropping the dragged icons on a folder would do
-#: src/shell/desktop.c:436
-msgid "→ Move to %s"
-msgstr "→ Hamisha kwenda %s"
-
-#: src/shell/desktop.c:563 src/shell/desktop.c:676 src/shell/desktop.c:708
-msgid "Desktop"
-msgstr "Eneo-kazi"
-
-#: src/shell/desktop.c:563
-msgid "Couldn't rename"
-msgstr "Imeshindwa kubadilisha jina"
-
-#: src/shell/desktop.c:580
-msgid "Names can't be empty or contain \"/\"."
-msgstr "Jina haliwezi kuwa tupu wala kuwa na \"/\"."
-
-#: src/shell/desktop.c:581
-msgid "An item with that name already exists."
-msgstr "Tayari kuna kipengee chenye jina hilo."
-
 #: src/shell/desktop.c:661 src/shell/desktop.c:661 src/shell/desktop.c:662
 msgid "Pasted image"
 msgstr "Picha iliyobandikwa"
@@ -554,65 +2073,9 @@ msgstr "Haiwezi kubandikwa hapa"
 msgid "A folder can't be pasted into itself."
 msgstr "Folda haiwezi kubandikwa ndani yake yenyewe."
 
-#: src/shell/desktop.c:710
-msgid "The copied files are no longer there."
-msgstr "Faili zilizonakiliwa hazipo tena."
-
-#: src/shell/desktop.c:749 src/shell/desktop.c:854
-msgid "New folder"
-msgstr "Folda mpya"
-
-#: src/shell/desktop.c:752 src/shell/desktop.c:855
-msgid "New text document"
-msgstr "Hati mpya ya maandishi"
-
 #: src/shell/desktop.c:801
 msgid "Size: %s"
 msgstr "Ukubwa: %s"
-
-#: src/shell/desktop.c:803 src/shell/desktop.c:841
-msgid "Properties"
-msgstr "Sifa"
-
-#: src/shell/desktop.c:817 src/shell/start.c:1458 src/shell/start.c:1469
-msgid "Open"
-msgstr "Fungua"
-
-#: src/shell/desktop.c:818 src/shell/desktop.c:856
-msgid "Open in Terminal"
-msgstr "Fungua katika Kituo cha amri"
-
-#: src/shell/desktop.c:821
-msgid "Cut"
-msgstr "Kata"
-
-#: src/shell/desktop.c:822
-msgid "Copy"
-msgstr "Nakili"
-
-#: src/shell/desktop.c:824 src/shell/start.c:1459
-msgid "Rename"
-msgstr "Badilisha jina"
-
-#: src/shell/desktop.c:825
-msgid "Move to Trash"
-msgstr "Hamishia Pipa la Taka"
-
-#: src/shell/desktop.c:829
-msgid "Empty Trash"
-msgstr "Safisha Pipa la Taka"
-
-#: src/shell/desktop.c:837 src/shell/start.c:1473 src/shell/start.c:1477
-msgid "Unpin from Start"
-msgstr "Bandua kutoka Anza"
-
-#: src/shell/desktop.c:838 src/shell/start.c:1474 src/shell/start.c:1542
-msgid "Pin to Start"
-msgstr "Bandika kwenye Anza"
-
-#: src/shell/desktop.c:840 src/shell/start.c:1491 src/shell/taskbar.c:1040
-msgid "Change icon…"
-msgstr "Badilisha aikoni…"
 
 #: src/shell/desktop.c:846
 msgid "Large icons"
@@ -629,14 +2092,6 @@ msgstr "Aikoni ndogo"
 #: src/shell/desktop.c:850
 msgid "Sort by name"
 msgstr "Panga kwa jina"
-
-#: src/shell/desktop.c:851
-msgid "Refresh"
-msgstr "Onyesha upya"
-
-#: src/shell/desktop.c:853
-msgid "Paste"
-msgstr "Bandika"
 
 #: src/shell/desktop.c:858
 msgid "Next wallpaper"
@@ -658,17 +2113,9 @@ msgstr "Haiwezi kupata \"%.80s\". Angalia jina kisha ujaribu tena."
 msgid "Type the name of a program, folder, document or web address, and it will be opened for you."
 msgstr "Andika jina la programu, folda, hati au anwani ya wavuti, nayo itafunguliwa."
 
-#: src/shell/dialogs.c:171 src/shell/start.c:96 src/shell/taskbar.c:1111
-msgid "Run"
-msgstr "Endesha"
-
 #: src/shell/dialogs.c:180 src/shell/dialogs.c:181
 msgid "Open:"
 msgstr "Fungua:"
-
-#: src/shell/dialogs.c:195 src/shell/dialogs.c:265 src/shell/start.c:1375
-msgid "Cancel"
-msgstr "Ghairi"
 
 #: src/shell/dialogs.c:239 src/shell/start.c:102 src/shell/start.c:2779
 msgid "Lock"
@@ -677,10 +2124,6 @@ msgstr "Funga"
 #: src/shell/dialogs.c:239 src/shell/start.c:107 src/shell/start.c:2780
 msgid "Sign out"
 msgstr "Ondoka"
-
-#: src/shell/dialogs.c:239 src/shell/taskbar.c:1107 src/shell/taskbar.c:1220
-msgid "Task Manager"
-msgstr "Kidhibiti Kazi"
 
 #: src/shell/dialogs.c:295 src/shell/start.c:103 src/shell/start.c:2798
 msgid "Sleep"
@@ -693,10 +2136,6 @@ msgstr "Zima"
 #: src/shell/dialogs.c:297 src/shell/start.c:104 src/shell/start.c:2800
 msgid "Restart"
 msgstr "Washa upya"
-
-#: src/shell/main.c:246 src/shell/taskbar.c:1105
-msgid "System"
-msgstr "Mfumo"
 
 #: src/shell/main.c:246
 msgid "Not available on this system"
@@ -718,21 +2157,9 @@ msgstr "Karibu kwenye Winlose13"
 msgid "Press Super for Start, Super+E for Files and Super+Z for snap layouts."
 msgstr "Bonyeza Super kwa Anza, Super+E kwa Faili na Super+Z kwa mipangilio ya madirisha."
 
-#: src/shell/quick.c:105 src/sys.c:120
-msgid "Wi-Fi"
-msgstr "Wi-Fi"
-
-#: src/shell/quick.c:105
-msgid "Bluetooth"
-msgstr "Bluetooth"
-
 #: src/shell/quick.c:105
 msgid "Airplane mode"
 msgstr "Hali ya ndege"
-
-#: src/shell/quick.c:105
-msgid "Night light"
-msgstr "Mwanga wa usiku"
 
 #: src/shell/quick.c:106 src/shell/start.c:95
 msgid "Dark mode"
@@ -741,10 +2168,6 @@ msgstr "Hali ya giza"
 #: src/shell/quick.c:106
 msgid "Focus"
 msgstr "Umakini"
-
-#: src/shell/quick.c:163
-msgid "Device"
-msgstr "Kifaa"
 
 #: src/shell/quick.c:182 src/shell/start.c:2040
 msgctxt "kind"
@@ -774,10 +2197,6 @@ msgstr "Vifaa vya kuingiza sauti"
 #: src/shell/quick.c:252
 msgid "No input devices"
 msgstr "Hakuna vifaa vya kuingiza sauti"
-
-#: src/shell/quick.c:259 src/shell/start.c:67 src/shell/start.c:71
-msgid "Apps"
-msgstr "Programu"
 
 #: src/shell/quick.c:260
 msgid "No apps playing audio"
@@ -827,10 +2246,6 @@ msgstr "Amri"
 msgid "Web"
 msgstr "Wavuti"
 
-#: src/shell/start.c:71 src/shell/start.c:1927
-msgid "All"
-msgstr "Zote"
-
 #: src/shell/start.c:72 src/shell/start.c:1920
 msgid "More"
 msgstr "Zaidi"
@@ -839,17 +2254,9 @@ msgstr "Zaidi"
 msgid "Folders"
 msgstr "Folda"
 
-#: src/shell/start.c:74
-msgid "Photos"
-msgstr "Picha"
-
 #: src/shell/start.c:85
 msgid "screen resolution scale brightness sound volume network wi-fi bluetooth devices"
 msgstr "skrini mwonekano ukubwa mwangaza sauti mtandao wi-fi bluetooth vifaa"
-
-#: src/shell/start.c:86
-msgid "Personalization"
-msgstr "Ubinafsishaji"
 
 #: src/shell/start.c:87
 msgid "theme accent color colour background wallpaper picture"
@@ -918,10 +2325,6 @@ msgstr "Picha ya skrini"
 #: src/shell/start.c:98
 msgid "snipping tool capture print screen"
 msgstr "kikata picha nasa skrini"
-
-#: src/shell/start.c:99
-msgid "Task view"
-msgstr "Mwonekano wa kazi"
 
 #: src/shell/start.c:99
 msgid "windows overview switch"
@@ -1038,10 +2441,6 @@ msgctxt "date"
 msgid "%-d %B %Y"
 msgstr "%-d %B %Y"
 
-#: src/shell/start.c:705 src/shell/start.c:1361 src/shell/taskbar.c:558
-msgid "Start"
-msgstr "Anza"
-
 #: src/shell/start.c:705
 msgid "No web browser"
 msgstr "Hakuna kivinjari"
@@ -1057,10 +2456,6 @@ msgstr "Bonyeza Enter ili kufunga."
 #: src/shell/start.c:1359
 msgid "%s is no longer listed. Show it again in Settings > Start."
 msgstr "%s haionyeshwi tena. Ionyeshe tena katika Mipangilio > Anza."
-
-#: src/shell/start.c:1361
-msgid "Hidden from Start"
-msgstr "Imefichwa kutoka Anza"
 
 #: src/shell/start.c:1370
 msgid "Uninstall %s?"
@@ -1143,15 +2538,12 @@ msgstr "Endesha"
 msgid "Search in the browser"
 msgstr "Tafuta kwenye kivinjari"
 
-#: src/shell/start.c:1548
-msgid "Change icon"
-msgstr "Badilisha aikoni"
-
 #: src/shell/start.c:1683
 msgid "Recently added"
 msgstr "Iliyoongezwa karibuni"
 
 #: src/shell/start.c:1800
+msgctxt "badge"
 msgid "New"
 msgstr "Mpya"
 
@@ -1166,10 +2558,6 @@ msgstr "Zilizobandikwa"
 #: src/shell/start.c:1877
 msgid "Show less"
 msgstr "Onyesha chache"
-
-#: src/shell/start.c:1877
-msgid "Show all"
-msgstr "Onyesha zote"
 
 #: src/shell/start.c:1883
 msgid "Drop here to pin."
@@ -1216,20 +2604,6 @@ msgctxt "kind"
 msgid "System"
 msgstr "Mfumo"
 
-#: src/shell/start.c:2042
-msgctxt "kind"
-msgid "Folder"
-msgstr "Folda"
-
-#: src/shell/start.c:2042
-msgctxt "kind"
-msgid "File"
-msgstr "Faili"
-
-#: src/shell/start.c:2043
-msgid "Calculator"
-msgstr "Kikokotoo"
-
 #: src/shell/start.c:2044
 msgid "Website"
 msgstr "Tovuti"
@@ -1249,10 +2623,6 @@ msgstr "Mahali"
 #: src/shell/start.c:2118
 msgid "Modified"
 msgstr "Imebadilishwa"
-
-#: src/shell/start.c:2119
-msgid "Size"
-msgstr "Ukubwa"
 
 #: src/shell/start.c:2168
 msgid "No results for \"%s\""
@@ -1338,14 +2708,6 @@ msgstr "Badilisha mtumiaji"
 msgid "CPU %d%%"
 msgstr "CPU %d%%"
 
-#: src/shell/taskbar.c:294
-msgid "%s GB"
-msgstr "GB %s"
-
-#: src/shell/taskbar.c:310 src/shell/taskbar.c:559 src/shell/taskbar.c:1110
-msgid "Search"
-msgstr "Tafuta"
-
 #: src/shell/taskbar.c:397
 msgctxt "taskbar date"
 msgid "%d.%m.%Y"
@@ -1364,10 +2726,6 @@ msgstr[1] "%s — madirisha %d"
 #: src/shell/taskbar.c:560
 msgid "More apps"
 msgstr "Programu zaidi"
-
-#: src/shell/taskbar.c:561
-msgid "Widgets"
-msgstr "Wijeti"
 
 #. a keyboard layout and the keys that change it
 #: src/shell/taskbar.c:566
@@ -1577,6 +2935,11 @@ msgstr "Funga madirisha yote"
 msgid "Close window"
 msgstr "Funga dirisha"
 
+#: src/shell/taskbar.c:1066
+msgctxt "state"
+msgid "Open"
+msgstr "Imefunguliwa"
+
 #: src/shell/taskbar.c:1075
 msgid "Adjust date and time"
 msgstr "Rekebisha tarehe na saa"
@@ -1592,18 +2955,6 @@ msgstr "Nakili tarehe"
 #: src/shell/taskbar.c:1078
 msgid "Copy time"
 msgstr "Nakili saa"
-
-#: src/shell/taskbar.c:1080
-msgid "24-hour clock"
-msgstr "Mfumo wa saa 24"
-
-#: src/shell/taskbar.c:1081
-msgid "Show seconds"
-msgstr "Onyesha sekunde"
-
-#: src/shell/taskbar.c:1082
-msgid "Show date"
-msgstr "Onyesha tarehe"
 
 #: src/shell/taskbar.c:1084
 msgid "Era"
@@ -1624,10 +2975,6 @@ msgstr "Futa arifa zote"
 #: src/shell/taskbar.c:1106
 msgid "Terminal"
 msgstr "Kituo cha amri"
-
-#: src/shell/taskbar.c:1109
-msgid "Files"
-msgstr "Faili"
 
 #: src/shell/taskbar.c:1113
 msgid "Shut down or sign out"
@@ -1658,22 +3005,6 @@ msgctxt "date"
 msgid "%A, %d %B"
 msgstr "%A, %-d %B"
 
-#: src/shell/widgets.c:84
-msgid "CPU"
-msgstr "CPU"
-
-#: src/shell/widgets.c:89
-msgid "Memory"
-msgstr "Kumbukumbu"
-
-#: src/shell/widgets.c:89
-msgid "%s / %s GB"
-msgstr "GB %s / %s"
-
-#: src/shell/widgets.c:100
-msgid "Storage"
-msgstr "Hifadhi"
-
 #: src/shell/widgets.c:105
 msgid "%s GB free of %s GB"
 msgstr "GB %s zipo kati ya GB %s"
@@ -1693,10 +3024,6 @@ msgstr "%d%%, inachaji"
 #: src/shell/widgets.c:119
 msgid "Plugged in"
 msgstr "Imechomekwa"
-
-#: src/shell/widgets.c:120
-msgid "Up time"
-msgstr "Muda wa kufanya kazi"
 
 #: src/sys.c:111
 msgid "Ethernet"

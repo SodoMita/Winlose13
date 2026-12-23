@@ -384,7 +384,7 @@ static void clock_button(bool show_date)
     time_t t = time(NULL);
     struct tm tm;
     localtime_r(&t, &tm);
-    char hm[24], date[80] = "";
+    char hm[64], date[80] = "";
     fmt_time(hm, sizeof hm, &tm, cfg.clock24, cfg.clock_seconds);
 
     bool show = show_date && cfg.clock_date;
@@ -960,7 +960,7 @@ static void menu_action(int id)
         time_t t = time(NULL);
         struct tm tm;
         localtime_r(&t, &tm);
-        char hm[24], date[80] = "", out[160];
+        char hm[64], date[80] = "", out[160];
         fmt_time(hm, sizeof hm, &tm, cfg.clock24, cfg.clock_seconds);
         long long year = (long long)tm.tm_year + 1900 + cfg.clock_year_offset;
         struct tm dm = tm;
@@ -1063,7 +1063,7 @@ static void overflow_menu(float x)
     for (int i = nshown; i < nentries && n < 16; i++, n++) {
         Entry *en = &entries[i];
         str_copy(hidden_keys[n], sizeof hidden_keys[n], en->key);
-        m[n] = (MenuItem){ en->app ? en->app->name : en->key, NULL, en->nwin ? _("Open") : NULL, M_OVERFLOW + n, .icon = overflow_icon };
+        m[n] = (MenuItem){ en->app ? en->app->name : en->key, NULL, en->nwin ? tr_c("state", "Open") : NULL, M_OVERFLOW + n, .icon = overflow_icon };
     }
     menu_show(x - 100, 100000, m, n, menu_action);
 }

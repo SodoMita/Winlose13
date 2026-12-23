@@ -26,21 +26,21 @@ enum {
 
 // keywords: what "Find a setting" matches besides the page name.
 static const struct { const char *glyph, *label, *arg; unsigned color; const char *keywords; } pages[PAGE_COUNT] = {
-    { "monitor", "System", "system", 0x0078D4,
-      "display resolution scale brightness night light sound volume mute network wi-fi bluetooth devices" },
-    { "palette", "Personalization", "personalization", 0xCA5010,
-      "theme mode dark light accent color colour background wallpaper picture font text hinting sharp smooth rendering" },
-    { "grid", "Icons", "icons", 0x8764B8,
-      "icon theme kde breeze papirus adwaita install symbols desktop size change custom start button folder trash" },
-    { "taskbar", "Taskbar", "taskbar", 0x038387,
-      "alignment start center left floating search box task view widgets clock 24-hour seconds date format era" },
-    { "list", "Start", "start", 0x0067C0,
-      "menu size small large pinned recent recommended files apps all most used folders power phone account name picture "
-      "web search engine" },
-    { "bell", "Notifications", "notifications", 0xC19C00, "do not disturb focus alerts test" },
-    { "clock", "Time & language", "language", 0x744DA9, "display language translation locale region english" },
-    { "info", "About", "about", 0x5C6E85,
-      "device name operating system kernel processor memory storage session version" },
+    { "monitor", N_("System"), "system", 0x0078D4,
+      N_("display resolution scale brightness night light sound volume mute network wi-fi bluetooth devices") },
+    { "palette", N_("Personalization"), "personalization", 0xCA5010,
+      N_("theme mode dark light accent color colour background wallpaper picture font text hinting sharp smooth rendering") },
+    { "grid", N_("Icons"), "icons", 0x8764B8,
+      N_("icon theme kde breeze papirus adwaita install symbols desktop size change custom start button folder trash") },
+    { "taskbar", N_("Taskbar"), "taskbar", 0x038387,
+      N_("alignment start center left floating search box task view widgets clock 24-hour seconds date format era") },
+    { "list", N_("Start"), "start", 0x0067C0,
+      N_("menu size small large pinned recent recommended files apps all most used folders power phone account name picture "
+      "web search engine") },
+    { "bell", N_("Notifications"), "notifications", 0xC19C00, N_("do not disturb focus alerts test") },
+    { "clock", N_("Time & language"), "language", 0x744DA9, N_("display language translation locale region english") },
+    { "info", N_("About"), "about", 0x5C6E85,
+      N_("device name operating system kernel processor memory storage session version") },
 };
 
 static const unsigned accents[] = { 0x0078D4, 0x8E8CD8, 0x00B7C3, 0x107C10, 0xF7630C, 0xD13438, 0xE3008C, 0x744DA9, 0x69797E };
@@ -138,7 +138,7 @@ static void load_walls(void)
 static void use_wallpaper_path(const char *p)
 {
     if (!file_exists(p)) {
-        app_alert("Picture not found", p);
+        app_alert(_("Picture not found"), p);
         return;
     }
     if (selected_display >= 0 && selected_display < ndisplay_cfgs)
@@ -239,7 +239,7 @@ static void switch_control(float width, const void *data)
 {
     const Toggle *t = data;
     CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width - 54), FIT }, .padding = { 0, 0, 10, 0 } } }) {
-        lay_text_right(GROW, FW_REGULAR, 12.5f, T.text2, t->on ? "On" : "Off");
+        lay_text_right(GROW, FW_REGULAR, 12.5f, T.text2, t->on ? _("On") : _("Off"));
     }
     CLAY_AUTO_ID({ .layout.padding = { 10, 0, 6, 0 } }) { lay_switch(t->id, 0, t->on); }
 }
@@ -247,7 +247,7 @@ static void switch_control(float width, const void *data)
 static void unavailable_control(float width, const void *data)
 {
     (void)data;
-    right_note(width, "Not available");
+    right_note(width, _("Not available"));
 }
 
 static void toggle_row(Flow *f, const char *glyph, const char *title, const char *sub, int id, bool on, bool enabled)
@@ -275,37 +275,37 @@ static void volume_control(float width, const void *data)
 
 static void page_system(Flow *f)
 {
-    heading("Display");
+    heading(_("Display"));
     for (int i = 0; i < 4; i++) {
         int w, h, hz, scale;
         const char *model = wl_output_describe(i, &w, &h, &hz, &scale);
         if (!model) break;
         char title[64], sub[128];
-        snprintf(title, sizeof title, "Display %d", i + 1);
+        snprintf(title, sizeof title, _("Display %d"), i + 1);
         char rate[24] = "";
-        if (hz > 0) snprintf(rate, sizeof rate, ", %d Hz", hz);
-        snprintf(sub, sizeof sub, "%d × %d%s, scale %d00%%%s%s", w, h, rate, scale, *model ? " · " : "", model);
+        if (hz > 0) snprintf(rate, sizeof rate, _(", %d Hz"), hz);
+        snprintf(sub, sizeof sub, _("%d × %d%s, scale %d00%%%s%s"), w, h, rate, scale, *model ? " · " : "", model);
         row(f, "monitor", title, sub, 0, NULL, NULL);
     }
-    row(f, "brightness", "Brightness", sys.has_brightness ? "Built-in display" : "No backlight control",
+    row(f, "brightness", _("Brightness"), sys.has_brightness ? _("Built-in display") : _("No backlight control"),
         sys.has_brightness ? 240 : 0, brightness_control, NULL);
-    toggle_row(f, "night", "Night light", "Warmer colors that are easier on the eyes", ID_NIGHT, cfg.night_light,
+    toggle_row(f, "night", _("Night light"), _("Warmer colors that are easier on the eyes"), ID_NIGHT, cfg.night_light,
                sys.has_night_light);
 
     space(0, 8);
-    heading("Sound");
-    row(f, sys.muted || !sys.has_volume ? "volume-mute" : "volume", "Volume",
-        sys.has_volume ? TextFormat("Default output · %s", sys.audio) : sys.audio[0] ? sys.audio : "No audio device found",
+    heading(_("Sound"));
+    row(f, sys.muted || !sys.has_volume ? "volume-mute" : "volume", _("Volume"),
+        sys.has_volume ? TextFormat(_("Default output · %s"), sys.audio) : sys.audio[0] ? sys.audio : _("No audio device found"),
         sys.has_volume ? 280 : 0, volume_control, NULL);
 
     space(0, 8);
-    heading("Network & devices");
+    heading(_("Network & devices"));
     char net[128];
-    if (sys.net) snprintf(net, sizeof net, "Connected · %s", sys.net_name);
-    else snprintf(net, sizeof net, "Not connected");
-    row(f, sys.net == 2 ? "wifi" : sys.net == 1 ? "ethernet" : "wifi-off", "Network", net, 0, NULL, NULL);
-    toggle_row(f, "wifi", "Wi-Fi", "Wireless networking", ID_WIFI, sys.wifi_on, sys.has_wifi);
-    toggle_row(f, "bluetooth", "Bluetooth", "Wireless devices", ID_BT, sys.bt_on, sys.has_bt);
+    if (sys.net) snprintf(net, sizeof net, _("Connected · %s"), sys.net_name);
+    else snprintf(net, sizeof net, _("Not connected"));
+    row(f, sys.net == 2 ? "wifi" : sys.net == 1 ? "ethernet" : "wifi-off", _("Network"), net, 0, NULL, NULL);
+    toggle_row(f, "wifi", _("Wi-Fi"), _("Wireless networking"), ID_WIFI, sys.wifi_on, sys.has_wifi);
+    toggle_row(f, "bluetooth", _("Bluetooth"), _("Wireless devices"), ID_BT, sys.bt_on, sys.has_bt);
 }
 
 // A miniature desktop in light or dark mode.
@@ -351,7 +351,7 @@ static void paint_wall(Rectangle r, const void *data)
 static void browse_control(float width, const void *data)
 {
     (void)data;
-    lay_button(width, 32, ID_BROWSE, 0, "Browse…", NULL, false);
+    lay_button(width, 32, ID_BROWSE, 0, _("Browse…"), NULL, false);
 }
 
 static const char *wall_mode_cur(void)
@@ -373,11 +373,32 @@ static bool wall_show_cur(void)
     return cfg.show_wallpaper;
 }
 
+// Segmented choices: each button as wide as its translated label needs.
+static const char *const wall_mode_labels[] = { N_("Fill"), N_("Fit"), N_("Crop H"), N_("Crop V") };
+static const char *const scroll_labels[] = { N_("Inertia"), N_("Smooth") };
+static const char *const size_labels[] = { N_("Small"), N_("Medium"), N_("Large") };
+static const char *const start_size_labels[] = { N_("Automatic"), N_("Small"), N_("Large") };
+static const char *const align_labels[] = { N_("Left"), N_("Center") };
+
+static const char *render_label(int i)
+{
+    return i == 0 ? tr_c("font rendering", "System") : i == 1 ? _("Sharp") : _("Smooth");
+}
+
+static float segment(const char *label, float min) { return fmaxf(min, ceilf(gfx_text_w(FW_MEDIUM, 13, label)) + 24); }
+
+static float segments(const char *const *labels, int n, float min)
+{
+    float w = 4.0f * (n - 1);
+    for (int i = 0; i < n; i++) w += segment(_(labels[i]), min);
+    return w;
+}
+
 static void wall_display_control(float width, const void *data)
 {
     (void)width, (void)data;
     CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
-        lay_button(96, 30, ID_WALL_DISPLAY, -1, "All displays", NULL, selected_display < 0);
+        lay_button(segment(_("All displays"), 96), 30, ID_WALL_DISPLAY, -1, _("All displays"), NULL, selected_display < 0);
         for (int i = 0; i < ndisplay_cfgs && i < 6; i++) {
             if (!display_cfgs[i].name[0]) continue;
             float bw = fmaxf(72, gfx_text_w(FW_REGULAR, 12, display_cfgs[i].name) + 20);
@@ -389,32 +410,32 @@ static void wall_display_control(float width, const void *data)
 static void wall_mode_control(float width, const void *data)
 {
     (void)width, (void)data;
-    static const char *const labels[] = { "Fill", "Fit", "Crop H", "Crop V" };
     static const char *const values[] = { "fill", "fit", "crop-h", "crop-v" };
     const char *cur = wall_mode_cur();
     CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
         for (int i = 0; i < 4; i++)
-            lay_button(i < 2 ? 56 : 72, 30, ID_WALL_MODE, i, labels[i], NULL, !strcmp(cur, values[i]));
+            lay_button(segment(_(wall_mode_labels[i]), i < 2 ? 56 : 72), 30, ID_WALL_MODE, i, _(wall_mode_labels[i]), NULL,
+                       !strcmp(cur, values[i]));
     }
 }
 
 static void font_render_control(float width, const void *data)
 {
     (void)width, (void)data;
-    static const char *const labels[] = { "System", "Sharp", "Smooth" };
     static const char *const values[] = { "system", "sharp", "smooth" };
     const char *cur = cfg.font_render[0] ? cfg.font_render : "system";
     if (!strcmp(cur, "sdf")) cur = "smooth";
     CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
         for (int i = 0; i < 3; i++)
-            lay_button(72, 30, ID_FONT_RENDER, i, labels[i], NULL, !strcmp(cur, values[i]));
+            lay_button(segment(render_label(i), 72), 30, ID_FONT_RENDER, i, render_label(i), NULL,
+                       !strcmp(cur, values[i]));
     }
 }
 
 static void font_family_control(float width, const void *data)
 {
     (void)width; (void)data;
-    const char *name = (!cfg.font_family[0] || !strcmp(cfg.font_family, "system")) ? "System default"
+    const char *name = (!cfg.font_family[0] || !strcmp(cfg.font_family, "system")) ? _("System default")
                      : !strcmp(cfg.font_family, "segoe") ? "Segoe UI"
                      : !strcmp(cfg.font_family, "inter") ? "Inter" : cfg.font_family;
     char label[128];
@@ -425,12 +446,12 @@ static void font_family_control(float width, const void *data)
 static void scroll_mode_control(float width, const void *data)
 {
     (void)width; (void)data;
-    static const char *const labels[] = { "Inertia", "Smooth" };
     static const char *const values[] = { "inertia", "smooth" };
     const char *cur = cfg.scroll_mode[0] ? cfg.scroll_mode : "inertia";
     CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
         for (int i = 0; i < 2; i++)
-            lay_button(72, 30, ID_SCROLL_MODE, i, labels[i], NULL, !strcmp(cur, values[i]));
+            lay_button(segment(_(scroll_labels[i]), 72), 30, ID_SCROLL_MODE, i, _(scroll_labels[i]), NULL,
+                       !strcmp(cur, values[i]));
     }
 }
 
@@ -495,7 +516,7 @@ static void apply_scroll_field(TextField *f, float *dst)
 
 static void page_personal(Flow *f)
 {
-    heading("Mode");
+    heading(_("Mode"));
     float mw = fminf(160, (f->w - 12) / 2), mh = mw * 0.6f;
     CLAY_AUTO_ID({ .layout.childGap = 12 }) {
         for (int i = 0; i < 2; i++) {
@@ -505,14 +526,14 @@ static void page_personal(Flow *f)
                 CLAY_AUTO_ID({ .layout.sizing = { FIXED(mw), FIXED(mh) }, .custom = lay_decor(mode) }) {}
                 space(0, 6);
                 CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(16) }, .childAlignment.y = CENTER_Y } }) {
-                    lay_label_center(FW_REGULAR, 12.5f, T.text, dark ? "Dark" : "Light");
+                    lay_label_center(FW_REGULAR, 12.5f, T.text, dark ? _("Dark") : _("Light"));
                 }
             }
         }
     }
     space(0, 12);
 
-    heading("Accent color");
+    heading(_("Accent color"));
     int count = (int)(sizeof accents / sizeof *accents), per = (int)((f->w + 6) / 44);
     if (per < 1) per = 1;
     for (int first = 0; first < count; first += per)
@@ -522,33 +543,34 @@ static void page_personal(Flow *f)
         }
     space(0, 8);
 
-    heading("Text");
-    row(f, "file-text", "Font family",
-        "System uses your desktop font. Segoe UI and Inter are the built-in choices.", 230,
+    heading(_("Text"));
+    row(f, "file-text", _("Font family"),
+        _("System uses your desktop font. Segoe UI and Inter are the built-in choices."), 230,
         font_family_control, NULL);
-    row(f, "file-text", "Font rendering",
-        "System follows your font settings and hinting. Sharp has no hinting; Smooth is SDF-like.", 230,
+    row(f, "file-text", _("Font rendering"),
+        _("System follows your font settings and hinting. Sharp has no hinting; Smooth is SDF-like."),
+        segment(render_label(0), 72) + segment(render_label(1), 72) + segment(render_label(2), 72) + 8,
         font_render_control, NULL);
-    row(f, "list", "Scrolling",
-        "Inertia coasts after a wheel scroll. Smooth eases to a stop.", 160,
+    row(f, "list", _("Scrolling"),
+        _("Inertia coasts after a wheel scroll. Smooth eases to a stop."), segments(scroll_labels, 2, 72) + 12,
         scroll_mode_control, NULL);
-    row(f, "list", "Scroll force",
-        "Impulse per wheel unit (px/s).", 140,
+    row(f, "list", _("Scroll force"),
+        _("Impulse per wheel unit (px/s)."), 140,
         scroll_force_control, NULL);
-    row(f, "list", "Scroll drag",
-        "Exponential decay rate (1/s). Higher = stops sooner.", 140,
+    row(f, "list", _("Scroll drag"),
+        _("Exponential decay rate (1/s). Higher = stops sooner."), 140,
         scroll_drag_control, NULL);
-    row(f, "list", "Scroll weight",
-        "Mass. Higher = more resistance to force.", 140,
+    row(f, "list", _("Scroll weight"),
+        _("Mass. Higher = more resistance to force."), 140,
         scroll_weight_control, NULL);
-    row(f, "list", "Scroll smoothing",
-        "Force smoothing time (s). 0 = instant, higher = smoother.", 140,
+    row(f, "list", _("Scroll smoothing"),
+        _("Force smoothing time (s). 0 = instant, higher = smoother."), 140,
         scroll_smooth_control, NULL);
 
     space(0, 8);
 
-    heading("Background");
-    row(f, "monitor", "Display", "Choose which display to configure. \"All displays\" sets the default.", 520, wall_display_control, NULL);
+    heading(_("Background"));
+    row(f, "monitor", _("Display"), _("Choose which display to configure. \"All displays\" sets the default."), 520, wall_display_control, NULL);
     per = (int)((f->w + 12) / 172);
     if (per < 2) per = 2;
     float tw = fminf(160, (f->w - (per - 1) * 12) / per), th = tw * 9 / 16;
@@ -562,10 +584,11 @@ static void page_personal(Flow *f)
         space(0, 14);
     }
     space(0, 4);
-    row(f, "image", "Choose a picture", "WebP, PNG or JPEG — also picks up files in Pictures", 108, browse_control,
+    row(f, "image", _("Choose a picture"), _("WebP, PNG or JPEG — also picks up files in Pictures"), 108, browse_control,
         NULL);
-    row(f, "image", "Wallpaper fit", "Fill crops to cover. Fit shows the whole image. Crop H crops left/right, Crop V crops top/bottom.", 300, wall_mode_control, NULL);
-    toggle_row(f, "image", "Show wallpaper", "Display the wallpaper background", ID_SHOW_WALLPAPER, wall_show_cur(), true);
+    row(f, "image", _("Wallpaper fit"), _("Fill crops to cover. Fit shows the whole image. Crop H crops left/right, Crop V crops top/bottom."), segments(wall_mode_labels, 2, 56) + segments(wall_mode_labels + 2, 2, 72) + 4,
+        wall_mode_control, NULL);
+    toggle_row(f, "image", _("Show wallpaper"), _("Display the wallpaper background"), ID_SHOW_WALLPAPER, wall_show_cur(), true);
 }
 
 static void align_control(float width, const void *data)
@@ -573,7 +596,8 @@ static void align_control(float width, const void *data)
     (void)width, (void)data;
     CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
         for (int i = 0; i < 2; i++)
-            lay_button(76, 30, ID_ALIGN, i, i ? "Center" : "Left", NULL, cfg.center_taskbar == (i == 1));
+            lay_button(segment(_(align_labels[i]), 76), 30, ID_ALIGN, i, _(align_labels[i]), NULL,
+                       cfg.center_taskbar == (i == 1));
     }
 }
 
@@ -655,7 +679,7 @@ static void remove_theme(void)
 {
     bool in_use = icons_themed() && !strcmp(cfg.icon_theme, doomed);
     if (!icons_remove(doomed)) {
-        app_alert("Could not remove the theme", "Its folder could not be moved to the Trash.");
+        app_alert(_("Could not remove the theme"), _("Its folder could not be moved to the Trash."));
         return;
     }
     if (in_use) str_copy(cfg.icon_theme, sizeof cfg.icon_theme, ICONS_BUILTIN);
@@ -666,26 +690,26 @@ static void remove_theme(void)
 static void ask_remove_theme(const IconTheme *t)
 {
     char title[96];
-    snprintf(title, sizeof title, "Remove %.80s?", t->name);
+    snprintf(title, sizeof title, _("Remove %.80s?"), t->name);
     str_copy(doomed, sizeof doomed, t->id);
     app_confirm(title, icons_themed() && !strcmp(cfg.icon_theme, t->id)
-                           ? "The theme is moved to the Trash, and the built-in icons are used instead."
-                           : "The theme is moved to the Trash.",
-                "Remove", true, remove_theme);
+                           ? _("The theme is moved to the Trash, and the built-in icons are used instead.")
+                           : _("The theme is moved to the Trash."),
+                _("Remove"), true, remove_theme);
 }
 
 static void get_theme_control(float width, const void *data)
 {
     (void)data;
-    lay_button(width, 32, ID_GETTHEME, 0, "Browse…", NULL, false);
+    lay_button(width, 32, ID_GETTHEME, 0, _("Browse…"), NULL, false);
 }
 
 static void desk_size_control(float width, const void *data)
 {
     (void)width, (void)data;
-    static const char *const labels[] = { "Small", "Medium", "Large" };
     CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
-        for (int i = 0; i < 3; i++) lay_button(72, 30, ID_DESKSIZE, i, labels[i], NULL, cfg.desktop_icons == i);
+        for (int i = 0; i < 3; i++)
+            lay_button(segment(_(size_labels[i]), 72), 30, ID_DESKSIZE, i, _(size_labels[i]), NULL, cfg.desktop_icons == i);
     }
 }
 
@@ -716,7 +740,7 @@ static void custom_row(Flow *f, int i, const char *key)
     const char *value = icons_custom(key);
     const char *shown = !strncmp(key, "folder:", 7)     ? key + 7
                         : !value                        ? ""
-                        : !strncmp(value, "winlose:", 8) ? "Built-in art"
+                        : !strncmp(value, "winlose:", 8) ? _("Built-in art")
                                                          : value;
     Decor card = { .radius = 4, .fill = T.card, .border = 1, .line = T.stroke };
     CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(f->w), FIXED(54) }, .childAlignment.y = CENTER_Y },
@@ -727,7 +751,7 @@ static void custom_row(Flow *f, int i, const char *key)
             lay_label(FW_REGULAR, 11.5f, T.text2, shown);
         }
         lay_space(GROW, FIXED(0));
-        lay_button(80, 30, ID_RESET, i, "Reset", NULL, false);
+        lay_button(80, 30, ID_RESET, i, _("Reset"), NULL, false);
         space(12, 0);
     }
     space(0, 5);
@@ -735,23 +759,23 @@ static void custom_row(Flow *f, int i, const char *key)
 
 static void page_icons(Flow *f)
 {
-    heading("Icon theme");
+    heading(_("Icon theme"));
     const IconTheme *themes;
     int n = icons_themes(&themes);
     for (int i = 0; i < n; i++) theme_card(f, i, &themes[i]);
-    row(f, "download", "Add a theme", "Install a .tar.xz, .tar.gz or .zip file, such as one from the KDE Store", 108,
+    row(f, "download", _("Add a theme"), _("Install a .tar.xz, .tar.gz or .zip file, such as one from the KDE Store"), 108,
         get_theme_control, NULL);
 
     space(0, 8);
-    heading("Options");
-    toggle_row(f, "palette", "Theme icons in menus and toolbars",
-               icons_themed() ? "The taskbar, menus and toolbars use the theme's symbols" : "Choose an icon theme first",
+    heading(_("Options"));
+    toggle_row(f, "palette", _("Theme icons in menus and toolbars"),
+               icons_themed() ? _("The taskbar, menus and toolbars use the theme's symbols") : _("Choose an icon theme first"),
                ID_SYMBOLS, cfg.theme_symbols && icons_themed(), icons_themed());
-    toggle_row(f, "monitor", "Show desktop icons", "Show icons and folders on the desktop", ID_SHOW_DESKTOP, cfg.show_desktop, true);
-    row(f, "monitor", "Desktop icon size", NULL, 224, desk_size_control, NULL);
+    toggle_row(f, "monitor", _("Show desktop icons"), _("Show icons and folders on the desktop"), ID_SHOW_DESKTOP, cfg.show_desktop, true);
+    row(f, "monitor", _("Desktop icon size"), NULL, segments(size_labels, 3, 72), desk_size_control, NULL);
 
     space(0, 8);
-    heading("Single icons");
+    heading(_("Single icons"));
     int per = (int)((f->w + 8) / 104), count = (int)(sizeof fixed_icons / sizeof *fixed_icons);
     if (per < 1) per = 1;
     for (int first = 0; first < count; first += per) {
@@ -762,16 +786,16 @@ static void page_icons(Flow *f)
     }
     CLAY_AUTO_ID({ .layout.sizing = { FIXED(f->w), FIT } }) {
         lay_paint(FIXED(f->w), FIXED(34), paint_sub,
-                  "For any other app or folder, right-click it and choose Change icon.", 68);
+                  _("For any other app or folder, right-click it and choose Change icon."), 68);
     }
 
     const char *const *keys;
     int nk = icons_custom_keys(&keys);
     if (nk) {
         space(0, 4);
-        heading("Your icons");
+        heading(_("Your icons"));
         for (int i = 0; i < nk; i++) custom_row(f, i, keys[i]);
-        CLAY_AUTO_ID({ .layout.padding = { 0, 0, 4, 0 } }) { lay_button(110, 32, ID_RESETALL, 0, "Reset all", NULL, false); }
+        CLAY_AUTO_ID({ .layout.padding = { 0, 0, 4, 0 } }) { lay_button(110, 32, ID_RESETALL, 0, _("Reset all"), NULL, false); }
     }
     space(0, 8);
 }
@@ -803,22 +827,22 @@ static void clock_format_control(float width, const void *data)
 
 static void page_taskbar(Flow *f)
 {
-    heading("Layout");
-    row(f, "taskbar", "Taskbar alignment", "Where Start and your apps sit", 156, align_control, NULL);
-    toggle_row(f, "widgets", "Floating taskbar", "Rounded islands instead of an edge-to-edge bar", ID_FLOAT,
+    heading(_("Layout"));
+    row(f, "taskbar", _("Taskbar alignment"), _("Where Start and your apps sit"), segments(align_labels, 2, 76), align_control, NULL);
+    toggle_row(f, "widgets", _("Floating taskbar"), _("Rounded islands instead of an edge-to-edge bar"), ID_FLOAT,
                cfg.floating_taskbar, true);
 
     space(0, 8);
-    heading("Items");
-    toggle_row(f, "search", "Search", "Search box next to Start", ID_SEARCH, cfg.show_search, true);
-    toggle_row(f, "taskview", "Task view", "Overview button (Super+Tab)", ID_TASKVIEW, cfg.show_taskview, true);
-    toggle_row(f, "widgets", "Widgets", "Live system stats (Super+W)", ID_WIDGETS, cfg.show_widgets, true);
-    toggle_row(f, "clock", "24-hour clock", NULL, ID_CLOCK, cfg.clock24, true);
-    toggle_row(f, "clock", "Show seconds", "Display seconds in the taskbar clock", ID_CLOCK_SECONDS, cfg.clock_seconds, true);
-    toggle_row(f, "clock", "Show date", "Display the date under the clock in the taskbar", ID_CLOCK_DATE, cfg.clock_date, true);
-    toggle_row(f, "clock", "Show era label", TextFormat("Year offset %+lld%s%s", cfg.clock_year_offset,
+    heading(_("Items"));
+    toggle_row(f, "search", _("Search"), _("Search box next to Start"), ID_SEARCH, cfg.show_search, true);
+    toggle_row(f, "taskview", _("Task view"), _("Overview button (Super+Tab)"), ID_TASKVIEW, cfg.show_taskview, true);
+    toggle_row(f, "widgets", _("Widgets"), _("Live system stats (Super+W)"), ID_WIDGETS, cfg.show_widgets, true);
+    toggle_row(f, "clock", _("24-hour clock"), NULL, ID_CLOCK, cfg.clock24, true);
+    toggle_row(f, "clock", _("Show seconds"), _("Display seconds in the taskbar clock"), ID_CLOCK_SECONDS, cfg.clock_seconds, true);
+    toggle_row(f, "clock", _("Show date"), _("Display the date under the clock in the taskbar"), ID_CLOCK_DATE, cfg.clock_date, true);
+    toggle_row(f, "clock", _("Show era label"), TextFormat(_("Year offset %+lld%s%s"), cfg.clock_year_offset,
                cfg.clock_era[0] ? ", " : "", cfg.clock_era[0] ? cfg.clock_era : ""), ID_CLOCK_ERA, cfg.clock_show_era, true);
-    row(f, "edit", "Date format", "strftime format, e.g. %d.%m.%Y (empty = default)", 240, clock_format_control, NULL);
+    row(f, "edit", _("Date format"), _("strftime format, e.g. %d.%m.%Y (empty = default)"), 240, clock_format_control, NULL);
 }
 
 /* ------------------------------------------------------------------ start */
@@ -836,11 +860,10 @@ static const struct {
 static void start_size_control(float width, const void *data)
 {
     (void)width, (void)data;
-    static const char *const labels[] = { "Automatic", "Small", "Large" };
     bool small = !strcmp(cfg.start_size, "small"), large = !strcmp(cfg.start_size, "large");
     CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
         for (int i = 0; i < 3; i++)
-            lay_button(i ? 72 : 90, 30, ID_START_SIZE, i, labels[i], NULL,
+            lay_button(segment(_(start_size_labels[i]), i ? 72 : 90), 30, ID_START_SIZE, i, _(start_size_labels[i]), NULL,
                        i == 0 ? !small && !large : i == 1 ? small : large);
     }
 }
@@ -857,7 +880,7 @@ static void engine_control(float width, const void *data)
 
 static void unhide_control(float width, const void *data)
 {
-    lay_button(width, 32, ID_UNHIDE, (int)(intptr_t)data, "Show", NULL, false);
+    lay_button(width, 32, ID_UNHIDE, (int)(intptr_t)data, _("Show"), NULL, false);
 }
 
 // The apps hidden with "Hide from Start", so that they can be shown again.
@@ -871,47 +894,48 @@ static void hidden_apps(Flow *f)
     apps_hidden_load();
     if (!apps_hidden_count()) return;
     space(0, 8);
-    heading("Hidden from Start");
+    heading(_("Hidden from Start"));
     for (int i = 0; i < apps_hidden_count(); i++) {
         const App *a = apps_find(apps_hidden_id(i));
-        row(f, "eye-off", a ? a->name : apps_hidden_id(i), a ? NULL : "Not installed", 72, unhide_control,
+        row(f, "eye-off", a ? a->name : apps_hidden_id(i), a ? NULL : _("Not installed"), 72, unhide_control,
             (const void *)(intptr_t)i);
     }
 }
 
 static void page_start(Flow *f)
 {
-    heading("Layout");
-    row(f, "list", "Start size", "Automatic follows the screen: Large from 1440 x 900", 238, start_size_control, NULL);
+    heading(_("Layout"));
+    row(f, "list", _("Start size"), _("Automatic follows the screen: Large from 1440 x 900"), segments(start_size_labels, 3, 72) + 18,
+        start_size_control, NULL);
 
     space(0, 8);
-    heading("Sections");
-    toggle_row(f, "pin", "Show pinned", NULL, ID_START_PINNED, cfg.start_show_pinned, true);
-    toggle_row(f, "clock", "Show recent", NULL, ID_START_RECENT, cfg.start_show_recent, true);
-    toggle_row(f, "download", "Recently added apps", "In Recent, for a week after they are installed", ID_START_APPS,
+    heading(_("Sections"));
+    toggle_row(f, "pin", _("Show pinned"), NULL, ID_START_PINNED, cfg.start_show_pinned, true);
+    toggle_row(f, "clock", _("Show recent"), NULL, ID_START_RECENT, cfg.start_show_recent, true);
+    toggle_row(f, "download", _("Recently added apps"), _("In Recent, for a week after they are installed"), ID_START_APPS,
                cfg.start_recent_apps, true);
-    toggle_row(f, "document", "Recent files", "In Recent, and in apps' jump lists on Start", ID_START_FILES,
+    toggle_row(f, "document", _("Recent files"), _("In Recent, and in apps' jump lists on Start"), ID_START_FILES,
                cfg.start_recent_files, true);
-    toggle_row(f, "grid", "Show all", NULL, ID_START_ALL, cfg.start_show_all, true);
-    toggle_row(f, "widgets", "Show most used apps", "Atop All in Grid and List; by category, they come first", ID_START_MOST,
+    toggle_row(f, "grid", _("Show all"), NULL, ID_START_ALL, cfg.start_show_all, true);
+    toggle_row(f, "widgets", _("Show most used apps"), _("Atop All in Grid and List; by category, they come first"), ID_START_MOST,
                cfg.start_most_used, true);
 
     space(0, 8);
-    heading("Phone and account");
-    toggle_row(f, "phone", "Show mobile device in Start",
-               have_cmd("kdeconnect-cli") ? "A phone paired with KDE Connect" : "Install KDE Connect to link a phone",
+    heading(_("Phone and account"));
+    toggle_row(f, "phone", _("Show mobile device in Start"),
+               have_cmd("kdeconnect-cli") ? _("A phone paired with KDE Connect") : _("Install KDE Connect to link a phone"),
                ID_START_PHONE, cfg.start_phone, true);
-    toggle_row(f, "user", "Hide your name and picture", NULL, ID_START_HIDE, cfg.start_hide_account, true);
+    toggle_row(f, "user", _("Hide your name and picture"), NULL, ID_START_HIDE, cfg.start_hide_account, true);
 
     space(0, 8);
-    heading("Folders next to the power button");
+    heading(_("Folders next to the power button"));
     for (int i = 0; i < NPLACES; i++)
         toggle_row(f, start_places[i].glyph, start_places[i].label, NULL, ID_START_FOLDER + i,
                    config_has_place(start_places[i].key), true);
 
     space(0, 8);
-    heading("Search");
-    row(f, "globe", "Web search", "What Start's Web results open", 368, engine_control, NULL);
+    heading(_("Search"));
+    row(f, "globe", _("Web search"), _("What Start's Web results open"), 368, engine_control, NULL);
     hidden_apps(f);
     space(0, 8);
 }
@@ -919,16 +943,16 @@ static void page_start(Flow *f)
 static void test_control(float width, const void *data)
 {
     (void)data;
-    if (have_cmd("notify-send")) lay_button(width, 32, ID_TEST, 0, "Send", NULL, true);
-    else right_note(width, "notify-send not installed");
+    if (have_cmd("notify-send")) lay_button(width, 32, ID_TEST, 0, _("Send"), NULL, true);
+    else right_note(width, _("notify-send not installed"));
 }
 
 static void page_notify(Flow *f)
 {
-    heading("Notifications");
-    toggle_row(f, "focus", "Do not disturb", "Keep alerts in the notification center without pop-ups", ID_DND, cfg.dnd,
+    heading(_("Notifications"));
+    toggle_row(f, "focus", _("Do not disturb"), _("Keep alerts in the notification center without pop-ups"), ID_DND, cfg.dnd,
                true);
-    row(f, "bell", "Test notification", "Sends one through the desktop notification service",
+    row(f, "bell", _("Test notification"), "Sends one through the desktop notification service",
         have_cmd("notify-send") ? 108 : 150, test_control, NULL);
 }
 
@@ -949,7 +973,7 @@ static void page_about(Flow *f)
         const char *ver = getenv("LABWC_VER");
         snprintf(session, sizeof session, "labwc%s%s · Wayland", ver && *ver ? " " : "", ver ? ver : "");
     }
-    const char *about = "A desktop drawn with raylib on Wayland";
+    const char *about = _("A desktop drawn with raylib on Wayland");
     int lines = gfx_text_wrap(FW_REGULAR, 12.5f, 0, 0, f->w - 108, 4, BLANK, about);
     Decor head = { .radius = 4, .fill = T.card, .border = 1, .line = T.stroke };
     CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(f->w), FIXED(fmaxf(92, 66 + lines * 17.5f)) }, .childGap = 16 },
@@ -963,29 +987,35 @@ static void page_about(Flow *f)
         }
     }
     space(0, 10);
-    heading("Device");
+    heading(_("Device"));
     char mem[64], disk[64];
-    snprintf(mem, sizeof mem, "%.1f GB", sys.mem_total_gb);
-    snprintf(disk, sizeof disk, "%.0f GB, %.0f GB used", sys.disk_total_gb, sys.disk_used_gb);
+    char total[16], used[16];
+    fmt_number(total, sizeof total, 1, sys.mem_total_gb);
+    snprintf(mem, sizeof mem, _("%s GB"), total);
+    fmt_number(total, sizeof total, 0, sys.disk_total_gb);
+    fmt_number(used, sizeof used, 0, sys.disk_used_gb);
+    snprintf(disk, sizeof disk, _("%s GB, %s GB used"), total, used);
     const struct { const char *k, *v; } rows[] = {
-        { "Device name", host }, { "Operating system", os }, { "Kernel", kernel }, { "Processor", cpu },
-        { "Memory", mem }, { "Storage", disk }, { "Session", session },
+        { _("Device name"), host }, { _("Operating system"), os }, { _("Kernel"), kernel }, { _("Processor"), cpu },
+        { _("Memory"), mem }, { _("Storage"), disk }, { _("Session"), session },
     };
-    bool stacked = f->w < 420; // labels above their values
+    float names = 142; // the column of labels, as wide as the longest translation
+    for (int i = 0; i < 7; i++) names = fmaxf(names, ceilf(gfx_text_w(FW_REGULAR, 12.5f, rows[i].k)) + 16);
+    bool stacked = f->w < names + 278; // labels above their values
     float step = stacked ? 42 : 30;
     Decor card = { .radius = 4, .fill = T.card, .border = 1, .line = T.stroke };
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(f->w), FIXED(14 + 7 * step) },
                                .padding = { 18, 16, stacked ? 12 : 16, 0 } },
                    .custom = lay_decor(card) }) {
         for (int i = 0; i < 7; i++) {
-            const char *value = rows[i].v[0] ? rows[i].v : "Unknown";
+            const char *value = rows[i].v[0] ? rows[i].v : _("Unknown");
             CLAY_AUTO_ID({ .layout = { .layoutDirection = stacked ? TTB : CLAY_LEFT_TO_RIGHT,
                                        .sizing = { GROW, FIXED(step) } } }) {
                 if (stacked) {
                     lay_text(FW_REGULAR, 11.5f, T.text2, rows[i].k);
                     space(0, 5.5f);
                 } else
-                    CLAY_AUTO_ID({ .layout.sizing = { FIXED(142), FIT } }) {
+                    CLAY_AUTO_ID({ .layout.sizing = { FIXED(names), FIT } }) {
                         lay_text(FW_REGULAR, 12.5f, T.text2, rows[i].k);
                     }
                 lay_label(FW_REGULAR, 12.5f, T.text, value);
@@ -997,7 +1027,10 @@ static void page_about(Flow *f)
 
 static bool page_matches(int i)
 {
-    return !find.text[0] || str_match_score(pages[i].label, find.text) || str_match_score(pages[i].keywords, find.text);
+    // By its translated name and keywords, or the English ones.
+    return !find.text[0] || str_match_score(_(pages[i].label), find.text) ||
+           str_match_score(_(pages[i].keywords), find.text) || str_match_score(pages[i].label, find.text) ||
+           str_match_score(pages[i].keywords, find.text);
 }
 
 // The account badge, "Find a setting" and the page list.
@@ -1023,19 +1056,19 @@ static void sidebar(Ui *u, float side, float H)
                                                .padding = { 0, 0, 8, 0 } } }) {
                         lay_label(FW_SEMIBOLD, 14, T.text, user_name());
                         space(0, 5);
-                        lay_text(FW_REGULAR, 12, T.text2, "Local account");
+                        lay_text(FW_REGULAR, 12, T.text2, _("Local account"));
                     }
             }
         if (side == SIDE && !short_window)
             CLAY_AUTO_ID({ .layout.padding = { 8, 8, 4, 8 } }) {
-                LayField field = { .field = &find, .placeholder = "Find a setting", .focused = find_focus, .size = 14,
+                LayField field = { .field = &find, .placeholder = _("Find a setting"), .focused = find_focus, .size = 14,
                                    .pad = 34, .glyph = "search", .glyph_x = 11 };
                 lay_field(side - 16, 32, ID_FIND, field);
             }
         CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .padding = { 8, 8, 0, 0 }, .childGap = 4 } }) {
             for (int i = 0; i < PAGE_COUNT; i++)
                 if (page_matches(i))
-                    app_nav_item(u, side - 16, 36, ID_NAV, i, pages[i].glyph, side == SIDE ? pages[i].label : NULL,
+                    app_nav_item(u, side - 16, 36, ID_NAV, i, pages[i].glyph, side == SIDE ? _(pages[i].label) : NULL,
                                  page == i, pages[i].color);
         }
     }
@@ -1156,7 +1189,7 @@ static void draw(Win *w, Ui *u)
         sidebar(u, side, H);
         CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(view.width), FIXED(H) } } }) {
             CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(56) }, .padding = { (uint16_t)inset, 8, 14, 0 } } }) {
-                lay_label(FW_DISPLAY, 28, T.text, pages[page].label);
+                lay_label(FW_DISPLAY, 28, T.text, _(pages[page].label));
             }
             CLAY(CLAY_ID("view"), { .layout = { .sizing = { GROW, FIXED(view.height) },
                                                 .padding = { (uint16_t)inset, 0, 4, 0 } },
@@ -1242,7 +1275,7 @@ static void click(Ui *u, const Hit *h, const Event *e)
     case ID_BROWSE: {
         char initial[700];
         snprintf(initial, sizeof initial, "%s/", user_dir("PICTURES"));
-        app_prompt("Picture file path", initial, "Use picture", use_wallpaper_path);
+        app_prompt(_("Picture file path"), initial, _("Use picture"), use_wallpaper_path);
         break;
     }
     case ID_ALIGN: cfg.center_taskbar = h->arg == 1; save(); break;
@@ -1339,7 +1372,7 @@ static void click(Ui *u, const Hit *h, const Event *e)
         break;
     }
     case ID_RESETALL:
-        app_confirm("Reset all icons?", "Every app, folder and item goes back to its default icon.", "Reset all", false,
+        app_confirm(_("Reset all icons?"), _("Every app, folder and item goes back to its default icon."), _("Reset all"), false,
                     reset_all);
         break;
     case ID_START_SIZE:
@@ -1362,9 +1395,15 @@ static void click(Ui *u, const Hit *h, const Event *e)
         str_copy(cfg.search_url, sizeof cfg.search_url, engines[h->arg].url);
         save();
         break;
-    case ID_TEST:
-        spawn("notify-send -a Settings -i winlose 'Notifications are working' 'This came through org.freedesktop.Notifications.'");
+    case ID_TEST: {
+        char app[64], title[200], body[300], cmd[700];
+        shell_quote(app, sizeof app, _("Settings"));
+        shell_quote(title, sizeof title, _("Notifications are working"));
+        shell_quote(body, sizeof body, _("This came through org.freedesktop.Notifications."));
+        snprintf(cmd, sizeof cmd, "notify-send -a %s -i winlose %s %s", app, title, body);
+        spawn(cmd);
         break;
+    }
     default:
         if (h->id >= ID_START_FOLDER && h->id < ID_START_FOLDER + NPLACES) {
             const char *key = start_places[h->id - ID_START_FOLDER].key;
@@ -1408,6 +1447,6 @@ static void init(int argc, char **argv)
 }
 
 const AppDef settings_app = {
-    .name = "settings", .title = "Settings", .width = 920, .height = 630, .init = init, .draw = draw, .click = click,
+    .name = "settings", .title = N_("Settings"), .width = 920, .height = 630, .init = init, .draw = draw, .click = click,
     .drag = drag, .key = key, .scroll = scroll_page, .tick = tick,
 };

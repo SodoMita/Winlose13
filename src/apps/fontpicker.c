@@ -50,12 +50,12 @@ static void rebuild(void)
     for (int i = 0; i < nitems; i++) { free(items[i].label); free(items[i].value); }
     nitems = 0;
 
-    if (!search.text[0] || str_icontains("System default sans-serif", search.text))
-        add_item("System default (sans-serif)", "system");
-    if (!search.text[0] || str_icontains("Segoe UI Winlose13", search.text))
-        add_item("Segoe UI (Winlose13)", "segoe");
-    if (!search.text[0] || str_icontains("Inter bundled", search.text))
-        add_item("Inter (bundled)", "inter");
+    if (!search.text[0] || str_icontains("System default sans-serif", search.text) || str_icontains(_("System default (sans-serif)"), search.text))
+        add_item(_("System default (sans-serif)"), "system");
+    if (!search.text[0] || str_icontains("Segoe UI Winlose13", search.text) || str_icontains(_("Segoe UI (Winlose13)"), search.text))
+        add_item(_("Segoe UI (Winlose13)"), "segoe");
+    if (!search.text[0] || str_icontains("Inter bundled", search.text) || str_icontains(_("Inter (bundled)"), search.text))
+        add_item(_("Inter (bundled)"), "inter");
 
     if (FcInit()) {
         FcPattern *pat = FcPatternCreate();
@@ -124,19 +124,19 @@ static void draw(Win *w, Ui *u)
     if (smooth_step(&smooth, &scroll, scroll_max)) app_redraw();
     scroll = fmaxf(0, fminf(scroll, scroll_max));
 
-    const char *cur = (!cfg.font_family[0] || !strcmp(cfg.font_family, "system")) ? "System default"
+    const char *cur = (!cfg.font_family[0] || !strcmp(cfg.font_family, "system")) ? _("System default")
                     : !strcmp(cfg.font_family, "segoe") ? "Segoe UI" : !strcmp(cfg.font_family, "inter") ? "Inter"
                     : cfg.font_family;
 
     lay_begin(u, W, H);
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(W), FIXED(H) }, .padding = { PAD, PAD, PAD, 0 } } }) {
         CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(inner), FIXED(26) }, .childAlignment.y = CENTER_Y } }) {
-            lay_label(FW_SEMIBOLD, 17, T.text, "Font family");
+            lay_label(FW_SEMIBOLD, 17, T.text, _("Font family"));
             lay_space(GROW, FIXED(0));
             lay_label(FW_REGULAR, 12, T.text2, cur);
         }
         lay_space(FIXED(0), FIXED(10));
-        lay_field(inner, 34, ID_FIND, (LayField){ .field = &search, .placeholder = "Search fonts", .focused = true,
+        lay_field(inner, 34, ID_FIND, (LayField){ .field = &search, .placeholder = _("Search fonts"), .focused = true,
                                                   .size = 13.5f, .pad = 34, .glyph = "search", .glyph_x = 11 });
         lay_space(FIXED(0), FIXED(10));
 
@@ -155,18 +155,19 @@ static void draw(Win *w, Ui *u)
                                .custom = lay_decor(row) }) {
                     lay_label(FW_REGULAR, 13.5f, T.text, items[i].label);
                     lay_space(GROW, FIXED(0));
-                    if (current) lay_label(FW_SEMIBOLD, 11.5f, T.accent, "Current");
+                    if (current) lay_label(FW_SEMIBOLD, 11.5f, T.accent, _("Current"));
                 }
             }
             if (!nitems)
-                lay_label_center(FW_REGULAR, 13, T.text2, loading ? "Loading fonts…" : "No fonts match");
+                lay_label_center(FW_REGULAR, 13, T.text2, loading ? _("Loading fonts…") : _("No fonts match"));
         }
 
         CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(inner), FIXED(foot) }, .childGap = 8, .childAlignment.y = CENTER_Y } }) {
-            lay_button(130, 32, ID_DEFAULT, 0, "System default", NULL, false);
+            lay_button(fmaxf(130, ceilf(gfx_text_w(FW_MEDIUM, 13, _("System default"))) + 24), 32, ID_DEFAULT, 0,
+                       _("System default"), NULL, false);
             lay_space(GROW, FIXED(0));
-            lay_button(96, 32, ID_CANCEL, 0, "Close", NULL, false);
-            lay_button(96, 32, ID_APPLY, 0, "Apply", NULL, sel >= 0);
+            lay_button(96, 32, ID_CANCEL, 0, _("Close"), NULL, false);
+            lay_button(96, 32, ID_APPLY, 0, _("Apply"), NULL, sel >= 0);
         }
     }
     lay_end();
@@ -225,7 +226,7 @@ static void init(int argc, char **argv)
 
 const AppDef fontpicker_app = {
     .name = "fontpick",
-    .title = "Font family",
+    .title = N_("Font family"),
     .width = 520,
     .height = 640,
     .init = init,

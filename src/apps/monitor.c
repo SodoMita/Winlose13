@@ -159,7 +159,7 @@ static void kill_selected(int sig)
 {
     if (selected_pid <= 1) return;
     // It stays selected until it is gone, so Shift+Delete can force one that ignored Delete.
-    if (kill(selected_pid, sig) && errno != ESRCH) app_alert("Couldn't end task", strerror(errno));
+    if (kill(selected_pid, sig) && errno != ESRCH) app_alert(_("Couldn't end task"), strerror(errno));
 }
 
 static void force_kill(void) { kill_selected(SIGKILL); }
@@ -170,8 +170,8 @@ static void end_task(void)
         if (procs[i].pid == selected_pid) {
             if (!strcmp(procs[i].name, "labwc") || !strcmp(procs[i].name, "winlose-shell")) {
                 char msg[200];
-                snprintf(msg, sizeof msg, "Ending %s will close your desktop session or its taskbar.", procs[i].name);
-                app_confirm("End a system task?", msg, "End task", true, force_kill);
+                snprintf(msg, sizeof msg, _("Ending %s will close your desktop session or its taskbar."), procs[i].name);
+                app_confirm(_("End a system task?"), msg, _("End task"), true, force_kill);
                 return;
             }
         }
@@ -187,7 +187,13 @@ static void end_task(void)
 #define HEAD_H 46  // column headers
 #define ROW_H 28
 
-static float nav_width(float W) { return W < 640 ? 48 : 176; }
+// Wide enough for the translated tab names, up to a point.
+static float nav_width(float W)
+{
+    if (W < 640) return 48;
+    float text = fmaxf(gfx_text_w(FW_REGULAR, 14, _("Processes")), gfx_text_w(FW_REGULAR, 14, _("Performance")));
+    return fminf(260, fmaxf(176, ceilf(text) + 68));
+}
 
 static void graph(Rectangle r, const float *hist, Color c)
 {
@@ -243,7 +249,8 @@ static void graph_block(const char *title, const char *value, const char *device
         }
         caption(gw, 18, unit, top);
         lay_paint(FIXED(gw), FIXED(gh), paint_graph, &g, sizeof g);
-        caption(gw, 16, TextFormat("%d seconds", (CPU_HISTORY - 1) * 3 / 2), "0");
+        int seconds = (CPU_HISTORY - 1) * 3 / 2;
+        caption(gw, 16, TextFormat(tr_n("%d second", "%d seconds", seconds), seconds), "0");
     }
 }
 
@@ -258,24 +265,29 @@ static void stat_block(float width, const char *label, const char *value)
 
 static void performance(float W, float height)
 {
-    char value[5][48];
+    char value[5][96];
     float load = 0;
     FILE *f = fopen("/proc/loadavg", "r");
     if (f) {
         if (fscanf(f, "%f", &load) != 1) load = 0;
         fclose(f);
     }
-    static const char *label[5] = { "Logical processors", "Processes", "Load (1 min)", "Up time", "Disk used" };
+    const char *label[5] = { _("Logical processors"), _("Processes"), _("Load (1 min)"), _("Up time"), _("Disk used") };
     snprintf(value[0], sizeof value[0], "%ld", sysconf(_SC_NPROCESSORS_ONLN));
     snprintf(value[1], sizeof value[1], "%d", nprocs);
-    snprintf(value[2], sizeof value[2], "%.2f", load);
+    fmt_number(value[2], sizeof value[2], 2, load);
     snprintf(value[3], sizeof value[3], "%ld:%02ld:%02ld", sys.uptime / 3600, sys.uptime % 3600 / 60, sys.uptime % 60);
-    snprintf(value[4], sizeof value[4], "%.0f / %.0f GB", sys.disk_used_gb, sys.disk_total_gb);
+    char used[16], size[16];
+    fmt_number(used, sizeof used, 0, sys.disk_used_gb);
+    fmt_number(size, sizeof size, 0, sys.disk_total_gb);
+    snprintf(value[4], sizeof value[4], _("%s / %s GB"), used, size);
 
     // The figures wrap to fit the width; the graphs take what height is left,
     // side by side in a short, wide window. Whatever still does not fit scrolls.
     float w = W - 32;
-    int cols = (int)(w / 130);
+    float cell = 130; // the widest translated label fits
+    for (int i = 0; i < 5; i++) cell = fmaxf(cell, ceilf(gfx_text_w(FW_REGULAR, 12, label[i])) + 12);
+    int cols = (int)(w / cell);
     cols = cols < 2 ? 2 : cols > 5 ? 5 : cols;
     int rows = (5 + cols - 1) / cols;
     bool beside = W > 640 && height < 440;
@@ -289,11 +301,13 @@ static void performance(float W, float height)
     if (smooth_step(&perf_smooth, &perf_scroll, perf_max)) app_redraw();
     perf_scroll = fminf(perf_scroll, perf_max);
 
-    char cpu[32], mem[64], total[32];
+    char cpu[32], mem[96], total[64];
     snprintf(cpu, sizeof cpu, "%d%%", (int)lroundf(sys.cpu * 100));
-    snprintf(mem, sizeof mem, "%.1f GB (%d%%)", sys.mem_used_gb,
+    fmt_number(used, sizeof used, 1, sys.mem_used_gb);
+    snprintf(mem, sizeof mem, _("%s GB (%d%%)"), used,
              (int)lroundf(sys.mem_total_gb > 0 ? sys.mem_used_gb / sys.mem_total_gb * 100 : 0));
-    snprintf(total, sizeof total, "%.1f GB", sys.mem_total_gb);
+    fmt_number(size, sizeof size, 1, sys.mem_total_gb);
+    snprintf(total, sizeof total, _("%s GB"), size);
     Graph cpu_graph = { sys.cpu_hist, T.accent }, mem_graph = { sys.mem_hist, T.memory };
 
     CLAY(CLAY_ID("perf"), { .layout = { .layoutDirection = TTB, .sizing = { FIXED(W), FIXED(height) },
@@ -301,13 +315,13 @@ static void performance(float W, float height)
                             .clip = { .vertical = true, .childOffset = { 0, -perf_scroll } } }) {
         if (beside)
             CLAY_AUTO_ID({ .layout.childGap = 24 }) {
-                graph_block("CPU", cpu, cpu_model, "% Utilization", "100%", cpu_graph, gw, gh);
-                graph_block("Memory", mem, "", "Memory usage", total, mem_graph, gw, gh);
+                graph_block(_("CPU"), cpu, cpu_model, _("% Utilization"), "100%", cpu_graph, gw, gh);
+                graph_block(_("Memory"), mem, "", _("Memory usage"), total, mem_graph, gw, gh);
             }
         else {
-            graph_block("CPU", cpu, cpu_model, "% Utilization", "100%", cpu_graph, gw, gh);
+            graph_block(_("CPU"), cpu, cpu_model, _("% Utilization"), "100%", cpu_graph, gw, gh);
             lay_space(FIXED(0), FIXED(14));
-            graph_block("Memory", mem, "", "Memory usage", total, mem_graph, gw, gh);
+            graph_block(_("Memory"), mem, "", _("Memory usage"), total, mem_graph, gw, gh);
         }
         lay_space(FIXED(0), FIXED(12));
         for (int row = 0; row < rows; row++)
@@ -380,6 +394,14 @@ static void heat_cell(float width, float v, const char *text)
     }
 }
 
+// One decimal, with the language's separator.
+static const char *decimal(double v)
+{
+    static char out[24];
+    fmt_number(out, sizeof out, 1, v);
+    return out;
+}
+
 static void process_row(Ui *u, const Proc *p, const Columns *c)
 {
     Decor bg = { .hit = ID_ROW, .arg = p->pid,
@@ -407,9 +429,11 @@ static void process_row(Ui *u, const Proc *p, const Columns *c)
             text_cell(c->user_w, T.text2, p->user, false);
         }
         divider(ROW_H);
-        heat_cell(c->cpu_w, p->cpu / 50.0f, TextFormat("%.1f%%", p->cpu));
+        heat_cell(c->cpu_w, p->cpu / 50.0f, TextFormat("%s%%", decimal(p->cpu)));
         divider(ROW_H);
-        heat_cell(c->mem_w, p->mem_mb / 800.0f, TextFormat(c->tight ? "%.0f MB" : "%.1f MB", p->mem_mb));
+        char mb[24];
+        fmt_number(mb, sizeof mb, c->tight ? 0 : 1, p->mem_mb);
+        heat_cell(c->mem_w, p->mem_mb / 800.0f, TextFormat(_("%s MB"), mb));
     }
 }
 
@@ -425,19 +449,19 @@ static void processes(Ui *u, float W, float height)
     scroll = fminf(scroll, scroll_max);
 
     CLAY_AUTO_ID({ .layout.sizing = { FIXED(W), FIXED(HEAD_H) } }) {
-        head_cell(u, c.name, 0, "Name", NULL, false);
+        head_cell(u, c.name, 0, tr_c("column", "Name"), NULL, false);
         if (c.pid) {
             divider(HEAD_H);
             head_cell(u, c.pid_w, 3, "PID", NULL, true);
         }
         if (c.user) {
             divider(HEAD_H);
-            head_cell(u, c.user_w, -1, "User", NULL, false);
+            head_cell(u, c.user_w, -1, tr_c("column", "User"), NULL, false);
         }
         divider(HEAD_H);
-        head_cell(u, c.cpu_w, 1, "CPU", TextFormat("%d%%", (int)lroundf(sys.cpu * 100)), true);
+        head_cell(u, c.cpu_w, 1, _("CPU"), TextFormat("%d%%", (int)lroundf(sys.cpu * 100)), true);
         divider(HEAD_H);
-        head_cell(u, c.mem_w, 2, "Memory", TextFormat("%d%%", (int)lroundf(total_mem)), true);
+        head_cell(u, c.mem_w, 2, _("Memory"), TextFormat("%d%%", (int)lroundf(total_mem)), true);
     }
     CLAY_AUTO_ID({ .layout.sizing = { FIXED(W), FIXED(1) } }) { lay_line(); }
 
@@ -457,11 +481,11 @@ static void title_row(Ui *u, float width)
     CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIXED(TITLE_H) }, .padding = { 16, 8, 7, 0 },
                                .childGap = 4 } }) {
         CLAY_AUTO_ID({ .layout.padding = { 0, 0, 7, 0 } }) {
-            lay_text(FW_SEMIBOLD, 14, T.text, tab ? "Performance" : "Processes");
+            lay_text(FW_SEMIBOLD, 14, T.text, tab ? _("Performance") : _("Processes"));
         }
         lay_space(GROW, FIXED(0));
-        app_command(u, ID_RUN, "plus", labels ? "Run new task" : NULL, false, true);
-        if (!tab) app_command(u, ID_END, "close", labels ? "End task" : NULL, false, selected_pid > 1);
+        app_command(u, ID_RUN, "plus", labels ? _("Run new task") : NULL, false, true);
+        if (!tab) app_command(u, ID_END, "close", labels ? _("End task") : NULL, false, selected_pid > 1);
     }
 }
 
@@ -469,7 +493,7 @@ static void draw(Win *w, Ui *u)
 {
     float W = (float)w->width, H = (float)w->height;
     float nw = nav_width(W), cw = W - nw, ch = H - STRIP_H;
-    LayField filter_field = { .field = &search, .placeholder = "Type a name or PID to search",
+    LayField filter_field = { .field = &search, .placeholder = _("Type a name or PID to search"),
                               .focused = search_focus, .size = 13, .pad = 34, .glyph = "search", .glyph_x = 11 };
 
     lay_begin(u, W, H);
@@ -481,8 +505,8 @@ static void draw(Win *w, Ui *u)
         CLAY_AUTO_ID({ .layout.sizing = { FIXED(W), FIXED(ch) } }) {
             CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(nw), FIXED(ch) },
                                        .padding = { 4, 4, 2, 0 }, .childGap = 4 } }) {
-                app_nav_item(u, nw - 8, 36, ID_TAB, 0, "process", nw > 48 ? "Processes" : NULL, tab == 0, 0);
-                app_nav_item(u, nw - 8, 36, ID_TAB, 1, "performance", nw > 48 ? "Performance" : NULL, tab == 1, 0);
+                app_nav_item(u, nw - 8, 36, ID_TAB, 0, "process", nw > 48 ? _("Processes") : NULL, tab == 0, 0);
+                app_nav_item(u, nw - 8, 36, ID_TAB, 1, "performance", nw > 48 ? _("Performance") : NULL, tab == 1, 0);
             }
             // Oversized by the corner radius, so that only the top left corner shows rounded.
             Decor sheet = { .radius = 8, .fill = T.layer, .border = 1, .line = T.stroke };
@@ -515,7 +539,7 @@ static void click(Ui *u, const Hit *h, const Event *e)
     switch (h->id) {
     case ID_TAB: tab = h->arg; break;
     case ID_END: end_task(); break;
-    case ID_RUN: app_prompt("Run new task", "", "Run", run_task); break;
+    case ID_RUN: app_prompt(_("Run new task"), "", _("Run"), run_task); break;
     case ID_SORT:
         sort_key = h->arg;
         qsort(procs, nprocs, sizeof *procs, compare);
@@ -537,8 +561,8 @@ static void context(Ui *u, const Hit *h, const Event *e)
     if (h->id != ID_ROW) return;
     selected_pid = h->arg;
     MenuItem m[] = {
-        { "End task", "close", "Del", M_END },
-        { "Force quit", "power", "Shift+Del", M_KILL, .danger = true },
+        { _("End task"), "close", "Del", M_END },
+        { _("Force quit"), "power", "Shift+Del", M_KILL, .danger = true },
     };
     app_menu(e->x, e->y, m, 2, menu_action);
 }
@@ -635,7 +659,7 @@ static void init(int argc, char **argv)
 }
 
 const AppDef monitor_app = {
-    .name = "monitor", .title = "Task Manager", .width = 860, .height = 600, .init = init, .draw = draw,
+    .name = "monitor", .title = N_("Task Manager"), .width = 860, .height = 600, .init = init, .draw = draw,
     .press = press, .click = click, .context = context, .key = key, .scroll = scroll_list, .tick = tick,
     .keyboard_menu = keyboard_menu,
 };

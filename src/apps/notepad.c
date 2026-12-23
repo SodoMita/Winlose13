@@ -193,7 +193,8 @@ static void update_title(void)
 {
     char title[400];
     const char *base = strrchr(path, '/');
-    snprintf(title, sizeof title, "%s%s — Notepad", modified ? "• " : "", path[0] ? base + 1 : "Untitled");
+    // i18n: a file's name in the window title
+    snprintf(title, sizeof title, _("%s%s — Notepad"), modified ? "• " : "", path[0] ? base + 1 : _("Untitled"));
     app_set_title(title);
 }
 
@@ -451,7 +452,7 @@ static void ask_line(void)
     for (int i = 0; i < cursor; i++) line += buf[i] == '\n';
     char now[16];
     snprintf(now, sizeof now, "%d", line);
-    app_prompt("Go to line", now, "Go to", go_to_line);
+    app_prompt(_("Go to line"), now, _("Go to"), go_to_line);
 }
 
 static void insert_time(void)
@@ -495,8 +496,8 @@ static void load(const char *p)
     char *data = malloc(MAX_FILE + 1);
     int n = (int)fread(data, 1, MAX_FILE + 1, f);
     fclose(f);
-    if (n > MAX_FILE) app_alert("File too large", "Notepad opens files up to 4 MB.");
-    else if (memchr(data, 0, n)) app_alert("Not a text file", "This file contains binary data.");
+    if (n > MAX_FILE) app_alert(_("File too large"), _("Notepad opens files up to 4 MB."));
+    else if (memchr(data, 0, n)) app_alert(_("Not a text file"), _("This file contains binary data."));
     else {
         int m = 0;
         for (int i = 0; i < n; i++)
@@ -532,7 +533,7 @@ static void save_path(const char *p)
     else if (p[0] != '/') snprintf(full, sizeof full, "%s/%s", user_dir("DOCUMENTS"), p);
     else str_copy(full, sizeof full, p);
     if (!write_to(full)) {
-        app_alert("Couldn't save", full);
+        app_alert(_("Couldn't save"), full);
         quit_after_save = false;
         return;
     }
@@ -549,9 +550,9 @@ static void save_as(void)
     if (path[0]) str_copy(initial, sizeof initial, path);
     else {
         mkdir_p(user_dir("DOCUMENTS"));
-        snprintf(initial, sizeof initial, "%s/Untitled.txt", user_dir("DOCUMENTS"));
+        snprintf(initial, sizeof initial, "%s/%s.txt", user_dir("DOCUMENTS"), _("Untitled"));
     }
-    app_prompt("Save as", initial, "Save", save_path);
+    app_prompt(_("Save as"), initial, _("Save"), save_path);
 }
 
 static void save(void)
@@ -562,7 +563,7 @@ static void save(void)
 
 static void open_path_prompt(const char *p)
 {
-    if (!file_exists(p)) app_alert("File not found", p);
+    if (!file_exists(p)) app_alert(_("File not found"), p);
     else load(p);
 }
 
@@ -570,7 +571,7 @@ static void open_dialog(void)
 {
     char initial[1200];
     snprintf(initial, sizeof initial, "%s/", user_dir("DOCUMENTS"));
-    app_prompt("Open file", initial, "Open", open_path_prompt);
+    app_prompt(_("Open file"), initial, _("Open"), open_path_prompt);
 }
 
 static void new_window(void) { spawn("exec winlose-app notepad"); }
@@ -641,7 +642,7 @@ static void discard_and_quit(void) { app_quit(); }
 static bool close_request(void)
 {
     if (!modified) return true;
-    app_confirm3("Save changes?", path[0] ? path : "This document has not been saved yet.", "Save", "Don't save",
+    app_confirm3(_("Save changes?"), path[0] ? path : _("This document has not been saved yet."), _("Save"), _("Don't save"),
                  save_then_quit, discard_and_quit);
     return false;
 }
@@ -711,15 +712,15 @@ static void follow_cursor(void)
 
 static void menu_bar(Ui *u)
 {
-    static const char *menus[] = { "File", "Edit", "View" };
+    static const char *menus[] = { N_("File"), N_("Edit"), N_("View") };
     CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(MENU_H - 1) }, .padding = { 8, 10, 5, 0 }, .childGap = 4 } }) {
         for (int i = 0; i < 3; i++) {
             Decor item = { .radius = 7, .hit = ID_FILE + i, .fill = ui_hot(u, ID_FILE + i, 0) ? T.card_hover : BLANK };
             CLAY_AUTO_ID({ .layout.padding = { 0, 0, 1, 0 } }) {
-                CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(gfx_text_w(FW_REGULAR, 13, menus[i]) + 22), FIXED(28) },
+                CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(gfx_text_w(FW_REGULAR, 13, _(menus[i])) + 22), FIXED(28) },
                                            .padding = { 11, 0, 7, 0 } },
                                .custom = lay_decor(item) }) {
-                    lay_text(FW_REGULAR, 13, T.text, menus[i]);
+                    lay_text(FW_REGULAR, 13, T.text, _(menus[i]));
                 }
             }
         }
@@ -738,10 +739,10 @@ static void status_bar(float W)
     int chars = 0;
     for (int i = 0; i < len; i++)
         if (((unsigned char)buf[i] & 0xC0) != 0x80) chars++;
-    char where[64], right[64], count[48];
-    snprintf(where, sizeof where, "Ln %d, Col %d", line, col);
-    snprintf(right, sizeof right, "%d%%   %s   UTF-8", (int)lroundf(zoom * 100), wrap ? "Wrap" : "No wrap");
-    snprintf(count, sizeof count, "%d characters", chars);
+    char where[128], right[128], count[128];
+    snprintf(where, sizeof where, _("Ln %d, Col %d"), line, col);
+    snprintf(right, sizeof right, "%d%%   %s   UTF-8", (int)lroundf(zoom * 100), wrap ? _("Wrap") : _("No wrap"));
+    snprintf(count, sizeof count, tr_n("%d character", "%d characters", chars), chars);
     // The character count gives way when the window is too narrow for all three.
     float used = gfx_text_w(FW_REGULAR, 12, where), at = fmaxf(140, 14 + used + 24);
     bool counted = at + gfx_text_w(FW_REGULAR, 12, count) + 16 <= W - 14 - gfx_text_w(FW_REGULAR, 12, right);
@@ -767,7 +768,7 @@ static void find_bar(float W)
                                .padding = CLAY_PADDING_ALL(8), .childGap = 8 },
                    .floating = AT(roundf(W - bw - 16), MENU_H + 6), .custom = lay_decor(panel) }) {
         CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(30) }, .childGap = 2 } }) {
-            lay_field(inner - 4 * 32, 30, ID_WHAT, (LayField){ .field = &finder.what, .placeholder = "Find",
+            lay_field(inner - 4 * 32, 30, ID_WHAT, (LayField){ .field = &finder.what, .placeholder = _("Find"),
                                                              .focused = finder.focus == 1, .size = 13, .pad = 8 });
             lay_icon_button(30, 30, ID_PREV, 0, "chevron-up", 12, true);
             lay_icon_button(30, 30, ID_NEXT, 0, "chevron-down", 12, true);
@@ -776,13 +777,15 @@ static void find_bar(float W)
         }
         if (finder.replace)
             CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(30) }, .childGap = 6 } }) {
-                lay_field(inner - 80 - 90 - 12, 30, ID_WITH, (LayField){ .field = &finder.with, .placeholder = "Replace",
+                float one = fmaxf(80, ceilf(gfx_text_w(FW_MEDIUM, 13, _("Replace"))) + 20);
+                float all = fmaxf(90, ceilf(gfx_text_w(FW_MEDIUM, 13, _("Replace all"))) + 20);
+                lay_field(fmaxf(60, inner - one - all - 12), 30, ID_WITH, (LayField){ .field = &finder.with, .placeholder = _("Replace"),
                                                                         .focused = finder.focus == 2, .size = 13,
                                                                         .pad = 8 });
-                lay_button(80, 30, ID_SWAP, 0, "Replace", NULL, false);
-                lay_button(90, 30, ID_SWAP_ALL, 0, "Replace all", NULL, false);
+                lay_button(one, 30, ID_SWAP, 0, _("Replace"), NULL, false);
+                lay_button(all, 30, ID_SWAP_ALL, 0, _("Replace all"), NULL, false);
             }
-        if (finder.missed) lay_text(FW_REGULAR, 12, T.text2, "No results");
+        if (finder.missed) lay_text(FW_REGULAR, 12, T.text2, _("No results"));
     }
 }
 
@@ -870,38 +873,38 @@ static void open_menu(int id)
     menu_open = id;
     if (id == ID_FILE) {
         MenuItem m[] = {
-            { "New window", "plus", "Ctrl+N", M_NEW },   { "Open…", "folder", "Ctrl+O", M_OPEN },
-            { "Save", "check", "Ctrl+S", M_SAVE },       { "Save as…", "document", "Ctrl+Shift+S", M_SAVE_AS },
-            { .separator = true },                       { "Close", "close", "Ctrl+W", M_EXIT },
+            { _("New window"), "plus", "Ctrl+N", M_NEW },   { _("Open…"), "folder", "Ctrl+O", M_OPEN },
+            { _("Save"), "check", "Ctrl+S", M_SAVE },       { _("Save as…"), "document", "Ctrl+Shift+S", M_SAVE_AS },
+            { .separator = true },                       { _("Close"), "close", "Ctrl+W", M_EXIT },
         };
         app_menu(x, y, m, 6, command);
     } else if (id == ID_EDIT) {
         MenuItem m[] = {
-            { "Undo", "chevron-left", "Ctrl+Z", M_UNDO, .disabled = !nundo },
-            { "Redo", "chevron-right", "Ctrl+Y", M_REDO, .disabled = !nredo },
+            { _("Undo"), "chevron-left", "Ctrl+Z", M_UNDO, .disabled = !nundo },
+            { _("Redo"), "chevron-right", "Ctrl+Y", M_REDO, .disabled = !nredo },
             { .separator = true },
-            { "Cut", "cut", "Ctrl+X", M_CUT, .disabled = !has_selection() },
-            { "Copy", "copy", "Ctrl+C", M_COPY, .disabled = !has_selection() },
-            { "Paste", "paste", "Ctrl+V", M_PASTE },
-            { "Delete", "trash", "Del", M_DELETE, .disabled = !has_selection() },
+            { _("Cut"), "cut", "Ctrl+X", M_CUT, .disabled = !has_selection() },
+            { _("Copy"), "copy", "Ctrl+C", M_COPY, .disabled = !has_selection() },
+            { _("Paste"), "paste", "Ctrl+V", M_PASTE },
+            { _("Delete"), "trash", "Del", M_DELETE, .disabled = !has_selection() },
             { .separator = true },
-            { "Find", "search", "Ctrl+F", M_FIND },
-            { "Find next", "chevron-down", "F3", M_FIND_NEXT },
-            { "Find previous", "chevron-up", "Shift+F3", M_FIND_PREV },
-            { "Replace", "rename", "Ctrl+H", M_REPLACE },
-            { "Go to line", "arrow-up", "Ctrl+G", M_GOTO },
+            { _("Find"), "search", "Ctrl+F", M_FIND },
+            { _("Find next"), "chevron-down", "F3", M_FIND_NEXT },
+            { _("Find previous"), "chevron-up", "Shift+F3", M_FIND_PREV },
+            { _("Replace"), "rename", "Ctrl+H", M_REPLACE },
+            { _("Go to line"), "arrow-up", "Ctrl+G", M_GOTO },
             { .separator = true },
-            { "Select all", "check", "Ctrl+A", M_ALL },
-            { "Time/Date", "clock", "F5", M_TIME },
+            { _("Select all"), "check", "Ctrl+A", M_ALL },
+            { _("Time/Date"), "clock", "F5", M_TIME },
         };
         app_menu(x, y, m, 16, command);
     } else if (id == ID_VIEW) {
         MenuItem m[] = {
-            { "Word wrap", wrap ? "check" : NULL, NULL, M_WRAP },
+            { _("Word wrap"), wrap ? "check" : NULL, NULL, M_WRAP },
             { .separator = true },
-            { "Zoom in", "plus", "Ctrl+=", M_ZOOM_IN },
-            { "Zoom out", "minus", "Ctrl+-", M_ZOOM_OUT },
-            { "Reset zoom", "refresh", "Ctrl+0", M_ZOOM_RESET },
+            { _("Zoom in"), "plus", "Ctrl+=", M_ZOOM_IN },
+            { _("Zoom out"), "minus", "Ctrl+-", M_ZOOM_OUT },
+            { _("Reset zoom"), "refresh", "Ctrl+0", M_ZOOM_RESET },
         };
         app_menu(x, y, m, 5, command);
     }
@@ -935,11 +938,11 @@ static void context(Ui *u, const Hit *h, const Event *e)
 {
     if (h->id != ID_TEXT) return;
     MenuItem m[] = {
-        { "Cut", "cut", "Ctrl+X", M_CUT, .disabled = !has_selection() },
-        { "Copy", "copy", "Ctrl+C", M_COPY, .disabled = !has_selection() },
-        { "Paste", "paste", "Ctrl+V", M_PASTE },
+        { _("Cut"), "cut", "Ctrl+X", M_CUT, .disabled = !has_selection() },
+        { _("Copy"), "copy", "Ctrl+C", M_COPY, .disabled = !has_selection() },
+        { _("Paste"), "paste", "Ctrl+V", M_PASTE },
         { .separator = true },
-        { "Select all", "check", "Ctrl+A", M_ALL },
+        { _("Select all"), "check", "Ctrl+A", M_ALL },
     };
     menu_open = 0;
     app_menu(e->x, e->y, m, 5, command);
@@ -1149,7 +1152,7 @@ static void init(int argc, char **argv)
 }
 
 const AppDef notepad_app = {
-    .name = "notepad", .title = "Notepad", .width = 760, .height = 520, .init = init, .draw = draw, .click = click,
+    .name = "notepad", .title = N_("Notepad"), .retitle = update_title, .width = 760, .height = 520, .init = init, .draw = draw, .click = click,
     .press = press, .drag = drag, .context = context, .key = key, .scroll = scroll_text, .close = close_request,
     .keyboard_menu = keyboard_menu, .menu_nav = menu_nav,
 };

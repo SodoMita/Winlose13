@@ -31,7 +31,7 @@ static struct {
     bool active;
     bool by_key;
     MenuItem items[MAX_MENU];
-    char labels[MAX_MENU][96], hints[MAX_MENU][32];
+    char labels[MAX_MENU][160], hints[MAX_MENU][32];
     int n;
     float x, y;
     Rectangle r;
@@ -605,7 +605,7 @@ void menu_show(float x, float y, const MenuItem *items, int n, MenuAction action
 {
     if (n > MAX_MENU) n = MAX_MENU;
     MenuItem copy[MAX_MENU];
-    char labels[MAX_MENU][96] = { { 0 } }, hints[MAX_MENU][32] = { { 0 } };
+    char labels[MAX_MENU][160] = { { 0 } }, hints[MAX_MENU][32] = { { 0 } };
     for (int i = 0; i < n; i++) { // the caller's strings may not outlive this call
         copy[i] = items[i];
         str_copy(labels[i], sizeof labels[i], items[i].label ? items[i].label : "");

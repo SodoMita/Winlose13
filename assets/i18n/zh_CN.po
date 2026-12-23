@@ -12,33 +12,1621 @@ msgstr ""
 msgid "OK"
 msgstr "确定"
 
-#: src/apps/files.c:627 src/apps/files.c:979
+#: src/apps/app.c:242 src/apps/files.c:1278 src/apps/iconpicker.c:284
+msgid "Cancel"
+msgstr "取消"
+
+#: src/apps/calc.c:32
+msgid "Invalid input"
+msgstr "输入无效"
+
+#: src/apps/calc.c:32
+msgid "Cannot divide by zero"
+msgstr "除数不能为零"
+
+#. between groups of digits, such as "," or a non-breaking space
+#: src/apps/calc.c:191
+msgctxt "digit group separator"
+msgid ","
+msgstr ","
+
+#: src/apps/calc.c:194
+msgctxt "digit grouping"
+msgid "3;3"
+msgstr "3;3"
+
+#. the decimal separator, such as "," in Russian
+#: src/apps/calc.c:206 src/apps/calc.c:238 src/apps/calc.c:348
+msgctxt "decimal separator"
+msgid "."
+msgstr "."
+
+#: src/apps/calc.c:260
+msgid "History"
+msgstr "历史记录"
+
+#: src/apps/calc.c:263
+msgid "Nothing yet"
+msgstr "尚无历史记录"
+
+#: src/apps/calc.c:307
+msgid "Standard"
+msgstr "标准"
+
+#: src/apps/calc.c:399 src/shell/start.c:2043
+msgid "Calculator"
+msgstr "计算器"
+
+#: src/apps/files.c:203 src/shell/desktop.c:563 src/shell/desktop.c:676
+msgid "Desktop"
+msgstr "桌面"
+
+#: src/apps/files.c:203 src/config.c:274 src/shell/start.c:67
+msgid "Documents"
+msgstr "文档"
+
+#: src/apps/files.c:203 src/config.c:275
+msgid "Downloads"
+msgstr "下载"
+
+#: src/apps/files.c:204 src/config.c:277
+msgid "Pictures"
+msgstr "图片"
+
+#: src/apps/files.c:204 src/config.c:276 src/shell/start.c:74
+msgid "Music"
+msgstr "音乐"
+
+#: src/apps/files.c:204 src/config.c:278 src/shell/start.c:74
+msgid "Videos"
+msgstr "视频"
+
+#: src/apps/files.c:206 src/shell/desktop.c:272
+msgid "Trash"
+msgstr "回收站"
+
+#: src/apps/files.c:207 src/pins.c:158 src/shell/desktop.c:270
+msgid "Computer"
+msgstr "此电脑"
+
+#: src/apps/files.c:208
+msgid "Home"
+msgstr "主页"
+
+#: src/apps/files.c:219
+msgid "Save File"
+msgstr "保存文件"
+
+#: src/apps/files.c:219 src/apps/files.c:1261
+msgid "Select Folder"
+msgstr "选择文件夹"
+
+#: src/apps/files.c:219
+msgid "Open File"
+msgstr "打开文件"
+
+#. a folder's name in the window title
+#: src/apps/files.c:222
+msgid "%s — Files"
+msgstr "%s — 文件资源管理器"
+
+#: src/apps/files.c:255
+msgid "Folder not found"
+msgstr "找不到文件夹"
+
+#: src/apps/files.c:259
+msgid "Access denied"
+msgstr "拒绝访问"
+
+#: src/apps/files.c:259
+msgid "You don't have permission to open this folder."
+msgstr "你没有权限打开此文件夹。"
+
+#: src/apps/files.c:390
+msgid "Restore this item to open it."
+msgstr "请先还原此项目再打开。"
+
+#: src/apps/files.c:441
+msgid "Can't move here"
+msgstr "无法移动到此处"
+
+#: src/apps/files.c:441
+msgid "Can't copy here"
+msgstr "无法复制到此处"
+
+#: src/apps/files.c:442
+msgid "The destination folder is inside the folder being moved or copied."
+msgstr "目标文件夹位于要移动或复制的文件夹内。"
+
+#: src/apps/files.c:454
+msgid "Can't paste"
+msgstr "无法粘贴"
+
+#: src/apps/files.c:454 src/shell/desktop.c:710
+msgid "The copied files are no longer there."
+msgstr "复制的文件已不存在。"
+
+#: src/apps/files.c:468
+msgid "Couldn't move to Trash"
+msgstr "无法移到回收站"
+
+#: src/apps/files.c:468
+msgid "Some items are on another drive or are protected."
+msgstr "部分项目位于其他驱动器上或受保护。"
+
+#: src/apps/files.c:497
+msgid "\"%s\" will be permanently deleted. This can't be undone."
+msgstr "“%s”将被永久删除，且无法撤消。"
+
+#: src/apps/files.c:498
+msgid "%d item will be permanently deleted. This can't be undone."
+msgid_plural "%d items will be permanently deleted. This can't be undone."
+msgstr[0] "%d 个项目将被永久删除，且无法撤消。"
+
+#: src/apps/files.c:500
+msgid "Delete permanently?"
+msgstr "永久删除？"
+
+#: src/apps/files.c:500 src/apps/files.c:853 src/apps/files.c:864
+msgid "Delete"
+msgstr "删除"
+
+#: src/apps/files.c:515
+msgctxt "file name suffix"
+msgid "Restored"
+msgstr "已还原"
+
+#: src/apps/files.c:538
+msgid "Empty Trash?"
+msgstr "清空回收站？"
+
+#: src/apps/files.c:538
+msgid "All items in the Trash will be permanently deleted."
+msgstr "回收站中的所有项目将被永久删除。"
+
+#: src/apps/files.c:538
+msgid "Empty"
+msgstr "清空"
+
+#: src/apps/files.c:544
+msgid "Invalid name"
+msgstr "名称无效"
+
+#: src/apps/files.c:544 src/shell/desktop.c:580
+msgid "Names can't be empty or contain \"/\"."
+msgstr "名称不能为空，也不能包含“/”。"
+
+#: src/apps/files.c:556 src/apps/files.c:557 src/shell/desktop.c:563
+msgid "Couldn't rename"
+msgstr "无法重命名"
+
+#: src/apps/files.c:556 src/shell/desktop.c:581
+msgid "An item with that name already exists."
+msgstr "已存在同名项目。"
+
+#: src/apps/files.c:592 src/apps/files.c:1466 src/shell/desktop.c:749
+msgid "New folder"
+msgstr "新建文件夹"
+
+#: src/apps/files.c:592 src/apps/files.c:1467 src/shell/desktop.c:752
+msgid "New text document"
+msgstr "新建文本文档"
+
+#: src/apps/files.c:595
+msgid "Couldn't create the folder"
+msgstr "无法创建文件夹"
+
+#: src/apps/files.c:601
+msgid "Couldn't create the file"
+msgstr "无法创建文件"
+
+#: src/apps/files.c:629
+msgid ""
+"%d item\n"
+"Files total %s"
+msgid_plural ""
+"%d items\n"
+"Files total %s"
+msgstr[0] ""
+"%d 个项目\n"
+"文件总大小：%s"
+
+#: src/apps/files.c:630 src/apps/files.c:1433 src/apps/files.c:1455
+msgid "Properties"
+msgstr "属性"
+
+#: src/apps/files.c:637 src/apps/files.c:991
 msgctxt "file time"
 msgid "%d.%m.%Y %H:%M"
 msgstr "%Y/%m/%d %H:%M"
 
-#: src/apps/notepad.c:465
+#: src/apps/files.c:646 src/apps/files.c:1106
+msgid "%d item"
+msgid_plural "%d items"
+msgstr[0] "%d 个项目"
+
+#: src/apps/files.c:649
+msgid ""
+"Location: %s\n"
+"Contains: %s\n"
+"Modified: %s\n"
+"Permissions: %o"
+msgstr ""
+"位置：%s\n"
+"包含：%s\n"
+"修改时间：%s\n"
+"权限：%o"
+
+#: src/apps/files.c:815 src/apps/iconpicker.c:244
+msgid "Search this folder"
+msgstr "搜索此文件夹"
+
+#: src/apps/files.c:853 src/apps/files.c:863 src/apps/files.c:1430
+msgid "Restore"
+msgstr "还原"
+
+#: src/apps/files.c:854 src/apps/files.c:865 src/apps/files.c:1460
+msgid "Empty Trash"
+msgstr "清空回收站"
+
+#: src/apps/files.c:855 src/apps/files.c:867 src/apps/files.c:870
+msgid "New"
+msgstr "新建"
+
+#: src/apps/files.c:856 src/apps/files.c:879
+msgid "Sort"
+msgstr "排序"
+
+#: src/apps/files.c:856 src/apps/files.c:880 src/apps/notepad.c:715
+msgid "View"
+msgstr "查看"
+
+#: src/apps/files.c:934 src/shell/start.c:2042
+msgctxt "kind"
+msgid "Folder"
+msgstr "文件夹"
+
+#: src/apps/files.c:936 src/shell/start.c:2042
+msgctxt "kind"
+msgid "File"
+msgstr "文件"
+
+#. a file type, such as "PDF file"
+#: src/apps/files.c:938
+msgid "%s file"
+msgstr "%s 文件"
+
+#: src/apps/files.c:1007 src/apps/files.c:1007 src/apps/monitor.c:452
+msgctxt "column"
+msgid "Name"
+msgstr "名称"
+
+#: src/apps/files.c:1013 src/apps/files.c:1013
+msgctxt "column"
+msgid "Modified"
+msgstr "修改日期"
+
+#: src/apps/files.c:1015
+msgctxt "column"
+msgid "Type"
+msgstr "类型"
+
+#: src/apps/files.c:1019 src/apps/files.c:1019
+msgctxt "column"
+msgid "Size"
+msgstr "大小"
+
+#: src/apps/files.c:1028
+msgid "No items match your search"
+msgstr "没有与搜索条件匹配的项目"
+
+#: src/apps/files.c:1029
+msgid "Trash is empty"
+msgstr "回收站为空"
+
+#: src/apps/files.c:1030
+msgid "This folder is empty"
+msgstr "此文件夹为空"
+
+#: src/apps/files.c:1109
+msgid "%d selected"
+msgstr "已选择 %d 个项目"
+
+#: src/apps/files.c:1115
+msgid "%s free"
+msgstr "%s 可用"
+
+#. what dropping the dragged icons on a folder would do
+#: src/apps/files.c:1249 src/shell/desktop.c:436
+msgid "→ Move to %s"
+msgstr "→ 移动到 %s"
+
+#. what dropping the dragged icons on a folder would do
+#: src/apps/files.c:1249 src/shell/desktop.c:436
+msgid "+ Copy to %s"
+msgstr "+ 复制到 %s"
+
+#: src/apps/files.c:1261 src/apps/notepad.c:555 src/apps/notepad.c:645
+msgid "Save"
+msgstr "保存"
+
+#: src/apps/files.c:1261 src/apps/files.c:1440 src/apps/notepad.c:574
+msgid "Open"
+msgstr "打开"
+
+#: src/apps/files.c:1269
+msgid "File name:"
+msgstr "文件名："
+
+#: src/apps/files.c:1273
+msgid "Choose a folder, or select one and press Select Folder."
+msgstr "选择一个文件夹，或选中它后按“选择文件夹”。"
+
+#: src/apps/files.c:1274
+msgid "Select a file to open."
+msgstr "选择要打开的文件。"
+
+#: src/apps/files.c:1372 src/apps/files.c:1551
+msgid "Go to folder"
+msgstr "转到文件夹"
+
+#: src/apps/files.c:1372 src/apps/files.c:1551
+msgid "Go"
+msgstr "转到"
+
+#: src/apps/files.c:1375 src/pins.c:253 src/pins.c:299
+msgid "Folder"
+msgstr "文件夹"
+
+#: src/apps/files.c:1375
+msgid "Text document"
+msgstr "文本文档"
+
+#: src/apps/files.c:1386
+msgid "Name"
+msgstr "名称"
+
+#: src/apps/files.c:1387
+msgid "Date modified"
+msgstr "修改日期"
+
+#: src/apps/files.c:1388 src/shell/start.c:2119
+msgid "Size"
+msgstr "大小"
+
+#: src/apps/files.c:1395 src/apps/settings.c:33
+msgid "Icons"
+msgstr "图标"
+
+#: src/apps/files.c:1396
+msgid "Details"
+msgstr "详细信息"
+
+#: src/apps/files.c:1398 src/apps/files.c:1472
+msgid "Show hidden items"
+msgstr "显示隐藏的项目"
+
+#: src/apps/files.c:1431
+msgid "Delete permanently"
+msgstr "永久删除"
+
+#: src/apps/files.c:1441 src/apps/files.c:1474 src/shell/desktop.c:818
+msgid "Open in Terminal"
+msgstr "在终端中打开"
+
+#: src/apps/files.c:1442
+msgid "Edit in Notepad"
+msgstr "在记事本中编辑"
+
+#: src/apps/files.c:1444 src/apps/notepad.c:886 src/apps/notepad.c:941
+msgid "Cut"
+msgstr "剪切"
+
+#: src/apps/files.c:1445 src/apps/notepad.c:887 src/apps/notepad.c:942
+msgid "Copy"
+msgstr "复制"
+
+#: src/apps/files.c:1447 src/shell/desktop.c:824 src/shell/start.c:1459
+msgid "Rename"
+msgstr "重命名"
+
+#: src/apps/files.c:1448 src/shell/desktop.c:825
+msgid "Move to Trash"
+msgstr "移到回收站"
+
+#: src/apps/files.c:1452 src/shell/desktop.c:837 src/shell/start.c:1473
+msgid "Unpin from Start"
+msgstr "从“开始”屏幕取消固定"
+
+#: src/apps/files.c:1453 src/shell/desktop.c:838 src/shell/start.c:1474
+msgid "Pin to Start"
+msgstr "固定到“开始”屏幕"
+
+#: src/apps/files.c:1454 src/shell/desktop.c:840 src/shell/start.c:1491
+msgid "Change icon…"
+msgstr "更改图标…"
+
+#: src/apps/files.c:1461 src/apps/files.c:1473 src/shell/desktop.c:851
+msgid "Refresh"
+msgstr "刷新"
+
+#: src/apps/files.c:1469 src/apps/notepad.c:888 src/apps/notepad.c:943
+msgid "Paste"
+msgstr "粘贴"
+
+#: src/apps/files.c:1470 src/apps/notepad.c:897 src/apps/notepad.c:945
+msgid "Select all"
+msgstr "全选"
+
+#: src/apps/files.c:1472
+msgid "Hide hidden items"
+msgstr "不显示隐藏的项目"
+
+#: src/apps/files.c:1745 src/shell/taskbar.c:1109
+msgid "Files"
+msgstr "文件资源管理器"
+
+#: src/apps/fontpicker.c:53 src/apps/fontpicker.c:54
+msgid "System default (sans-serif)"
+msgstr "系统默认 (sans-serif)"
+
+#: src/apps/fontpicker.c:55 src/apps/fontpicker.c:56
+msgid "Segoe UI (Winlose13)"
+msgstr "Segoe UI (Winlose13)"
+
+#: src/apps/fontpicker.c:57 src/apps/fontpicker.c:58
+msgid "Inter (bundled)"
+msgstr "Inter（内置）"
+
+#: src/apps/fontpicker.c:127 src/apps/fontpicker.c:166 src/apps/fontpicker.c:167
+msgid "System default"
+msgstr "系统默认"
+
+#: src/apps/fontpicker.c:134 src/apps/fontpicker.c:229 src/apps/settings.c:547
+msgid "Font family"
+msgstr "字体系列"
+
+#: src/apps/fontpicker.c:139
+msgid "Search fonts"
+msgstr "搜索字体"
+
+#: src/apps/fontpicker.c:158
+msgid "Current"
+msgstr "当前"
+
+#: src/apps/fontpicker.c:162
+msgid "Loading fonts…"
+msgstr "正在加载字体…"
+
+#: src/apps/fontpicker.c:162
+msgid "No fonts match"
+msgstr "没有匹配的字体"
+
+#: src/apps/fontpicker.c:169 src/apps/notepad.c:878
+msgid "Close"
+msgstr "关闭"
+
+#: src/apps/fontpicker.c:170 src/apps/iconpicker.c:285
+msgid "Apply"
+msgstr "应用"
+
+#: src/apps/iconpicker.c:22 src/shell/start.c:71 src/shell/start.c:1927
+msgid "All"
+msgstr "全部"
+
+#: src/apps/iconpicker.c:22 src/shell/quick.c:259 src/shell/start.c:67
+msgid "Apps"
+msgstr "应用"
+
+#: src/apps/iconpicker.c:22
+msgid "Places"
+msgstr "位置"
+
+#: src/apps/iconpicker.c:23
+msgid "Devices"
+msgstr "设备"
+
+#: src/apps/iconpicker.c:23
+msgid "File types"
+msgstr "文件类型"
+
+#: src/apps/iconpicker.c:23
+msgid "Actions"
+msgstr "操作"
+
+#: src/apps/iconpicker.c:24
+msgid "Status"
+msgstr "状态"
+
+#: src/apps/iconpicker.c:24
+msgid "Files…"
+msgstr "文件…"
+
+#: src/apps/iconpicker.c:80 src/apps/iconpicker.c:335
+msgid "Up one folder"
+msgstr "上一级文件夹"
+
+#: src/apps/iconpicker.c:134
+msgid "Could not save"
+msgstr "无法保存"
+
+#: src/apps/iconpicker.c:134
+msgid "The choice could not be written to the settings folder."
+msgstr "无法将所选内容写入设置文件夹。"
+
+#: src/apps/iconpicker.c:145
+msgid "Could not install the theme"
+msgstr "无法安装主题"
+
+#: src/apps/iconpicker.c:151
+msgid "Theme installed and in use"
+msgstr "主题已安装并应用"
+
+#: src/apps/iconpicker.c:151
+msgid "Done"
+msgstr "完成"
+
+#: src/apps/iconpicker.c:213 src/apps/iconpicker.c:373
+msgid "Add an icon theme"
+msgstr "添加图标主题"
+
+#: src/apps/iconpicker.c:214
+msgid "Choose a .tar.xz, .tar.gz or .zip archive of an icon theme"
+msgstr "选择图标主题的 .tar.xz、.tar.gz 或 .zip 压缩包"
+
+#: src/apps/iconpicker.c:217
+msgid "Icon for %s"
+msgstr "%s 的图标"
+
+#: src/apps/iconpicker.c:220
+msgid "Now: %s"
+msgstr "当前：%s"
+
+#: src/apps/iconpicker.c:221
+msgid "Now: your own choice"
+msgstr "当前：你的选择"
+
+#: src/apps/iconpicker.c:221
+msgid "Now: the default"
+msgstr "当前：默认"
+
+#: src/apps/iconpicker.c:244
+msgid "Search icons"
+msgstr "搜索图标"
+
+#: src/apps/iconpicker.c:274
+msgid "Loading icons…"
+msgstr "正在加载图标…"
+
+#: src/apps/iconpicker.c:275
+msgid "No icons match"
+msgstr "没有匹配的图标"
+
+#: src/apps/iconpicker.c:276
+msgid "Nothing here matches your search"
+msgstr "此处没有匹配的内容"
+
+#: src/apps/iconpicker.c:277
+msgid "No theme archives here"
+msgstr "此处没有主题压缩包"
+
+#: src/apps/iconpicker.c:277
+msgid "No pictures here"
+msgstr "此处没有图片"
+
+#: src/apps/iconpicker.c:280 src/apps/iconpicker.c:281
+msgid "Use the default"
+msgstr "使用默认值"
+
+#: src/apps/iconpicker.c:285
+msgid "Install"
+msgstr "安装"
+
+#: src/apps/iconpicker.c:385 src/shell/start.c:1548
+msgid "Change icon"
+msgstr "更改图标"
+
+#: src/apps/monitor.c:162
+msgid "Couldn't end task"
+msgstr "无法结束任务"
+
+#: src/apps/monitor.c:173
+msgid "Ending %s will close your desktop session or its taskbar."
+msgstr "结束 %s 将关闭桌面会话或其任务栏。"
+
+#: src/apps/monitor.c:174
+msgid "End a system task?"
+msgstr "结束系统任务？"
+
+#: src/apps/monitor.c:174 src/apps/monitor.c:488 src/apps/monitor.c:564
+msgid "End task"
+msgstr "结束任务"
+
+#: src/apps/monitor.c:194 src/apps/monitor.c:275 src/apps/monitor.c:484
+msgid "Processes"
+msgstr "进程"
+
+#: src/apps/monitor.c:194 src/apps/monitor.c:484 src/apps/monitor.c:509
+msgid "Performance"
+msgstr "性能"
+
+#: src/apps/monitor.c:253
+msgid "%d second"
+msgid_plural "%d seconds"
+msgstr[0] "%d 秒"
+
+#: src/apps/monitor.c:275
+msgid "Logical processors"
+msgstr "逻辑处理器"
+
+#: src/apps/monitor.c:275
+msgid "Load (1 min)"
+msgstr "负载（1 分钟）"
+
+#: src/apps/monitor.c:275 src/shell/widgets.c:120
+msgid "Up time"
+msgstr "运行时间"
+
+#: src/apps/monitor.c:275
+msgid "Disk used"
+msgstr "已用磁盘"
+
+#: src/apps/monitor.c:283 src/shell/widgets.c:89
+msgid "%s / %s GB"
+msgstr "%s / %s GB"
+
+#: src/apps/monitor.c:307
+msgid "%s GB (%d%%)"
+msgstr "%s GB (%d%%)"
+
+#: src/apps/monitor.c:310 src/apps/settings.c:993 src/shell/taskbar.c:294
+msgid "%s GB"
+msgstr "%s GB"
+
+#: src/apps/monitor.c:318 src/apps/monitor.c:322 src/apps/monitor.c:462
+msgid "CPU"
+msgstr "CPU"
+
+#: src/apps/monitor.c:318 src/apps/monitor.c:322
+msgid "% Utilization"
+msgstr "利用率"
+
+#: src/apps/monitor.c:319 src/apps/monitor.c:324 src/apps/monitor.c:464
+msgid "Memory"
+msgstr "内存"
+
+#: src/apps/monitor.c:319 src/apps/monitor.c:324
+msgid "Memory usage"
+msgstr "内存使用量"
+
+#: src/apps/monitor.c:436
+msgid "%s MB"
+msgstr "%s MB"
+
+#: src/apps/monitor.c:459
+msgctxt "column"
+msgid "User"
+msgstr "用户"
+
+#: src/apps/monitor.c:487 src/apps/monitor.c:542
+msgid "Run new task"
+msgstr "运行新任务"
+
+#: src/apps/monitor.c:496
+msgid "Type a name or PID to search"
+msgstr "输入名称或 PID 进行搜索"
+
+#: src/apps/monitor.c:542 src/shell/dialogs.c:171 src/shell/start.c:96
+msgid "Run"
+msgstr "运行"
+
+#: src/apps/monitor.c:565
+msgid "Force quit"
+msgstr "强制结束"
+
+#: src/apps/monitor.c:662 src/shell/dialogs.c:239 src/shell/taskbar.c:1107
+msgid "Task Manager"
+msgstr "任务管理器"
+
+#. a file's name in the window title
+#: src/apps/notepad.c:197
+msgid "%s%s — Notepad"
+msgstr "%s%s — 记事本"
+
+#. a file's name in the window title
+#: src/apps/notepad.c:197 src/apps/notepad.c:553
+msgid "Untitled"
+msgstr "无标题"
+
+#: src/apps/notepad.c:455 src/apps/notepad.c:895
+msgid "Go to line"
+msgstr "转到行"
+
+#: src/apps/notepad.c:455
+msgid "Go to"
+msgstr "转到"
+
+#: src/apps/notepad.c:466
 msgctxt "inserted time"
 msgid "%H:%M %d.%m.%Y"
 msgstr "%H:%M %Y/%-m/%-d"
 
-#: src/apps/notepad.c:465
+#: src/apps/notepad.c:466
 msgctxt "inserted time"
 msgid "%I:%M %p %d.%m.%Y"
 msgstr "%p%I:%M %Y/%-m/%-d"
 
-#: src/apps/settings.c:1071
+#: src/apps/notepad.c:499
+msgid "File too large"
+msgstr "文件过大"
+
+#: src/apps/notepad.c:499
+msgid "Notepad opens files up to 4 MB."
+msgstr "记事本最大支持打开 4 MB 的文件。"
+
+#: src/apps/notepad.c:500
+msgid "Not a text file"
+msgstr "不是文本文件"
+
+#: src/apps/notepad.c:500
+msgid "This file contains binary data."
+msgstr "此文件包含二进制数据。"
+
+#: src/apps/notepad.c:536
+msgid "Couldn't save"
+msgstr "无法保存"
+
+#: src/apps/notepad.c:555
+msgid "Save as"
+msgstr "另存为"
+
+#: src/apps/notepad.c:566
+msgid "File not found"
+msgstr "找不到文件"
+
+#: src/apps/notepad.c:574
+msgid "Open file"
+msgstr "打开文件"
+
+#: src/apps/notepad.c:645
+msgid "Save changes?"
+msgstr "是否保存更改？"
+
+#: src/apps/notepad.c:645
+msgid "This document has not been saved yet."
+msgstr "此文档尚未保存。"
+
+#: src/apps/notepad.c:645
+msgid "Don't save"
+msgstr "不保存"
+
+#: src/apps/notepad.c:715
+msgid "File"
+msgstr "文件"
+
+#: src/apps/notepad.c:715
+msgid "Edit"
+msgstr "编辑"
+
+#: src/apps/notepad.c:743
+msgid "Ln %d, Col %d"
+msgstr "行 %d，列 %d"
+
+#: src/apps/notepad.c:744
+msgid "Wrap"
+msgstr "自动换行"
+
+#: src/apps/notepad.c:744
+msgid "No wrap"
+msgstr "不换行"
+
+#: src/apps/notepad.c:745
+msgid "%d character"
+msgid_plural "%d characters"
+msgstr[0] "%d 个字符"
+
+#: src/apps/notepad.c:771 src/apps/notepad.c:891
+msgid "Find"
+msgstr "查找"
+
+#: src/apps/notepad.c:780 src/apps/notepad.c:782 src/apps/notepad.c:785
+msgid "Replace"
+msgstr "替换"
+
+#: src/apps/notepad.c:781 src/apps/notepad.c:786
+msgid "Replace all"
+msgstr "全部替换"
+
+#: src/apps/notepad.c:788
+msgid "No results"
+msgstr "无结果"
+
+#: src/apps/notepad.c:876
+msgid "New window"
+msgstr "新建窗口"
+
+#: src/apps/notepad.c:876
+msgid "Open…"
+msgstr "打开…"
+
+#: src/apps/notepad.c:877
+msgid "Save as…"
+msgstr "另存为…"
+
+#: src/apps/notepad.c:883
+msgid "Undo"
+msgstr "撤消"
+
+#: src/apps/notepad.c:884
+msgid "Redo"
+msgstr "恢复"
+
+#: src/apps/notepad.c:892
+msgid "Find next"
+msgstr "查找下一个"
+
+#: src/apps/notepad.c:893
+msgid "Find previous"
+msgstr "查找上一个"
+
+#: src/apps/notepad.c:898
+msgid "Time/Date"
+msgstr "时间/日期"
+
+#: src/apps/notepad.c:903
+msgid "Word wrap"
+msgstr "自动换行"
+
+#: src/apps/notepad.c:905
+msgid "Zoom in"
+msgstr "放大"
+
+#: src/apps/notepad.c:906
+msgid "Zoom out"
+msgstr "缩小"
+
+#: src/apps/notepad.c:907
+msgid "Reset zoom"
+msgstr "恢复默认缩放"
+
+#: src/apps/notepad.c:1155
+msgid "Notepad"
+msgstr "记事本"
+
+#: src/apps/photos.c:37 src/apps/photos.c:314 src/shell/start.c:74
+msgid "Photos"
+msgstr "照片"
+
+#. a picture's name in the window title
+#: src/apps/photos.c:43
+msgid "%s — Photos"
+msgstr "%s — 照片"
+
+#: src/apps/photos.c:141
+msgid "Wallpaper changed"
+msgstr "壁纸已更改"
+
+#: src/apps/photos.c:141
+msgid "This picture is now your desktop background."
+msgstr "此图片现已设为桌面背景。"
+
+#: src/apps/photos.c:164
+msgid "This picture can't be opened."
+msgstr "无法打开此图片。"
+
+#: src/apps/photos.c:164
+msgid "There are no pictures in this folder."
+msgstr "此文件夹中没有图片。"
+
+#: src/apps/photos.c:177
+msgid "%d of %d"
+msgstr "第 %d 张，共 %d 张"
+
+#: src/apps/photos.c:208 src/apps/photos.c:209
+msgid "Set as wallpaper"
+msgstr "设为壁纸"
+
+#: src/apps/settings.c:29 src/shell/main.c:246 src/shell/taskbar.c:1105
+msgid "System"
+msgstr "系统"
+
+#: src/apps/settings.c:30
+msgid "display resolution scale brightness night light sound volume mute network wi-fi bluetooth devices"
+msgstr "显示 分辨率 缩放 亮度 夜间模式 声音 音量 静音 网络 无线 蓝牙 设备"
+
+#: src/apps/settings.c:31 src/shell/start.c:86
+msgid "Personalization"
+msgstr "个性化"
+
+#: src/apps/settings.c:32
+msgid "theme mode dark light accent color colour background wallpaper picture font text hinting sharp smooth rendering"
+msgstr "主题 模式 深色 浅色 强调色 颜色 背景 壁纸 图片 字体 文本 微调 清晰 平滑 渲染"
+
+#: src/apps/settings.c:34
+msgid "icon theme kde breeze papirus adwaita install symbols desktop size change custom start button folder trash"
+msgstr "图标 主题 kde breeze papirus adwaita 安装 符号 桌面 大小 更改 自定义 开始按钮 文件夹 回收站"
+
+#: src/apps/settings.c:35
+msgid "Taskbar"
+msgstr "任务栏"
+
+#: src/apps/settings.c:36
+msgid "alignment start center left floating search box task view widgets clock 24-hour seconds date format era"
+msgstr "对齐 开始 居中 靠左 浮动 搜索框 任务视图 小组件 时钟 24小时 秒 日期 格式 纪元"
+
+#: src/apps/settings.c:37 src/shell/start.c:705 src/shell/start.c:1361
+msgid "Start"
+msgstr "开始"
+
+#: src/apps/settings.c:38
+msgid "menu size small large pinned recent recommended files apps all most used folders power phone account name picture web search engine"
+msgstr "菜单 大小 小 大 固定 最近 推荐 文件 应用 全部 最常用 文件夹 电源 手机 账户 姓名 头像 网页 搜索引擎"
+
+#: src/apps/settings.c:40 src/apps/settings.c:951 src/shell/center.c:115
+msgid "Notifications"
+msgstr "通知"
+
+#: src/apps/settings.c:40
+msgid "do not disturb focus alerts test"
+msgstr "请勿打扰 专注 提醒 测试"
+
+#: src/apps/settings.c:41
+msgid "Time & language"
+msgstr "时间和语言"
+
+#: src/apps/settings.c:41
+msgid "display language translation locale region english"
+msgstr "显示语言 翻译 区域设置 地区 英语"
+
+#: src/apps/settings.c:42
+msgid "About"
+msgstr "关于"
+
+#: src/apps/settings.c:43
+msgid "device name operating system kernel processor memory storage session version"
+msgstr "设备名称 操作系统 内核 处理器 内存 存储 会话 版本"
+
+#: src/apps/settings.c:141
+msgid "Picture not found"
+msgstr "找不到图片"
+
+#: src/apps/settings.c:242
+msgid "On"
+msgstr "开"
+
+#: src/apps/settings.c:242
+msgid "Off"
+msgstr "关"
+
+#: src/apps/settings.c:250
+msgid "Not available"
+msgstr "不可用"
+
+#: src/apps/settings.c:278 src/apps/settings.c:572
+msgid "Display"
+msgstr "显示"
+
+#: src/apps/settings.c:284
+msgid "Display %d"
+msgstr "显示器 %d"
+
+#: src/apps/settings.c:286
+msgid ", %d Hz"
+msgstr "，%d Hz"
+
+#: src/apps/settings.c:287
+msgid "%d × %d%s, scale %d00%%%s%s"
+msgstr "%d × %d%s，缩放 %d00%%%s%s"
+
+#: src/apps/settings.c:290
+msgid "Brightness"
+msgstr "亮度"
+
+#: src/apps/settings.c:290
+msgid "Built-in display"
+msgstr "内置显示器"
+
+#: src/apps/settings.c:290
+msgid "No backlight control"
+msgstr "无法控制背光"
+
+#: src/apps/settings.c:292 src/shell/quick.c:105
+msgid "Night light"
+msgstr "夜间模式"
+
+#: src/apps/settings.c:292
+msgid "Warmer colors that are easier on the eyes"
+msgstr "更温和、更护眼的色彩"
+
+#: src/apps/settings.c:296
+msgid "Sound"
+msgstr "声音"
+
+#: src/apps/settings.c:297
+msgid "Volume"
+msgstr "音量"
+
+#: src/apps/settings.c:298
+msgid "Default output · %s"
+msgstr "默认输出 · %s"
+
+#: src/apps/settings.c:298
+msgid "No audio device found"
+msgstr "未找到音频设备"
+
+#: src/apps/settings.c:302
+msgid "Network & devices"
+msgstr "网络和设备"
+
+#: src/apps/settings.c:304
+msgid "Connected · %s"
+msgstr "已连接 · %s"
+
+#: src/apps/settings.c:305
+msgid "Not connected"
+msgstr "未连接"
+
+#: src/apps/settings.c:306 src/config.c:279 src/shell/widgets.c:120
+msgid "Network"
+msgstr "网络"
+
+#: src/apps/settings.c:307 src/shell/quick.c:105 src/sys.c:120
+msgid "Wi-Fi"
+msgstr "WLAN"
+
+#: src/apps/settings.c:307
+msgid "Wireless networking"
+msgstr "无线网络"
+
+#: src/apps/settings.c:308 src/shell/quick.c:105
+msgid "Bluetooth"
+msgstr "蓝牙"
+
+#: src/apps/settings.c:308
+msgid "Wireless devices"
+msgstr "无线设备"
+
+#: src/apps/settings.c:354 src/apps/settings.c:703
+msgid "Browse…"
+msgstr "浏览…"
+
+#: src/apps/settings.c:377
+msgid "Fill"
+msgstr "填充"
+
+#: src/apps/settings.c:377
+msgid "Fit"
+msgstr "适应"
+
+#: src/apps/settings.c:377
+msgid "Crop H"
+msgstr "裁左右"
+
+#: src/apps/settings.c:377
+msgid "Crop V"
+msgstr "裁上下"
+
+#: src/apps/settings.c:378
+msgid "Inertia"
+msgstr "惯性"
+
+#: src/apps/settings.c:378 src/apps/settings.c:385
+msgid "Smooth"
+msgstr "平滑"
+
+#: src/apps/settings.c:379 src/apps/settings.c:380
+msgid "Small"
+msgstr "小"
+
+#: src/apps/settings.c:379
+msgid "Medium"
+msgstr "中"
+
+#: src/apps/settings.c:379 src/apps/settings.c:380
+msgid "Large"
+msgstr "大"
+
+#: src/apps/settings.c:380
+msgid "Automatic"
+msgstr "自动"
+
+#: src/apps/settings.c:381
+msgid "Left"
+msgstr "靠左"
+
+#: src/apps/settings.c:381
+msgid "Center"
+msgstr "居中"
+
+#: src/apps/settings.c:385
+msgctxt "font rendering"
+msgid "System"
+msgstr "系统"
+
+#: src/apps/settings.c:385
+msgid "Sharp"
+msgstr "锐利"
+
+#: src/apps/settings.c:401 src/apps/settings.c:401
+msgid "All displays"
+msgstr "所有显示器"
+
+#: src/apps/settings.c:519
+msgid "Mode"
+msgstr "模式"
+
+#: src/apps/settings.c:529
+msgid "Dark"
+msgstr "深色"
+
+#: src/apps/settings.c:529
+msgid "Light"
+msgstr "浅色"
+
+#: src/apps/settings.c:536
+msgid "Accent color"
+msgstr "主题色"
+
+#: src/apps/settings.c:546
+msgid "Text"
+msgstr "文本"
+
+#: src/apps/settings.c:548
+msgid "System uses your desktop font. Segoe UI and Inter are the built-in choices."
+msgstr "“系统”使用桌面字体。内置选项为 Segoe UI 和 Inter。"
+
+#: src/apps/settings.c:550
+msgid "Font rendering"
+msgstr "字体渲染"
+
+#: src/apps/settings.c:551
+msgid "System follows your font settings and hinting. Sharp has no hinting; Smooth is SDF-like."
+msgstr "“系统”遵循你的字体设置和微调；“锐利”不做微调；“平滑”类似 SDF 渲染。"
+
+#: src/apps/settings.c:553
+msgid "Scrolling"
+msgstr "滚动"
+
+#: src/apps/settings.c:554
+msgid "Inertia coasts after a wheel scroll. Smooth eases to a stop."
+msgstr "“惯性”在滚轮停止后继续滑动；“平滑”缓缓停止。"
+
+#: src/apps/settings.c:556
+msgid "Scroll force"
+msgstr "滚动力度"
+
+#: src/apps/settings.c:557
+msgid "Impulse per wheel unit (px/s)."
+msgstr "每个滚轮单位的冲量（像素/秒）。"
+
+#: src/apps/settings.c:559
+msgid "Scroll drag"
+msgstr "滚动阻力"
+
+#: src/apps/settings.c:560
+msgid "Exponential decay rate (1/s). Higher = stops sooner."
+msgstr "指数衰减率（1/秒）。越大停得越快。"
+
+#: src/apps/settings.c:562
+msgid "Scroll weight"
+msgstr "滚动惯量"
+
+#: src/apps/settings.c:563
+msgid "Mass. Higher = more resistance to force."
+msgstr "质量。越大越难推动。"
+
+#: src/apps/settings.c:565
+msgid "Scroll smoothing"
+msgstr "滚动平滑"
+
+#: src/apps/settings.c:566
+msgid "Force smoothing time (s). 0 = instant, higher = smoother."
+msgstr "力度平滑时间（秒）。0 = 即时，越大越平滑。"
+
+#: src/apps/settings.c:571
+msgid "Background"
+msgstr "背景"
+
+#: src/apps/settings.c:572
+msgid "Choose which display to configure. \"All displays\" sets the default."
+msgstr "选择要配置的显示器。“所有显示器”设置默认值。"
+
+#: src/apps/settings.c:586
+msgid "Choose a picture"
+msgstr "选择图片"
+
+#: src/apps/settings.c:586
+msgid "WebP, PNG or JPEG — also picks up files in Pictures"
+msgstr "WebP、PNG 或 JPEG——“图片”文件夹中的文件也会列出"
+
+#: src/apps/settings.c:588
+msgid "Wallpaper fit"
+msgstr "壁纸契合度"
+
+#: src/apps/settings.c:588
+msgid "Fill crops to cover. Fit shows the whole image. Crop H crops left/right, Crop V crops top/bottom."
+msgstr "“填充”裁剪以铺满；“适应”显示整张图片；“裁左右”裁剪两侧；“裁上下”裁剪上下。"
+
+#: src/apps/settings.c:590
+msgid "Show wallpaper"
+msgstr "显示壁纸"
+
+#: src/apps/settings.c:590
+msgid "Display the wallpaper background"
+msgstr "显示壁纸背景"
+
+#: src/apps/settings.c:681
+msgid "Could not remove the theme"
+msgstr "无法删除主题"
+
+#: src/apps/settings.c:681
+msgid "Its folder could not be moved to the Trash."
+msgstr "无法将其文件夹移到回收站。"
+
+#: src/apps/settings.c:692
+msgid "Remove %.80s?"
+msgstr "删除“%.80s”？"
+
+#: src/apps/settings.c:695
+msgid "The theme is moved to the Trash, and the built-in icons are used instead."
+msgstr "主题将移到回收站，并改用内置图标。"
+
+#: src/apps/settings.c:696
+msgid "The theme is moved to the Trash."
+msgstr "主题将移到回收站。"
+
+#: src/apps/settings.c:697
+msgid "Remove"
+msgstr "删除"
+
+#: src/apps/settings.c:742
+msgid "Built-in art"
+msgstr "内置图案"
+
+#: src/apps/settings.c:753
+msgid "Reset"
+msgstr "重置"
+
+#: src/apps/settings.c:761
+msgid "Icon theme"
+msgstr "图标主题"
+
+#: src/apps/settings.c:765
+msgid "Add a theme"
+msgstr "添加主题"
+
+#: src/apps/settings.c:765
+msgid "Install a .tar.xz, .tar.gz or .zip file, such as one from the KDE Store"
+msgstr "安装 .tar.xz、.tar.gz 或 .zip 文件，例如来自 KDE Store 的主题"
+
+#: src/apps/settings.c:769
+msgid "Options"
+msgstr "选项"
+
+#: src/apps/settings.c:770
+msgid "Theme icons in menus and toolbars"
+msgstr "菜单和工具栏使用主题图标"
+
+#: src/apps/settings.c:771
+msgid "The taskbar, menus and toolbars use the theme's symbols"
+msgstr "任务栏、菜单和工具栏使用主题的符号图标"
+
+#: src/apps/settings.c:771
+msgid "Choose an icon theme first"
+msgstr "请先选择图标主题"
+
+#: src/apps/settings.c:773
+msgid "Show desktop icons"
+msgstr "显示桌面图标"
+
+#: src/apps/settings.c:773
+msgid "Show icons and folders on the desktop"
+msgstr "在桌面上显示图标和文件夹"
+
+#: src/apps/settings.c:774
+msgid "Desktop icon size"
+msgstr "桌面图标大小"
+
+#: src/apps/settings.c:777
+msgid "Single icons"
+msgstr "单个图标"
+
+#: src/apps/settings.c:788
+msgid "For any other app or folder, right-click it and choose Change icon."
+msgstr "对于其他应用或文件夹，请右键单击并选择“更改图标”。"
+
+#: src/apps/settings.c:795
+msgid "Your icons"
+msgstr "你的图标"
+
+#: src/apps/settings.c:797 src/apps/settings.c:1374
+msgid "Reset all"
+msgstr "全部重置"
+
+#: src/apps/settings.c:829 src/apps/settings.c:906
+msgid "Layout"
+msgstr "布局"
+
+#: src/apps/settings.c:830
+msgid "Taskbar alignment"
+msgstr "任务栏对齐方式"
+
+#: src/apps/settings.c:830
+msgid "Where Start and your apps sit"
+msgstr "“开始”和应用的位置"
+
+#: src/apps/settings.c:831
+msgid "Floating taskbar"
+msgstr "浮动任务栏"
+
+#: src/apps/settings.c:831
+msgid "Rounded islands instead of an edge-to-edge bar"
+msgstr "使用圆角浮岛代替通栏任务栏"
+
+#: src/apps/settings.c:835
+msgid "Items"
+msgstr "项目"
+
+#: src/apps/settings.c:836 src/apps/settings.c:936 src/shell/taskbar.c:310
+msgid "Search"
+msgstr "搜索"
+
+#: src/apps/settings.c:836
+msgid "Search box next to Start"
+msgstr "“开始”按钮旁的搜索框"
+
+#: src/apps/settings.c:837 src/shell/start.c:99
+msgid "Task view"
+msgstr "任务视图"
+
+#: src/apps/settings.c:837
+msgid "Overview button (Super+Tab)"
+msgstr "概览按钮 (Super+Tab)"
+
+#: src/apps/settings.c:838 src/shell/taskbar.c:561
+msgid "Widgets"
+msgstr "小组件"
+
+#: src/apps/settings.c:838
+msgid "Live system stats (Super+W)"
+msgstr "实时系统状态 (Super+W)"
+
+#: src/apps/settings.c:839 src/shell/taskbar.c:1080
+msgid "24-hour clock"
+msgstr "24 小时制"
+
+#: src/apps/settings.c:840 src/shell/taskbar.c:1081
+msgid "Show seconds"
+msgstr "显示秒"
+
+#: src/apps/settings.c:840
+msgid "Display seconds in the taskbar clock"
+msgstr "在任务栏时钟中显示秒"
+
+#: src/apps/settings.c:841 src/shell/taskbar.c:1082
+msgid "Show date"
+msgstr "显示日期"
+
+#: src/apps/settings.c:841
+msgid "Display the date under the clock in the taskbar"
+msgstr "在任务栏时钟下方显示日期"
+
+#: src/apps/settings.c:842
+msgid "Show era label"
+msgstr "显示纪元标签"
+
+#: src/apps/settings.c:842
+msgid "Year offset %+lld%s%s"
+msgstr "年份偏移 %+lld%s%s"
+
+#: src/apps/settings.c:844
+msgid "Date format"
+msgstr "日期格式"
+
+#: src/apps/settings.c:844
+msgid "strftime format, e.g. %d.%m.%Y (empty = default)"
+msgstr "strftime 格式，例如 %d.%m.%Y（留空为默认）"
+
+#: src/apps/settings.c:882
+msgid "Show"
+msgstr "显示"
+
+#: src/apps/settings.c:896 src/shell/start.c:1361
+msgid "Hidden from Start"
+msgstr "已从“开始”隐藏"
+
+#: src/apps/settings.c:899
+msgid "Not installed"
+msgstr "未安装"
+
+#: src/apps/settings.c:907
+msgid "Start size"
+msgstr "“开始”菜单大小"
+
+#: src/apps/settings.c:907
+msgid "Automatic follows the screen: Large from 1440 x 900"
+msgstr "“自动”取决于屏幕：1440 x 900 起为大"
+
+#: src/apps/settings.c:911
+msgid "Sections"
+msgstr "分区"
+
+#: src/apps/settings.c:912
+msgid "Show pinned"
+msgstr "显示固定项"
+
+#: src/apps/settings.c:913
+msgid "Show recent"
+msgstr "显示最近项"
+
+#: src/apps/settings.c:914
+msgid "Recently added apps"
+msgstr "最近添加的应用"
+
+#: src/apps/settings.c:914
+msgid "In Recent, for a week after they are installed"
+msgstr "安装后一周内显示在“最近”中"
+
+#: src/apps/settings.c:916
+msgid "Recent files"
+msgstr "最近使用的文件"
+
+#: src/apps/settings.c:916
+msgid "In Recent, and in apps' jump lists on Start"
+msgstr "显示在“最近”中以及“开始”里应用的跳转列表中"
+
+#: src/apps/settings.c:918 src/shell/start.c:1877
+msgid "Show all"
+msgstr "显示全部"
+
+#: src/apps/settings.c:919
+msgid "Show most used apps"
+msgstr "显示最常用的应用"
+
+#: src/apps/settings.c:919
+msgid "Atop All in Grid and List; by category, they come first"
+msgstr "网格和列表视图中位于“全部”上方；按类别时排在前面"
+
+#: src/apps/settings.c:923
+msgid "Phone and account"
+msgstr "手机和账户"
+
+#: src/apps/settings.c:924
+msgid "Show mobile device in Start"
+msgstr "在“开始”中显示移动设备"
+
+#: src/apps/settings.c:925
+msgid "A phone paired with KDE Connect"
+msgstr "通过 KDE Connect 配对的手机"
+
+#: src/apps/settings.c:925
+msgid "Install KDE Connect to link a phone"
+msgstr "安装 KDE Connect 以连接手机"
+
+#: src/apps/settings.c:927
+msgid "Hide your name and picture"
+msgstr "隐藏姓名和头像"
+
+#: src/apps/settings.c:930
+msgid "Folders next to the power button"
+msgstr "电源按钮旁的文件夹"
+
+#: src/apps/settings.c:937
+msgid "Web search"
+msgstr "网页搜索"
+
+#: src/apps/settings.c:937
+msgid "What Start's Web results open"
+msgstr "“开始”中网页结果的打开方式"
+
+#: src/apps/settings.c:945
+msgid "Send"
+msgstr "发送"
+
+#: src/apps/settings.c:946
+msgid "notify-send not installed"
+msgstr "未安装 notify-send"
+
+#: src/apps/settings.c:952
+msgid "Do not disturb"
+msgstr "请勿打扰"
+
+#: src/apps/settings.c:952
+msgid "Keep alerts in the notification center without pop-ups"
+msgstr "提醒保留在通知中心，不弹出"
+
+#: src/apps/settings.c:954
+msgid "Test notification"
+msgstr "测试通知"
+
+#: src/apps/settings.c:975
+msgid "A desktop drawn with raylib on Wayland"
+msgstr "基于 Wayland、使用 raylib 绘制的桌面"
+
+#: src/apps/settings.c:989 src/shell/quick.c:163
+msgid "Device"
+msgstr "设备"
+
+#: src/apps/settings.c:996
+msgid "%s GB, %s GB used"
+msgstr "%s GB，已使用 %s GB"
+
+#: src/apps/settings.c:998
+msgid "Device name"
+msgstr "设备名称"
+
+#: src/apps/settings.c:998
+msgid "Operating system"
+msgstr "操作系统"
+
+#: src/apps/settings.c:998
+msgid "Kernel"
+msgstr "内核"
+
+#: src/apps/settings.c:998
+msgid "Processor"
+msgstr "处理器"
+
+#: src/apps/settings.c:999 src/shell/widgets.c:100
+msgid "Storage"
+msgstr "存储"
+
+#: src/apps/settings.c:999
+msgid "Session"
+msgstr "会话"
+
+#: src/apps/settings.c:1010
+msgid "Unknown"
+msgstr "未知"
+
+#: src/apps/settings.c:1058
+msgid "Local account"
+msgstr "本地账户"
+
+#: src/apps/settings.c:1063
+msgid "Find a setting"
+msgstr "查找设置"
+
+#: src/apps/settings.c:1103
 msgid "Display language"
 msgstr "显示语言"
 
-#: src/apps/settings.c:1075
+#: src/apps/settings.c:1107
 msgid "Use the system language"
 msgstr "使用系统语言"
 
 #. apps outside Winlose13 follow the language too
-#: src/apps/settings.c:1079 src/apps/settings.c:1080
+#: src/apps/settings.c:1111 src/apps/settings.c:1112
 msgid "Other apps started from the desktop use this language too."
 msgstr "从桌面启动的其他应用也使用此语言。"
+
+#: src/apps/settings.c:1277
+msgid "Picture file path"
+msgstr "图片文件路径"
+
+#: src/apps/settings.c:1277
+msgid "Use picture"
+msgstr "使用图片"
+
+#: src/apps/settings.c:1374
+msgid "Reset all icons?"
+msgstr "重置所有图标？"
+
+#: src/apps/settings.c:1374
+msgid "Every app, folder and item goes back to its default icon."
+msgstr "所有应用、文件夹和项目都将恢复默认图标。"
+
+#: src/apps/settings.c:1399 src/apps/settings.c:1449 src/config.c:272
+msgid "Settings"
+msgstr "设置"
+
+#: src/apps/settings.c:1400
+msgid "Notifications are working"
+msgstr "通知工作正常"
+
+#: src/apps/settings.c:1401
+msgid "This came through org.freedesktop.Notifications."
+msgstr "此通知经由 org.freedesktop.Notifications 发送。"
 
 #: src/audio.c:538 src/audio.c:678
 msgid "Stream %u"
@@ -64,37 +1652,9 @@ msgstr "默认输出"
 msgid "Install alsa-utils to control ALSA and JACK volume"
 msgstr "安装 alsa-utils 以控制 ALSA 和 JACK 的音量"
 
-#: src/config.c:272 src/shell/start.c:67 src/shell/start.c:71
-msgid "Settings"
-msgstr "设置"
-
 #: src/config.c:273
 msgid "File Explorer"
 msgstr "文件资源管理器"
-
-#: src/config.c:274 src/shell/start.c:67 src/shell/start.c:71
-msgid "Documents"
-msgstr "文档"
-
-#: src/config.c:275
-msgid "Downloads"
-msgstr "下载"
-
-#: src/config.c:276 src/shell/start.c:74
-msgid "Music"
-msgstr "音乐"
-
-#: src/config.c:277
-msgid "Pictures"
-msgstr "图片"
-
-#: src/config.c:278 src/shell/start.c:74
-msgid "Videos"
-msgstr "视频"
-
-#: src/config.c:279 src/shell/widgets.c:120
-msgid "Network"
-msgstr "网络"
 
 #: src/config.c:280
 msgid "Personal folder"
@@ -377,12 +1937,6 @@ msgctxt "time"
 msgid "%I:%M %p"
 msgstr "%p%I:%M"
 
-#. the decimal separator, such as "," in Russian
-#: src/format.c:112
-msgctxt "decimal separator"
-msgid "."
-msgstr "."
-
 #: src/format.c:118
 msgctxt "size"
 msgid "B"
@@ -437,20 +1991,8 @@ msgstr "tar 或 unzip 无法打开此文件。"
 msgid "There is no icon theme (a folder with index.theme) in this archive."
 msgstr "此压缩包中没有图标主题（包含 index.theme 的文件夹）。"
 
-#: src/pins.c:158 src/shell/desktop.c:270
-msgid "Computer"
-msgstr "此电脑"
-
-#: src/pins.c:253 src/pins.c:299
-msgid "Folder"
-msgstr "文件夹"
-
 #: src/shell/center.c:82 src/shell/toast.c:171
 msgid "Notification"
-msgstr "通知"
-
-#: src/shell/center.c:115 src/shell/start.c:2355
-msgid "Notifications"
 msgstr "通知"
 
 #: src/shell/center.c:122 src/shell/clipboard.c:420 src/shell/clipboard_x11.c:88
@@ -499,36 +2041,6 @@ msgstr "复制内容后会显示在这里。"
 msgid "(empty)"
 msgstr "（空）"
 
-#: src/shell/desktop.c:272
-msgid "Trash"
-msgstr "回收站"
-
-#. what dropping the dragged icons on a folder would do
-#: src/shell/desktop.c:436
-msgid "+ Copy to %s"
-msgstr "+ 复制到 %s"
-
-#. what dropping the dragged icons on a folder would do
-#: src/shell/desktop.c:436
-msgid "→ Move to %s"
-msgstr "→ 移动到 %s"
-
-#: src/shell/desktop.c:563 src/shell/desktop.c:676 src/shell/desktop.c:708
-msgid "Desktop"
-msgstr "桌面"
-
-#: src/shell/desktop.c:563
-msgid "Couldn't rename"
-msgstr "无法重命名"
-
-#: src/shell/desktop.c:580
-msgid "Names can't be empty or contain \"/\"."
-msgstr "名称不能为空，也不能包含“/”。"
-
-#: src/shell/desktop.c:581
-msgid "An item with that name already exists."
-msgstr "已存在同名项目。"
-
 #: src/shell/desktop.c:661 src/shell/desktop.c:661 src/shell/desktop.c:662
 msgid "Pasted image"
 msgstr "粘贴的图片"
@@ -553,65 +2065,9 @@ msgstr "无法粘贴到此处"
 msgid "A folder can't be pasted into itself."
 msgstr "文件夹不能粘贴到其自身内部。"
 
-#: src/shell/desktop.c:710
-msgid "The copied files are no longer there."
-msgstr "复制的文件已不存在。"
-
-#: src/shell/desktop.c:749 src/shell/desktop.c:854
-msgid "New folder"
-msgstr "新建文件夹"
-
-#: src/shell/desktop.c:752 src/shell/desktop.c:855
-msgid "New text document"
-msgstr "新建文本文档"
-
 #: src/shell/desktop.c:801
 msgid "Size: %s"
 msgstr "大小：%s"
-
-#: src/shell/desktop.c:803 src/shell/desktop.c:841
-msgid "Properties"
-msgstr "属性"
-
-#: src/shell/desktop.c:817 src/shell/start.c:1458 src/shell/start.c:1469
-msgid "Open"
-msgstr "打开"
-
-#: src/shell/desktop.c:818 src/shell/desktop.c:856
-msgid "Open in Terminal"
-msgstr "在终端中打开"
-
-#: src/shell/desktop.c:821
-msgid "Cut"
-msgstr "剪切"
-
-#: src/shell/desktop.c:822
-msgid "Copy"
-msgstr "复制"
-
-#: src/shell/desktop.c:824 src/shell/start.c:1459
-msgid "Rename"
-msgstr "重命名"
-
-#: src/shell/desktop.c:825
-msgid "Move to Trash"
-msgstr "移到回收站"
-
-#: src/shell/desktop.c:829
-msgid "Empty Trash"
-msgstr "清空回收站"
-
-#: src/shell/desktop.c:837 src/shell/start.c:1473 src/shell/start.c:1477
-msgid "Unpin from Start"
-msgstr "从“开始”屏幕取消固定"
-
-#: src/shell/desktop.c:838 src/shell/start.c:1474 src/shell/start.c:1542
-msgid "Pin to Start"
-msgstr "固定到“开始”屏幕"
-
-#: src/shell/desktop.c:840 src/shell/start.c:1491 src/shell/taskbar.c:1040
-msgid "Change icon…"
-msgstr "更改图标…"
 
 #: src/shell/desktop.c:846
 msgid "Large icons"
@@ -628,14 +2084,6 @@ msgstr "小图标"
 #: src/shell/desktop.c:850
 msgid "Sort by name"
 msgstr "按名称排序"
-
-#: src/shell/desktop.c:851
-msgid "Refresh"
-msgstr "刷新"
-
-#: src/shell/desktop.c:853
-msgid "Paste"
-msgstr "粘贴"
 
 #: src/shell/desktop.c:858
 msgid "Next wallpaper"
@@ -657,17 +2105,9 @@ msgstr "找不到“%.80s”。请检查名称后重试。"
 msgid "Type the name of a program, folder, document or web address, and it will be opened for you."
 msgstr "键入程序、文件夹、文档或网址的名称，即可打开。"
 
-#: src/shell/dialogs.c:171 src/shell/start.c:96 src/shell/taskbar.c:1111
-msgid "Run"
-msgstr "运行"
-
 #: src/shell/dialogs.c:180 src/shell/dialogs.c:181
 msgid "Open:"
 msgstr "打开："
-
-#: src/shell/dialogs.c:195 src/shell/dialogs.c:265 src/shell/start.c:1375
-msgid "Cancel"
-msgstr "取消"
 
 #: src/shell/dialogs.c:239 src/shell/start.c:102 src/shell/start.c:2779
 msgid "Lock"
@@ -676,10 +2116,6 @@ msgstr "锁定"
 #: src/shell/dialogs.c:239 src/shell/start.c:107 src/shell/start.c:2780
 msgid "Sign out"
 msgstr "注销"
-
-#: src/shell/dialogs.c:239 src/shell/taskbar.c:1107 src/shell/taskbar.c:1220
-msgid "Task Manager"
-msgstr "任务管理器"
 
 #: src/shell/dialogs.c:295 src/shell/start.c:103 src/shell/start.c:2798
 msgid "Sleep"
@@ -692,10 +2128,6 @@ msgstr "关机"
 #: src/shell/dialogs.c:297 src/shell/start.c:104 src/shell/start.c:2800
 msgid "Restart"
 msgstr "重启"
-
-#: src/shell/main.c:246 src/shell/taskbar.c:1105
-msgid "System"
-msgstr "系统"
 
 #: src/shell/main.c:246
 msgid "Not available on this system"
@@ -717,21 +2149,9 @@ msgstr "欢迎使用 Winlose13"
 msgid "Press Super for Start, Super+E for Files and Super+Z for snap layouts."
 msgstr "按 Super 打开“开始”，Super+E 打开文件资源管理器，Super+Z 打开贴靠布局。"
 
-#: src/shell/quick.c:105 src/sys.c:120
-msgid "Wi-Fi"
-msgstr "WLAN"
-
-#: src/shell/quick.c:105
-msgid "Bluetooth"
-msgstr "蓝牙"
-
 #: src/shell/quick.c:105
 msgid "Airplane mode"
 msgstr "飞行模式"
-
-#: src/shell/quick.c:105
-msgid "Night light"
-msgstr "夜间模式"
 
 #: src/shell/quick.c:106 src/shell/start.c:95
 msgid "Dark mode"
@@ -740,10 +2160,6 @@ msgstr "深色模式"
 #: src/shell/quick.c:106
 msgid "Focus"
 msgstr "专注"
-
-#: src/shell/quick.c:163
-msgid "Device"
-msgstr "设备"
 
 #: src/shell/quick.c:182 src/shell/start.c:2040
 msgctxt "kind"
@@ -773,10 +2189,6 @@ msgstr "输入设备"
 #: src/shell/quick.c:252
 msgid "No input devices"
 msgstr "没有输入设备"
-
-#: src/shell/quick.c:259 src/shell/start.c:67 src/shell/start.c:71
-msgid "Apps"
-msgstr "应用"
 
 #: src/shell/quick.c:260
 msgid "No apps playing audio"
@@ -826,10 +2238,6 @@ msgstr "命令"
 msgid "Web"
 msgstr "网页"
 
-#: src/shell/start.c:71 src/shell/start.c:1927
-msgid "All"
-msgstr "全部"
-
 #: src/shell/start.c:72 src/shell/start.c:1920
 msgid "More"
 msgstr "更多"
@@ -838,17 +2246,9 @@ msgstr "更多"
 msgid "Folders"
 msgstr "文件夹"
 
-#: src/shell/start.c:74
-msgid "Photos"
-msgstr "照片"
-
 #: src/shell/start.c:85
 msgid "screen resolution scale brightness sound volume network wi-fi bluetooth devices"
 msgstr "屏幕 分辨率 缩放 亮度 声音 音量 网络 无线 蓝牙 设备"
-
-#: src/shell/start.c:86
-msgid "Personalization"
-msgstr "个性化"
 
 #: src/shell/start.c:87
 msgid "theme accent color colour background wallpaper picture"
@@ -917,10 +2317,6 @@ msgstr "屏幕截图"
 #: src/shell/start.c:98
 msgid "snipping tool capture print screen"
 msgstr "截图工具 捕获 打印屏幕"
-
-#: src/shell/start.c:99
-msgid "Task view"
-msgstr "任务视图"
 
 #: src/shell/start.c:99
 msgid "windows overview switch"
@@ -1037,10 +2433,6 @@ msgctxt "date"
 msgid "%-d %B %Y"
 msgstr "%Y年%B%-d日"
 
-#: src/shell/start.c:705 src/shell/start.c:1361 src/shell/taskbar.c:558
-msgid "Start"
-msgstr "开始"
-
 #: src/shell/start.c:705
 msgid "No web browser"
 msgstr "没有网页浏览器"
@@ -1056,10 +2448,6 @@ msgstr "按 Enter 键关闭。"
 #: src/shell/start.c:1359
 msgid "%s is no longer listed. Show it again in Settings > Start."
 msgstr "已不再列出 %s。可在“设置”>“开始”中重新显示。"
-
-#: src/shell/start.c:1361
-msgid "Hidden from Start"
-msgstr "已从“开始”隐藏"
 
 #: src/shell/start.c:1370
 msgid "Uninstall %s?"
@@ -1142,15 +2530,12 @@ msgstr "运行"
 msgid "Search in the browser"
 msgstr "在浏览器中搜索"
 
-#: src/shell/start.c:1548
-msgid "Change icon"
-msgstr "更改图标"
-
 #: src/shell/start.c:1683
 msgid "Recently added"
 msgstr "最近添加"
 
 #: src/shell/start.c:1800
+msgctxt "badge"
 msgid "New"
 msgstr "新"
 
@@ -1165,10 +2550,6 @@ msgstr "已固定"
 #: src/shell/start.c:1877
 msgid "Show less"
 msgstr "收起"
-
-#: src/shell/start.c:1877
-msgid "Show all"
-msgstr "显示全部"
 
 #: src/shell/start.c:1883
 msgid "Drop here to pin."
@@ -1215,20 +2596,6 @@ msgctxt "kind"
 msgid "System"
 msgstr "系统"
 
-#: src/shell/start.c:2042
-msgctxt "kind"
-msgid "Folder"
-msgstr "文件夹"
-
-#: src/shell/start.c:2042
-msgctxt "kind"
-msgid "File"
-msgstr "文件"
-
-#: src/shell/start.c:2043
-msgid "Calculator"
-msgstr "计算器"
-
 #: src/shell/start.c:2044
 msgid "Website"
 msgstr "网站"
@@ -1248,10 +2615,6 @@ msgstr "位置"
 #: src/shell/start.c:2118
 msgid "Modified"
 msgstr "修改时间"
-
-#: src/shell/start.c:2119
-msgid "Size"
-msgstr "大小"
 
 #: src/shell/start.c:2168
 msgid "No results for \"%s\""
@@ -1337,14 +2700,6 @@ msgstr "切换用户"
 msgid "CPU %d%%"
 msgstr "CPU %d%%"
 
-#: src/shell/taskbar.c:294
-msgid "%s GB"
-msgstr "%s GB"
-
-#: src/shell/taskbar.c:310 src/shell/taskbar.c:559 src/shell/taskbar.c:1110
-msgid "Search"
-msgstr "搜索"
-
 #: src/shell/taskbar.c:397
 msgctxt "taskbar date"
 msgid "%d.%m.%Y"
@@ -1362,10 +2717,6 @@ msgstr[0] "%s — %d 个窗口"
 #: src/shell/taskbar.c:560
 msgid "More apps"
 msgstr "更多应用"
-
-#: src/shell/taskbar.c:561
-msgid "Widgets"
-msgstr "小组件"
 
 #. a keyboard layout and the keys that change it
 #: src/shell/taskbar.c:566
@@ -1575,6 +2926,11 @@ msgstr "关闭所有窗口"
 msgid "Close window"
 msgstr "关闭窗口"
 
+#: src/shell/taskbar.c:1066
+msgctxt "state"
+msgid "Open"
+msgstr "已打开"
+
 #: src/shell/taskbar.c:1075
 msgid "Adjust date and time"
 msgstr "调整日期和时间"
@@ -1590,18 +2946,6 @@ msgstr "复制日期"
 #: src/shell/taskbar.c:1078
 msgid "Copy time"
 msgstr "复制时间"
-
-#: src/shell/taskbar.c:1080
-msgid "24-hour clock"
-msgstr "24 小时制"
-
-#: src/shell/taskbar.c:1081
-msgid "Show seconds"
-msgstr "显示秒"
-
-#: src/shell/taskbar.c:1082
-msgid "Show date"
-msgstr "显示日期"
 
 #: src/shell/taskbar.c:1084
 msgid "Era"
@@ -1622,10 +2966,6 @@ msgstr "清除所有通知"
 #: src/shell/taskbar.c:1106
 msgid "Terminal"
 msgstr "终端"
-
-#: src/shell/taskbar.c:1109
-msgid "Files"
-msgstr "文件资源管理器"
 
 #: src/shell/taskbar.c:1113
 msgid "Shut down or sign out"
@@ -1656,22 +2996,6 @@ msgctxt "date"
 msgid "%A, %d %B"
 msgstr "%B%-d日%A"
 
-#: src/shell/widgets.c:84
-msgid "CPU"
-msgstr "CPU"
-
-#: src/shell/widgets.c:89
-msgid "Memory"
-msgstr "内存"
-
-#: src/shell/widgets.c:89
-msgid "%s / %s GB"
-msgstr "%s / %s GB"
-
-#: src/shell/widgets.c:100
-msgid "Storage"
-msgstr "存储"
-
 #: src/shell/widgets.c:105
 msgid "%s GB free of %s GB"
 msgstr "%2$s GB 中有 %1$s GB 可用"
@@ -1691,10 +3015,6 @@ msgstr "%d%%，正在充电"
 #: src/shell/widgets.c:119
 msgid "Plugged in"
 msgstr "已接通电源"
-
-#: src/shell/widgets.c:120
-msgid "Up time"
-msgstr "运行时间"
 
 #: src/sys.c:111
 msgid "Ethernet"

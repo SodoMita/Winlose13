@@ -31,6 +31,19 @@ static bool is_picture(const char *name)
 
 static int by_name(const void *a, const void *b) { return strcasecmp(*(char *const *)a, *(char *const *)b); }
 
+static void retitle(void)
+{
+    if (!nfiles) {
+        app_set_title(_("Photos"));
+        return;
+    }
+    char title[300];
+    const char *base = strrchr(files[current], '/');
+    // i18n: a picture's name in the window title
+    snprintf(title, sizeof title, _("%s — Photos"), base ? base + 1 : files[current]);
+    app_set_title(title);
+}
+
 static void show(int i)
 {
     if (!nfiles) return;
@@ -52,10 +65,7 @@ static void show(int i)
     }
     zoom = 0;
     pan_x = pan_y = 0;
-    char title[300];
-    const char *base = strrchr(files[current], '/');
-    snprintf(title, sizeof title, "%s — Photos", base ? base + 1 : files[current]);
-    app_set_title(title);
+    retitle();
     app_redraw();
 }
 
@@ -128,7 +138,7 @@ static void set_wallpaper(void)
     free(real);
     config_save();
     shell_send("reload");
-    app_alert("Wallpaper changed", "This picture is now your desktop background.");
+    app_alert(_("Wallpaper changed"), _("This picture is now your desktop background."));
 }
 
 static void tool(int id, const char *glyph, bool enabled)
@@ -151,7 +161,7 @@ static void paint_canvas(Rectangle canvas, const void *data)
         gfx_pop_clip();
     } else
         gfx_text_center(FW_REGULAR, 14, canvas, T.text2,
-                        failed[0] ? "This picture can't be opened." : "There are no pictures in this folder.");
+                        failed[0] ? _("This picture can't be opened.") : _("There are no pictures in this folder."));
 }
 
 // Prev/next on the left, the file details, then the tools on the right.
@@ -164,7 +174,7 @@ static void toolbar(float W)
     float room = x - (zoom_tools ? 166 : 86) - 8 - 94;
     char info[96] = "";
     if (nfiles) {
-        snprintf(info, sizeof info, "%d of %d", current + 1, nfiles);
+        snprintf(info, sizeof info, _("%d of %d"), current + 1, nfiles);
         if (tex.id) {
             char full[96];
             snprintf(full, sizeof full, "%s  ·  %d × %d", info, tex.width, tex.height);
@@ -195,7 +205,8 @@ static void toolbar(float W)
             tool(ID_WALL, "image", tex.id != 0);
         else
             CLAY_AUTO_ID({ .layout.padding = { 0, 0, 1, 0 } }) {
-                lay_button(136, 32, tex.id ? ID_WALL : 0, 0, "Set as wallpaper", NULL, false);
+                lay_button(fmaxf(136, ceilf(gfx_text_w(FW_MEDIUM, 13, _("Set as wallpaper"))) + 24), 32, tex.id ? ID_WALL : 0, 0,
+                   _("Set as wallpaper"), NULL, false);
             }
     }
 }
@@ -300,6 +311,6 @@ static void init(int argc, char **argv)
 }
 
 const AppDef photos_app = {
-    .name = "photos", .title = "Photos", .width = 900, .height = 600, .init = init, .draw = draw, .click = click,
+    .name = "photos", .title = N_("Photos"), .retitle = retitle, .width = 900, .height = 600, .init = init, .draw = draw, .click = click,
     .press = press, .drag = drag, .key = key, .scroll = scroll_zoom,
 };
