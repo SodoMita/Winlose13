@@ -45,8 +45,8 @@ session/winlose-session                          # from the source tree
 sudo cmake --install build --prefix /usr/local   # or install, then pick Winlose13 at login
 ```
 
-Installing is optional. However the programs are started (also `build/bin/winlose-shell` inside a
-compositor you already run), they find their own apps and scripts, and apps installed just for you:
+Installing is optional. However the programs are started (also `build/bin/winlose-shell` run from
+your own labwc setup), they find their own apps and scripts, and apps installed just for you:
 in `~/.local/bin`, `~/.local/share/applications` or with `flatpak --user`. AppImages and other
 programs marked as executable run when opened.
 
