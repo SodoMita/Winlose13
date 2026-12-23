@@ -685,7 +685,7 @@ msgstr "GB %s / %s"
 msgid "%s GB (%d%%)"
 msgstr "GB %s (%d%%)"
 
-#: src/apps/monitor.c:310 src/apps/settings.c:993 src/shell/taskbar.c:294
+#: src/apps/monitor.c:310 src/apps/settings.c:994 src/shell/taskbar.c:294
 msgid "%s GB"
 msgstr "GB %s"
 
@@ -969,7 +969,7 @@ msgstr "Anza"
 msgid "menu size small large pinned recent recommended files apps all most used folders power phone account name picture web search engine"
 msgstr "menyu ukubwa ndogo kubwa zilizobandikwa karibuni zinazopendekezwa faili programu zote folda nguvu simu akaunti jina picha wavuti utafutaji"
 
-#: src/apps/settings.c:40 src/apps/settings.c:951 src/shell/center.c:115
+#: src/apps/settings.c:40 src/apps/settings.c:952 src/shell/center.c:115
 msgid "Notifications"
 msgstr "Arifa"
 
@@ -1009,7 +1009,7 @@ msgstr "Imezimwa"
 msgid "Not available"
 msgstr "Haipatikani"
 
-#: src/apps/settings.c:278 src/apps/settings.c:572
+#: src/apps/settings.c:278 src/apps/settings.c:573
 msgid "Display"
 msgstr "Onyesho"
 
@@ -1093,7 +1093,7 @@ msgstr "Bluetooth"
 msgid "Wireless devices"
 msgstr "Vifaa visivyotumia waya"
 
-#: src/apps/settings.c:354 src/apps/settings.c:703
+#: src/apps/settings.c:354 src/apps/settings.c:704
 msgid "Browse…"
 msgstr "Vinjari…"
 
@@ -1190,448 +1190,448 @@ msgstr "Uchoraji wa fonti"
 msgid "System follows your font settings and hinting. Sharp has no hinting; Smooth is SDF-like."
 msgstr "\"Mfumo\" hufuata mipangilio yako ya fonti. \"Kali\" haina hinting; \"Laini\" ni kama SDF."
 
-#: src/apps/settings.c:553
+#: src/apps/settings.c:554
 msgid "Scrolling"
 msgstr "Kusogeza"
 
-#: src/apps/settings.c:554
+#: src/apps/settings.c:555
 msgid "Inertia coasts after a wheel scroll. Smooth eases to a stop."
 msgstr "\"Mwendo wa kasi\" huendelea baada ya kugeuza gurudumu. \"Laini\" husimama polepole."
 
-#: src/apps/settings.c:556
+#: src/apps/settings.c:557
 msgid "Scroll force"
 msgstr "Nguvu ya kusogeza"
 
-#: src/apps/settings.c:557
+#: src/apps/settings.c:558
 msgid "Impulse per wheel unit (px/s)."
 msgstr "Msukumo kwa kila hatua ya gurudumu (px/s)."
 
-#: src/apps/settings.c:559
+#: src/apps/settings.c:560
 msgid "Scroll drag"
 msgstr "Msuguano wa kusogeza"
 
-#: src/apps/settings.c:560
+#: src/apps/settings.c:561
 msgid "Exponential decay rate (1/s). Higher = stops sooner."
 msgstr "Kasi ya kupungua (1/s). Kubwa zaidi = husimama mapema."
 
-#: src/apps/settings.c:562
+#: src/apps/settings.c:563
 msgid "Scroll weight"
 msgstr "Uzito wa kusogeza"
 
-#: src/apps/settings.c:563
+#: src/apps/settings.c:564
 msgid "Mass. Higher = more resistance to force."
 msgstr "Uzito. Kubwa zaidi = upinzani zaidi."
 
-#: src/apps/settings.c:565
+#: src/apps/settings.c:566
 msgid "Scroll smoothing"
 msgstr "Ulainishaji wa kusogeza"
 
-#: src/apps/settings.c:566
+#: src/apps/settings.c:567
 msgid "Force smoothing time (s). 0 = instant, higher = smoother."
 msgstr "Muda wa kulainisha (s). 0 = papo hapo, kubwa zaidi = laini zaidi."
 
-#: src/apps/settings.c:571
+#: src/apps/settings.c:572
 msgid "Background"
 msgstr "Mandharinyuma"
 
-#: src/apps/settings.c:572
+#: src/apps/settings.c:573
 msgid "Choose which display to configure. \"All displays\" sets the default."
 msgstr "Chagua onyesho la kusanidi. \"Maonyesho yote\" huweka chaguo-msingi."
 
-#: src/apps/settings.c:586
+#: src/apps/settings.c:587
 msgid "Choose a picture"
 msgstr "Chagua picha"
 
-#: src/apps/settings.c:586
+#: src/apps/settings.c:587
 msgid "WebP, PNG or JPEG — also picks up files in Pictures"
 msgstr "WebP, PNG au JPEG — faili zilizo kwenye Picha pia huonekana"
 
-#: src/apps/settings.c:588
+#: src/apps/settings.c:589
 msgid "Wallpaper fit"
 msgstr "Mpangilio wa mandharinyuma"
 
-#: src/apps/settings.c:588
+#: src/apps/settings.c:589
 msgid "Fill crops to cover. Fit shows the whole image. Crop H crops left/right, Crop V crops top/bottom."
 msgstr "\"Jaza\" hupunguza ili kufunika. \"Lingana\" huonyesha picha nzima. \"Kata ↔\" hukata kushoto na kulia, \"Kata ↕\" hukata juu na chini."
 
-#: src/apps/settings.c:590
+#: src/apps/settings.c:591
 msgid "Show wallpaper"
 msgstr "Onyesha mandharinyuma"
 
-#: src/apps/settings.c:590
+#: src/apps/settings.c:591
 msgid "Display the wallpaper background"
 msgstr "Onyesha picha ya mandharinyuma"
 
-#: src/apps/settings.c:681
+#: src/apps/settings.c:682
 msgid "Could not remove the theme"
 msgstr "Imeshindwa kuondoa mandhari"
 
-#: src/apps/settings.c:681
+#: src/apps/settings.c:682
 msgid "Its folder could not be moved to the Trash."
 msgstr "Folda yake haikuweza kuhamishiwa Pipa la Taka."
 
-#: src/apps/settings.c:692
+#: src/apps/settings.c:693
 msgid "Remove %.80s?"
 msgstr "Ondoa %.80s?"
 
-#: src/apps/settings.c:695
+#: src/apps/settings.c:696
 msgid "The theme is moved to the Trash, and the built-in icons are used instead."
 msgstr "Mandhari itahamishiwa Pipa la Taka, na aikoni zilizojengwa ndani zitatumika."
 
-#: src/apps/settings.c:696
+#: src/apps/settings.c:697
 msgid "The theme is moved to the Trash."
 msgstr "Mandhari itahamishiwa Pipa la Taka."
 
-#: src/apps/settings.c:697
+#: src/apps/settings.c:698
 msgid "Remove"
 msgstr "Ondoa"
 
-#: src/apps/settings.c:742
+#: src/apps/settings.c:743
 msgid "Built-in art"
 msgstr "Sanaa iliyojengwa ndani"
 
-#: src/apps/settings.c:753
+#: src/apps/settings.c:754
 msgid "Reset"
 msgstr "Weka upya"
 
-#: src/apps/settings.c:761
+#: src/apps/settings.c:762
 msgid "Icon theme"
 msgstr "Mandhari ya aikoni"
 
-#: src/apps/settings.c:765
+#: src/apps/settings.c:766
 msgid "Add a theme"
 msgstr "Ongeza mandhari"
 
-#: src/apps/settings.c:765
+#: src/apps/settings.c:766
 msgid "Install a .tar.xz, .tar.gz or .zip file, such as one from the KDE Store"
 msgstr "Sakinisha faili ya .tar.xz, .tar.gz au .zip, kama ile ya KDE Store"
 
-#: src/apps/settings.c:769
+#: src/apps/settings.c:770
 msgid "Options"
 msgstr "Chaguo"
 
-#: src/apps/settings.c:770
+#: src/apps/settings.c:771
 msgid "Theme icons in menus and toolbars"
 msgstr "Aikoni za mandhari kwenye menyu na upau wa zana"
 
-#: src/apps/settings.c:771
+#: src/apps/settings.c:772
 msgid "The taskbar, menus and toolbars use the theme's symbols"
 msgstr "Upau wa kazi, menyu na upau wa zana hutumia alama za mandhari"
 
-#: src/apps/settings.c:771
+#: src/apps/settings.c:772
 msgid "Choose an icon theme first"
 msgstr "Chagua mandhari ya aikoni kwanza"
 
-#: src/apps/settings.c:773
+#: src/apps/settings.c:774
 msgid "Show desktop icons"
 msgstr "Onyesha aikoni za eneo-kazi"
 
-#: src/apps/settings.c:773
+#: src/apps/settings.c:774
 msgid "Show icons and folders on the desktop"
 msgstr "Onyesha aikoni na folda kwenye eneo-kazi"
 
-#: src/apps/settings.c:774
+#: src/apps/settings.c:775
 msgid "Desktop icon size"
 msgstr "Ukubwa wa aikoni za eneo-kazi"
 
-#: src/apps/settings.c:777
+#: src/apps/settings.c:778
 msgid "Single icons"
 msgstr "Aikoni moja moja"
 
-#: src/apps/settings.c:788
+#: src/apps/settings.c:789
 msgid "For any other app or folder, right-click it and choose Change icon."
 msgstr "Kwa programu au folda nyingine, bofya kulia kisha chagua Badilisha aikoni."
 
-#: src/apps/settings.c:795
+#: src/apps/settings.c:796
 msgid "Your icons"
 msgstr "Aikoni zako"
 
-#: src/apps/settings.c:797 src/apps/settings.c:1374
+#: src/apps/settings.c:798 src/apps/settings.c:1375
 msgid "Reset all"
 msgstr "Weka upya zote"
 
-#: src/apps/settings.c:829 src/apps/settings.c:906
+#: src/apps/settings.c:830 src/apps/settings.c:907
 msgid "Layout"
 msgstr "Mpangilio"
 
-#: src/apps/settings.c:830
+#: src/apps/settings.c:831
 msgid "Taskbar alignment"
 msgstr "Mpangilio wa upau wa kazi"
 
-#: src/apps/settings.c:830
+#: src/apps/settings.c:831
 msgid "Where Start and your apps sit"
 msgstr "Mahali pa Anza na programu zako"
 
-#: src/apps/settings.c:831
+#: src/apps/settings.c:832
 msgid "Floating taskbar"
 msgstr "Upau wa kazi unaoelea"
 
-#: src/apps/settings.c:831
+#: src/apps/settings.c:832
 msgid "Rounded islands instead of an edge-to-edge bar"
 msgstr "Visiwa vyenye pembe za mviringo badala ya upau mrefu"
 
-#: src/apps/settings.c:835
+#: src/apps/settings.c:836
 msgid "Items"
 msgstr "Vipengee"
 
-#: src/apps/settings.c:836 src/apps/settings.c:936 src/shell/taskbar.c:310
+#: src/apps/settings.c:837 src/apps/settings.c:937 src/shell/taskbar.c:310
 msgid "Search"
 msgstr "Tafuta"
 
-#: src/apps/settings.c:836
+#: src/apps/settings.c:837
 msgid "Search box next to Start"
 msgstr "Kisanduku cha utafutaji karibu na Anza"
 
-#: src/apps/settings.c:837 src/shell/start.c:99
+#: src/apps/settings.c:838 src/shell/start.c:99
 msgid "Task view"
 msgstr "Mwonekano wa kazi"
 
-#: src/apps/settings.c:837
+#: src/apps/settings.c:838
 msgid "Overview button (Super+Tab)"
 msgstr "Kitufe cha muhtasari (Super+Tab)"
 
-#: src/apps/settings.c:838 src/shell/taskbar.c:561
+#: src/apps/settings.c:839 src/shell/taskbar.c:561
 msgid "Widgets"
 msgstr "Wijeti"
 
-#: src/apps/settings.c:838
+#: src/apps/settings.c:839
 msgid "Live system stats (Super+W)"
 msgstr "Takwimu za mfumo za moja kwa moja (Super+W)"
 
-#: src/apps/settings.c:839 src/shell/taskbar.c:1080
+#: src/apps/settings.c:840 src/shell/taskbar.c:1080
 msgid "24-hour clock"
 msgstr "Mfumo wa saa 24"
 
-#: src/apps/settings.c:840 src/shell/taskbar.c:1081
+#: src/apps/settings.c:841 src/shell/taskbar.c:1081
 msgid "Show seconds"
 msgstr "Onyesha sekunde"
 
-#: src/apps/settings.c:840
+#: src/apps/settings.c:841
 msgid "Display seconds in the taskbar clock"
 msgstr "Onyesha sekunde kwenye saa ya upau wa kazi"
 
-#: src/apps/settings.c:841 src/shell/taskbar.c:1082
+#: src/apps/settings.c:842 src/shell/taskbar.c:1082
 msgid "Show date"
 msgstr "Onyesha tarehe"
 
-#: src/apps/settings.c:841
+#: src/apps/settings.c:842
 msgid "Display the date under the clock in the taskbar"
 msgstr "Onyesha tarehe chini ya saa kwenye upau wa kazi"
 
-#: src/apps/settings.c:842
+#: src/apps/settings.c:843
 msgid "Show era label"
 msgstr "Onyesha jina la enzi"
 
-#: src/apps/settings.c:842
+#: src/apps/settings.c:843
 msgid "Year offset %+lld%s%s"
 msgstr "Mwaka umesogezwa %+lld%s%s"
 
-#: src/apps/settings.c:844
+#: src/apps/settings.c:845
 msgid "Date format"
 msgstr "Muundo wa tarehe"
 
-#: src/apps/settings.c:844
+#: src/apps/settings.c:845
 msgid "strftime format, e.g. %d.%m.%Y (empty = default)"
 msgstr "Muundo wa strftime, k.m. %d.%m.%Y (tupu = chaguo-msingi)"
 
-#: src/apps/settings.c:882
+#: src/apps/settings.c:883
 msgid "Show"
 msgstr "Onyesha"
 
-#: src/apps/settings.c:896 src/shell/start.c:1361
+#: src/apps/settings.c:897 src/shell/start.c:1361
 msgid "Hidden from Start"
 msgstr "Imefichwa kutoka Anza"
 
-#: src/apps/settings.c:899
+#: src/apps/settings.c:900
 msgid "Not installed"
 msgstr "Haijasakinishwa"
 
-#: src/apps/settings.c:907
+#: src/apps/settings.c:908
 msgid "Start size"
 msgstr "Ukubwa wa Anza"
 
-#: src/apps/settings.c:907
+#: src/apps/settings.c:908
 msgid "Automatic follows the screen: Large from 1440 x 900"
 msgstr "Otomatiki hufuata skrini: kubwa kuanzia 1440 x 900"
 
-#: src/apps/settings.c:911
+#: src/apps/settings.c:912
 msgid "Sections"
 msgstr "Sehemu"
 
-#: src/apps/settings.c:912
+#: src/apps/settings.c:913
 msgid "Show pinned"
 msgstr "Onyesha zilizobandikwa"
 
-#: src/apps/settings.c:913
+#: src/apps/settings.c:914
 msgid "Show recent"
 msgstr "Onyesha za karibuni"
 
-#: src/apps/settings.c:914
+#: src/apps/settings.c:915
 msgid "Recently added apps"
 msgstr "Programu zilizoongezwa karibuni"
 
-#: src/apps/settings.c:914
+#: src/apps/settings.c:915
 msgid "In Recent, for a week after they are installed"
 msgstr "Kwenye Za karibuni, kwa wiki moja baada ya kusakinishwa"
 
-#: src/apps/settings.c:916
+#: src/apps/settings.c:917
 msgid "Recent files"
 msgstr "Faili za karibuni"
 
-#: src/apps/settings.c:916
+#: src/apps/settings.c:917
 msgid "In Recent, and in apps' jump lists on Start"
 msgstr "Kwenye Za karibuni na orodha za haraka za programu kwenye Anza"
 
-#: src/apps/settings.c:918 src/shell/start.c:1877
+#: src/apps/settings.c:919 src/shell/start.c:1877
 msgid "Show all"
 msgstr "Onyesha zote"
 
-#: src/apps/settings.c:919
+#: src/apps/settings.c:920
 msgid "Show most used apps"
 msgstr "Onyesha programu zinazotumika zaidi"
 
-#: src/apps/settings.c:919
+#: src/apps/settings.c:920
 msgid "Atop All in Grid and List; by category, they come first"
 msgstr "Juu ya Zote kwenye Gridi na Orodha; kwenye kategoria huja kwanza"
 
-#: src/apps/settings.c:923
+#: src/apps/settings.c:924
 msgid "Phone and account"
 msgstr "Simu na akaunti"
 
-#: src/apps/settings.c:924
+#: src/apps/settings.c:925
 msgid "Show mobile device in Start"
 msgstr "Onyesha kifaa cha mkononi kwenye Anza"
 
-#: src/apps/settings.c:925
+#: src/apps/settings.c:926
 msgid "A phone paired with KDE Connect"
 msgstr "Simu iliyooanishwa na KDE Connect"
 
-#: src/apps/settings.c:925
+#: src/apps/settings.c:926
 msgid "Install KDE Connect to link a phone"
 msgstr "Sakinisha KDE Connect ili kuunganisha simu"
 
-#: src/apps/settings.c:927
+#: src/apps/settings.c:928
 msgid "Hide your name and picture"
 msgstr "Ficha jina na picha yako"
 
-#: src/apps/settings.c:930
+#: src/apps/settings.c:931
 msgid "Folders next to the power button"
 msgstr "Folda karibu na kitufe cha nguvu"
 
-#: src/apps/settings.c:937
+#: src/apps/settings.c:938
 msgid "Web search"
 msgstr "Utafutaji wa wavuti"
 
-#: src/apps/settings.c:937
+#: src/apps/settings.c:938
 msgid "What Start's Web results open"
 msgstr "Kinachofunguliwa na matokeo ya wavuti ya Anza"
 
-#: src/apps/settings.c:945
+#: src/apps/settings.c:946
 msgid "Send"
 msgstr "Tuma"
 
-#: src/apps/settings.c:946
+#: src/apps/settings.c:947
 msgid "notify-send not installed"
 msgstr "notify-send haijasakinishwa"
 
-#: src/apps/settings.c:952
+#: src/apps/settings.c:953
 msgid "Do not disturb"
 msgstr "Usinisumbue"
 
-#: src/apps/settings.c:952
+#: src/apps/settings.c:953
 msgid "Keep alerts in the notification center without pop-ups"
 msgstr "Weka arifa katika kituo cha arifa bila kujitokeza"
 
-#: src/apps/settings.c:954
+#: src/apps/settings.c:955
 msgid "Test notification"
 msgstr "Arifa ya majaribio"
 
-#: src/apps/settings.c:975
+#: src/apps/settings.c:976
 msgid "A desktop drawn with raylib on Wayland"
 msgstr "Eneo-kazi lililochorwa kwa raylib juu ya Wayland"
 
-#: src/apps/settings.c:989 src/shell/quick.c:163
+#: src/apps/settings.c:990 src/shell/quick.c:163
 msgid "Device"
 msgstr "Kifaa"
 
-#: src/apps/settings.c:996
+#: src/apps/settings.c:997
 msgid "%s GB, %s GB used"
 msgstr "GB %s, GB %s imetumika"
 
-#: src/apps/settings.c:998
+#: src/apps/settings.c:999
 msgid "Device name"
 msgstr "Jina la kifaa"
 
-#: src/apps/settings.c:998
+#: src/apps/settings.c:999
 msgid "Operating system"
 msgstr "Mfumo wa uendeshaji"
 
-#: src/apps/settings.c:998
+#: src/apps/settings.c:999
 msgid "Kernel"
 msgstr "Kernel"
 
-#: src/apps/settings.c:998
+#: src/apps/settings.c:999
 msgid "Processor"
 msgstr "Kichakataji"
 
-#: src/apps/settings.c:999 src/shell/widgets.c:100
+#: src/apps/settings.c:1000 src/shell/widgets.c:100
 msgid "Storage"
 msgstr "Hifadhi"
 
-#: src/apps/settings.c:999
+#: src/apps/settings.c:1000
 msgid "Session"
 msgstr "Kipindi"
 
-#: src/apps/settings.c:1010
+#: src/apps/settings.c:1011
 msgid "Unknown"
 msgstr "Haijulikani"
 
-#: src/apps/settings.c:1058
+#: src/apps/settings.c:1059
 msgid "Local account"
 msgstr "Akaunti ya ndani"
 
-#: src/apps/settings.c:1063
+#: src/apps/settings.c:1064
 msgid "Find a setting"
 msgstr "Tafuta mpangilio"
 
-#: src/apps/settings.c:1103
+#: src/apps/settings.c:1104
 msgid "Display language"
 msgstr "Lugha ya kuonyesha"
 
-#: src/apps/settings.c:1107
+#: src/apps/settings.c:1108
 msgid "Use the system language"
 msgstr "Tumia lugha ya mfumo"
 
 #. apps outside Winlose13 follow the language too
-#: src/apps/settings.c:1111 src/apps/settings.c:1112
+#: src/apps/settings.c:1112 src/apps/settings.c:1113
 msgid "Other apps started from the desktop use this language too."
 msgstr "Programu nyingine zinazoanzishwa kutoka eneo-kazi zitatumia lugha hii pia."
 
-#: src/apps/settings.c:1277
+#: src/apps/settings.c:1278
 msgid "Picture file path"
 msgstr "Njia ya faili ya picha"
 
-#: src/apps/settings.c:1277
+#: src/apps/settings.c:1278
 msgid "Use picture"
 msgstr "Tumia picha"
 
-#: src/apps/settings.c:1374
+#: src/apps/settings.c:1375
 msgid "Reset all icons?"
 msgstr "Weka upya aikoni zote?"
 
-#: src/apps/settings.c:1374
+#: src/apps/settings.c:1375
 msgid "Every app, folder and item goes back to its default icon."
 msgstr "Kila programu, folda na kipengee kitarudi kwenye aikoni yake ya msingi."
 
-#: src/apps/settings.c:1399 src/apps/settings.c:1449 src/config.c:272
+#: src/apps/settings.c:1400 src/apps/settings.c:1450 src/config.c:272
 msgid "Settings"
 msgstr "Mipangilio"
 
-#: src/apps/settings.c:1400
+#: src/apps/settings.c:1401
 msgid "Notifications are working"
 msgstr "Arifa zinafanya kazi"
 
-#: src/apps/settings.c:1401
+#: src/apps/settings.c:1402
 msgid "This came through org.freedesktop.Notifications."
 msgstr "Hii imekuja kupitia org.freedesktop.Notifications."
 
@@ -2318,7 +2318,7 @@ msgstr "Historia ya ubao wa kunakili"
 msgid "copy paste"
 msgstr "nakili bandika"
 
-#: src/shell/start.c:98
+#: src/shell/start.c:98 session/bin/winlose-screenshot:15 session/bin/winlose-screenshot:35
 msgid "Screenshot"
 msgstr "Picha ya skrini"
 
@@ -2449,7 +2449,7 @@ msgstr "Hakuna kivinjari"
 msgid "Install xdg-utils and a browser to open links."
 msgstr "Sakinisha xdg-utils na kivinjari ili kufungua viungo."
 
-#: src/shell/start.c:1224 src/shell/taskbar.c:742
+#: src/shell/start.c:1224 src/shell/taskbar.c:742 session/bin/winlose-uninstall:13
 msgid "Press Enter to close."
 msgstr "Bonyeza Enter ili kufunga."
 
@@ -2972,7 +2972,7 @@ msgstr "Washa usinisumbue"
 msgid "Clear all notifications"
 msgstr "Futa arifa zote"
 
-#: src/shell/taskbar.c:1106
+#: src/shell/taskbar.c:1106 session/bin/winlose-terminal:17 session/bin/winlose-terminal:40
 msgid "Terminal"
 msgstr "Kituo cha amri"
 
@@ -3045,6 +3045,105 @@ msgstr "Jana"
 msgctxt "date"
 msgid "%d %b"
 msgstr "%-d %b"
+
+#: session/bin/winlose-screenshot:15
+msgid "Couldn't take a screenshot"
+msgstr "Imeshindwa kupiga picha ya skrini"
+
+#: session/bin/winlose-screenshot:20
+msgid "Install grim and cwebp (libwebp tools)."
+msgstr "Sakinisha grim na cwebp (zana za libwebp)."
+
+#: session/bin/winlose-screenshot:25
+msgid "Install slurp to select part of the screen."
+msgstr "Sakinisha slurp ili kuchagua sehemu ya skrini."
+
+#: session/bin/winlose-screenshot:30
+msgid "No room for a temporary file."
+msgstr "Hakuna nafasi ya faili ya muda."
+
+#: session/bin/winlose-screenshot:35
+msgid "Screenshot saved to %s"
+msgstr "Picha ya skrini imehifadhiwa kwenye %s"
+
+#: session/bin/winlose-screenshot:38
+msgid "grim could not capture the screen."
+msgstr "grim haikuweza kunasa skrini."
+
+#: session/bin/winlose-terminal:40
+msgid "No terminal emulator"
+msgstr "Hakuna kiigaji cha kituo cha amri"
+
+#: session/bin/winlose-terminal:40
+msgid "Install foot to use the terminal."
+msgstr "Sakinisha foot ili kutumia kituo cha amri."
+
+#: session/bin/winlose-uninstall:23
+msgid "Uninstall %s"
+msgstr "Sanidua %s"
+
+#: session/bin/winlose-uninstall:31
+msgid "%s was added by you, not by a package. Remove its launcher (%s)? [y/N] "
+msgstr "%s uliongezwa na wewe, si na kifurushi. Ondoa kizinduzi chake (%s)? [y/N] "
+
+#: session/bin/winlose-uninstall:48
+msgid "No package owns %s, so it can't be removed from here."
+msgstr "Hakuna kifurushi kinachomiliki %s, kwa hivyo haiwezi kuondolewa hapa."
+
+#: session/labwc/menu.xml:5
+msgctxt "window menu"
+msgid "Minimize"
+msgstr "Punguza"
+
+#: session/labwc/menu.xml:6
+msgctxt "window menu"
+msgid "Maximize / Restore"
+msgstr "Kuza / Rejesha"
+
+#: session/labwc/menu.xml:7
+msgctxt "window menu"
+msgid "Full screen"
+msgstr "Skrini nzima"
+
+#: session/labwc/menu.xml:8
+msgctxt "window menu"
+msgid "Always on top"
+msgstr "Juu kila wakati"
+
+#: session/labwc/menu.xml:10
+msgctxt "window menu"
+msgid "Snap left"
+msgstr "Panga kushoto"
+
+#: session/labwc/menu.xml:11
+msgctxt "window menu"
+msgid "Snap right"
+msgstr "Panga kulia"
+
+#: session/labwc/menu.xml:12
+msgctxt "window menu"
+msgid "Snap layouts…"
+msgstr "Mipangilio ya madirisha…"
+
+#: session/labwc/menu.xml:14
+msgctxt "window menu"
+msgid "Close"
+msgstr "Funga"
+
+#: session/labwc/menu.xml:19
+msgctxt "window menu"
+msgid "Terminal"
+msgstr "Kituo cha amri"
+
+#: session/labwc/menu.xml:20
+msgctxt "window menu"
+msgid "Restart shell"
+msgstr "Washa upya ganda"
+
+#: session/labwc/menu.xml:22
+msgctxt "window menu"
+msgid "Sign out"
+msgstr "Ondoka"
 
 #: session/applications/winlose-calc.desktop:3
 msgctxt "desktop"

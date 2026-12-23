@@ -8,29 +8,32 @@ dir="$pictures/Screenshots"
 name="Screenshot $(date '+%Y-%m-%d %H-%M-%S').webp"
 file="$dir/$name"
 
+# In the desktop's language.
+msg() { winlose-app translate "$1" 2>/dev/null || printf '%s' "$1"; }
+
 fail() {
-    notify-send -a Screenshot -i winlose "Couldn't take a screenshot" "$1"
+    notify-send -a "$(msg 'Screenshot')" -i winlose "$(msg "Couldn't take a screenshot")" "$1"
     exit 1
 }
 
 if ! command -v grim >/dev/null 2>&1 || ! command -v cwebp >/dev/null 2>&1; then
-    fail "Install grim and cwebp (libwebp tools)."
+    fail "$(msg 'Install grim and cwebp (libwebp tools).')"
 fi
 
 geometry=
 if [ "$1" = region ]; then
-    command -v slurp >/dev/null 2>&1 || fail "Install slurp to select part of the screen."
+    command -v slurp >/dev/null 2>&1 || fail "$(msg 'Install slurp to select part of the screen.')"
     geometry=$(slurp -d -b '#00000066' -c '#ffffffff' -s '#ffffff14' -w 1) || exit 0 # Esc cancels
     sleep 0.1 # let the selection overlay go away
 fi
 
-png=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/screenshot.XXXXXX") || fail "No room for a temporary file."
+png=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/screenshot.XXXXXX") || fail "$(msg 'No room for a temporary file.')"
 trap 'rm -f "$png"' EXIT
 mkdir -p "$dir"
 if grim ${geometry:+-g "$geometry"} -t png "$png" && cwebp -quiet -lossless "$png" -o "$file" && [ -s "$file" ]; then
     command -v wl-copy >/dev/null 2>&1 && wl-copy -t image/png <"$png"
-    notify-send -a Screenshot -i "$file" "Screenshot saved to ${dir##*/}" "$name"
+    notify-send -a "$(msg 'Screenshot')" -i "$file" "$(printf "$(msg 'Screenshot saved to %s')" "${dir##*/}")" "$name"
 else
     rm -f "$file"
-    fail "grim could not capture the screen."
+    fail "$(msg 'grim could not capture the screen.')"
 fi

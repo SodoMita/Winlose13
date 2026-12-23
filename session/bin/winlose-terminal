@@ -2,6 +2,9 @@
 # winlose-terminal [-e command [args...]]: a terminal styled like Winlose13, started in the current folder.
 [ "$1" = "-e" ] && shift
 
+# In the desktop's language.
+msg() { winlose-app translate "$1" 2>/dev/null || printf '%s' "$1"; }
+
 ini="${XDG_CONFIG_HOME:-$HOME/.config}/winlose13/settings.ini"
 accent=$(sed -n 's/^accent=#//p' "$ini" 2>/dev/null)
 [ -n "$accent" ] || accent=0078D4
@@ -11,7 +14,7 @@ if command -v foot >/dev/null 2>&1; then
     font=monospace
     [ -n "$(fc-list 'Cascadia Mono' 2>/dev/null)" ] && font='Cascadia Mono'
     [ $# -gt 0 ] && set -- -- "$@"
-    exec foot --app-id=winlose-terminal --title=Terminal \
+    exec foot --app-id=winlose-terminal --title="$(msg 'Terminal')" \
         -o "main.font=$font:size=11" -o main.pad=8x8 -o main.initial-window-size-chars=100x28 \
         -o cursor.style=beam -o "cursor.color=0c0c0c ffffff" \
         -o colors.background=0c0c0c -o colors.foreground=cccccc -o colors.selection-background=$accent \
@@ -34,5 +37,5 @@ if command -v xterm >/dev/null 2>&1; then
     exec xterm -class winlose-terminal
 fi
 command -v weston-terminal >/dev/null 2>&1 && exec weston-terminal
-notify-send -a Terminal "No terminal emulator" "Install foot to use the terminal." 2>/dev/null
+notify-send -a "$(msg 'Terminal')" "$(msg 'No terminal emulator')" "$(msg 'Install foot to use the terminal.')" 2>/dev/null
 exit 1

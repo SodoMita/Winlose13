@@ -685,7 +685,7 @@ msgstr "%s / %s GB"
 msgid "%s GB (%d%%)"
 msgstr "%s GB (%d%%)"
 
-#: src/apps/monitor.c:310 src/apps/settings.c:993 src/shell/taskbar.c:294
+#: src/apps/monitor.c:310 src/apps/settings.c:994 src/shell/taskbar.c:294
 msgid "%s GB"
 msgstr "%s GB"
 
@@ -969,7 +969,7 @@ msgstr "प्रारंभ"
 msgid "menu size small large pinned recent recommended files apps all most used folders power phone account name picture web search engine"
 msgstr "मेनू आकार छोटा बड़ा पिन हाल अनुशंसित फ़ाइलें ऐप सभी सबसे अधिक फ़ोल्डर पावर फ़ोन खाता नाम चित्र वेब खोज इंजन"
 
-#: src/apps/settings.c:40 src/apps/settings.c:951 src/shell/center.c:115
+#: src/apps/settings.c:40 src/apps/settings.c:952 src/shell/center.c:115
 msgid "Notifications"
 msgstr "सूचनाएँ"
 
@@ -1009,7 +1009,7 @@ msgstr "बंद"
 msgid "Not available"
 msgstr "उपलब्ध नहीं"
 
-#: src/apps/settings.c:278 src/apps/settings.c:572
+#: src/apps/settings.c:278 src/apps/settings.c:573
 msgid "Display"
 msgstr "प्रदर्शन"
 
@@ -1093,7 +1093,7 @@ msgstr "ब्लूटूथ"
 msgid "Wireless devices"
 msgstr "वायरलेस डिवाइस"
 
-#: src/apps/settings.c:354 src/apps/settings.c:703
+#: src/apps/settings.c:354 src/apps/settings.c:704
 msgid "Browse…"
 msgstr "ब्राउज़ करें…"
 
@@ -1190,448 +1190,448 @@ msgstr "फ़ॉन्ट रेंडरिंग"
 msgid "System follows your font settings and hinting. Sharp has no hinting; Smooth is SDF-like."
 msgstr "\"सिस्टम\" आपकी फ़ॉन्ट सेटिंग्स और हिंटिंग का पालन करता है। \"तीक्ष्ण\" में हिंटिंग नहीं होती; \"स्मूथ\" SDF जैसा है।"
 
-#: src/apps/settings.c:553
+#: src/apps/settings.c:554
 msgid "Scrolling"
 msgstr "स्क्रॉलिंग"
 
-#: src/apps/settings.c:554
+#: src/apps/settings.c:555
 msgid "Inertia coasts after a wheel scroll. Smooth eases to a stop."
 msgstr "\"जड़त्व\" व्हील घुमाने के बाद भी चलता रहता है। \"स्मूथ\" धीरे-धीरे रुकता है।"
 
-#: src/apps/settings.c:556
+#: src/apps/settings.c:557
 msgid "Scroll force"
 msgstr "स्क्रॉल बल"
 
-#: src/apps/settings.c:557
+#: src/apps/settings.c:558
 msgid "Impulse per wheel unit (px/s)."
 msgstr "प्रति व्हील इकाई आवेग (px/s)।"
 
-#: src/apps/settings.c:559
+#: src/apps/settings.c:560
 msgid "Scroll drag"
 msgstr "स्क्रॉल अवरोध"
 
-#: src/apps/settings.c:560
+#: src/apps/settings.c:561
 msgid "Exponential decay rate (1/s). Higher = stops sooner."
 msgstr "घातांकीय क्षय दर (1/s)। अधिक = जल्दी रुकता है।"
 
-#: src/apps/settings.c:562
+#: src/apps/settings.c:563
 msgid "Scroll weight"
 msgstr "स्क्रॉल भार"
 
-#: src/apps/settings.c:563
+#: src/apps/settings.c:564
 msgid "Mass. Higher = more resistance to force."
 msgstr "द्रव्यमान। अधिक = बल का अधिक विरोध।"
 
-#: src/apps/settings.c:565
+#: src/apps/settings.c:566
 msgid "Scroll smoothing"
 msgstr "स्क्रॉल स्मूदिंग"
 
-#: src/apps/settings.c:566
+#: src/apps/settings.c:567
 msgid "Force smoothing time (s). 0 = instant, higher = smoother."
 msgstr "बल स्मूदिंग समय (s)। 0 = तुरंत, अधिक = अधिक स्मूथ।"
 
-#: src/apps/settings.c:571
+#: src/apps/settings.c:572
 msgid "Background"
 msgstr "पृष्ठभूमि"
 
-#: src/apps/settings.c:572
+#: src/apps/settings.c:573
 msgid "Choose which display to configure. \"All displays\" sets the default."
 msgstr "कॉन्फ़िगर करने के लिए डिस्प्ले चुनें। \"सभी डिस्प्ले\" डिफ़ॉल्ट सेट करता है।"
 
-#: src/apps/settings.c:586
+#: src/apps/settings.c:587
 msgid "Choose a picture"
 msgstr "चित्र चुनें"
 
-#: src/apps/settings.c:586
+#: src/apps/settings.c:587
 msgid "WebP, PNG or JPEG — also picks up files in Pictures"
 msgstr "WebP, PNG या JPEG — चित्र फ़ोल्डर की फ़ाइलें भी शामिल"
 
-#: src/apps/settings.c:588
+#: src/apps/settings.c:589
 msgid "Wallpaper fit"
 msgstr "वॉलपेपर फ़िट"
 
-#: src/apps/settings.c:588
+#: src/apps/settings.c:589
 msgid "Fill crops to cover. Fit shows the whole image. Crop H crops left/right, Crop V crops top/bottom."
 msgstr "\"भरें\" ढकने के लिए काटता है। \"फ़िट करें\" पूरी छवि दिखाता है। \"काटें ↔\" बाएँ-दाएँ और \"काटें ↕\" ऊपर-नीचे काटता है।"
 
-#: src/apps/settings.c:590
+#: src/apps/settings.c:591
 msgid "Show wallpaper"
 msgstr "वॉलपेपर दिखाएँ"
 
-#: src/apps/settings.c:590
+#: src/apps/settings.c:591
 msgid "Display the wallpaper background"
 msgstr "वॉलपेपर पृष्ठभूमि प्रदर्शित करें"
 
-#: src/apps/settings.c:681
+#: src/apps/settings.c:682
 msgid "Could not remove the theme"
 msgstr "थीम हटाई नहीं जा सकी"
 
-#: src/apps/settings.c:681
+#: src/apps/settings.c:682
 msgid "Its folder could not be moved to the Trash."
 msgstr "इसका फ़ोल्डर रीसायकल बिन में नहीं ले जाया जा सका।"
 
-#: src/apps/settings.c:692
+#: src/apps/settings.c:693
 msgid "Remove %.80s?"
 msgstr "%.80s हटाएँ?"
 
-#: src/apps/settings.c:695
+#: src/apps/settings.c:696
 msgid "The theme is moved to the Trash, and the built-in icons are used instead."
 msgstr "थीम रीसायकल बिन में ले जाई जाएगी और उसकी जगह अंतर्निहित आइकन उपयोग होंगे।"
 
-#: src/apps/settings.c:696
+#: src/apps/settings.c:697
 msgid "The theme is moved to the Trash."
 msgstr "थीम रीसायकल बिन में ले जाई जाएगी।"
 
-#: src/apps/settings.c:697
+#: src/apps/settings.c:698
 msgid "Remove"
 msgstr "हटाएँ"
 
-#: src/apps/settings.c:742
+#: src/apps/settings.c:743
 msgid "Built-in art"
 msgstr "अंतर्निहित कला"
 
-#: src/apps/settings.c:753
+#: src/apps/settings.c:754
 msgid "Reset"
 msgstr "रीसेट करें"
 
-#: src/apps/settings.c:761
+#: src/apps/settings.c:762
 msgid "Icon theme"
 msgstr "आइकन थीम"
 
-#: src/apps/settings.c:765
+#: src/apps/settings.c:766
 msgid "Add a theme"
 msgstr "थीम जोड़ें"
 
-#: src/apps/settings.c:765
+#: src/apps/settings.c:766
 msgid "Install a .tar.xz, .tar.gz or .zip file, such as one from the KDE Store"
 msgstr ".tar.xz, .tar.gz या .zip फ़ाइल इंस्टॉल करें, जैसे KDE Store से"
 
-#: src/apps/settings.c:769
+#: src/apps/settings.c:770
 msgid "Options"
 msgstr "विकल्प"
 
-#: src/apps/settings.c:770
+#: src/apps/settings.c:771
 msgid "Theme icons in menus and toolbars"
 msgstr "मेनू और टूलबार में थीम आइकन"
 
-#: src/apps/settings.c:771
+#: src/apps/settings.c:772
 msgid "The taskbar, menus and toolbars use the theme's symbols"
 msgstr "टास्कबार, मेनू और टूलबार थीम के प्रतीक उपयोग करते हैं"
 
-#: src/apps/settings.c:771
+#: src/apps/settings.c:772
 msgid "Choose an icon theme first"
 msgstr "पहले कोई आइकन थीम चुनें"
 
-#: src/apps/settings.c:773
+#: src/apps/settings.c:774
 msgid "Show desktop icons"
 msgstr "डेस्कटॉप आइकन दिखाएँ"
 
-#: src/apps/settings.c:773
+#: src/apps/settings.c:774
 msgid "Show icons and folders on the desktop"
 msgstr "डेस्कटॉप पर आइकन और फ़ोल्डर दिखाएँ"
 
-#: src/apps/settings.c:774
+#: src/apps/settings.c:775
 msgid "Desktop icon size"
 msgstr "डेस्कटॉप आइकन आकार"
 
-#: src/apps/settings.c:777
+#: src/apps/settings.c:778
 msgid "Single icons"
 msgstr "एकल आइकन"
 
-#: src/apps/settings.c:788
+#: src/apps/settings.c:789
 msgid "For any other app or folder, right-click it and choose Change icon."
 msgstr "किसी अन्य ऐप या फ़ोल्डर के लिए, उस पर राइट-क्लिक करके \"आइकन बदलें\" चुनें।"
 
-#: src/apps/settings.c:795
+#: src/apps/settings.c:796
 msgid "Your icons"
 msgstr "आपके आइकन"
 
-#: src/apps/settings.c:797 src/apps/settings.c:1374
+#: src/apps/settings.c:798 src/apps/settings.c:1375
 msgid "Reset all"
 msgstr "सभी रीसेट करें"
 
-#: src/apps/settings.c:829 src/apps/settings.c:906
+#: src/apps/settings.c:830 src/apps/settings.c:907
 msgid "Layout"
 msgstr "लेआउट"
 
-#: src/apps/settings.c:830
+#: src/apps/settings.c:831
 msgid "Taskbar alignment"
 msgstr "टास्कबार संरेखण"
 
-#: src/apps/settings.c:830
+#: src/apps/settings.c:831
 msgid "Where Start and your apps sit"
 msgstr "प्रारंभ और आपके ऐप कहाँ रहें"
 
-#: src/apps/settings.c:831
+#: src/apps/settings.c:832
 msgid "Floating taskbar"
 msgstr "फ़्लोटिंग टास्कबार"
 
-#: src/apps/settings.c:831
+#: src/apps/settings.c:832
 msgid "Rounded islands instead of an edge-to-edge bar"
 msgstr "पूरी चौड़ाई की पट्टी की जगह गोल द्वीप"
 
-#: src/apps/settings.c:835
+#: src/apps/settings.c:836
 msgid "Items"
 msgstr "आइटम"
 
-#: src/apps/settings.c:836 src/apps/settings.c:936 src/shell/taskbar.c:310
+#: src/apps/settings.c:837 src/apps/settings.c:937 src/shell/taskbar.c:310
 msgid "Search"
 msgstr "खोजें"
 
-#: src/apps/settings.c:836
+#: src/apps/settings.c:837
 msgid "Search box next to Start"
 msgstr "प्रारंभ के पास खोज बॉक्स"
 
-#: src/apps/settings.c:837 src/shell/start.c:99
+#: src/apps/settings.c:838 src/shell/start.c:99
 msgid "Task view"
 msgstr "कार्य दृश्य"
 
-#: src/apps/settings.c:837
+#: src/apps/settings.c:838
 msgid "Overview button (Super+Tab)"
 msgstr "अवलोकन बटन (Super+Tab)"
 
-#: src/apps/settings.c:838 src/shell/taskbar.c:561
+#: src/apps/settings.c:839 src/shell/taskbar.c:561
 msgid "Widgets"
 msgstr "विजेट"
 
-#: src/apps/settings.c:838
+#: src/apps/settings.c:839
 msgid "Live system stats (Super+W)"
 msgstr "लाइव सिस्टम आँकड़े (Super+W)"
 
-#: src/apps/settings.c:839 src/shell/taskbar.c:1080
+#: src/apps/settings.c:840 src/shell/taskbar.c:1080
 msgid "24-hour clock"
 msgstr "24-घंटे की घड़ी"
 
-#: src/apps/settings.c:840 src/shell/taskbar.c:1081
+#: src/apps/settings.c:841 src/shell/taskbar.c:1081
 msgid "Show seconds"
 msgstr "सेकंड दिखाएँ"
 
-#: src/apps/settings.c:840
+#: src/apps/settings.c:841
 msgid "Display seconds in the taskbar clock"
 msgstr "टास्कबार घड़ी में सेकंड दिखाएँ"
 
-#: src/apps/settings.c:841 src/shell/taskbar.c:1082
+#: src/apps/settings.c:842 src/shell/taskbar.c:1082
 msgid "Show date"
 msgstr "दिनांक दिखाएँ"
 
-#: src/apps/settings.c:841
+#: src/apps/settings.c:842
 msgid "Display the date under the clock in the taskbar"
 msgstr "टास्कबार में घड़ी के नीचे दिनांक दिखाएँ"
 
-#: src/apps/settings.c:842
+#: src/apps/settings.c:843
 msgid "Show era label"
 msgstr "संवत लेबल दिखाएँ"
 
-#: src/apps/settings.c:842
+#: src/apps/settings.c:843
 msgid "Year offset %+lld%s%s"
 msgstr "वर्ष ऑफ़सेट %+lld%s%s"
 
-#: src/apps/settings.c:844
+#: src/apps/settings.c:845
 msgid "Date format"
 msgstr "दिनांक प्रारूप"
 
-#: src/apps/settings.c:844
+#: src/apps/settings.c:845
 msgid "strftime format, e.g. %d.%m.%Y (empty = default)"
 msgstr "strftime प्रारूप, जैसे %d.%m.%Y (खाली = डिफ़ॉल्ट)"
 
-#: src/apps/settings.c:882
+#: src/apps/settings.c:883
 msgid "Show"
 msgstr "दिखाएँ"
 
-#: src/apps/settings.c:896 src/shell/start.c:1361
+#: src/apps/settings.c:897 src/shell/start.c:1361
 msgid "Hidden from Start"
 msgstr "प्रारंभ से छिपाया गया"
 
-#: src/apps/settings.c:899
+#: src/apps/settings.c:900
 msgid "Not installed"
 msgstr "इंस्टॉल नहीं"
 
-#: src/apps/settings.c:907
+#: src/apps/settings.c:908
 msgid "Start size"
 msgstr "प्रारंभ का आकार"
 
-#: src/apps/settings.c:907
+#: src/apps/settings.c:908
 msgid "Automatic follows the screen: Large from 1440 x 900"
 msgstr "\"स्वचालित\" स्क्रीन के अनुसार: 1440 x 900 से बड़ा"
 
-#: src/apps/settings.c:911
+#: src/apps/settings.c:912
 msgid "Sections"
 msgstr "अनुभाग"
 
-#: src/apps/settings.c:912
+#: src/apps/settings.c:913
 msgid "Show pinned"
 msgstr "पिन किए गए दिखाएँ"
 
-#: src/apps/settings.c:913
+#: src/apps/settings.c:914
 msgid "Show recent"
 msgstr "हाल के दिखाएँ"
 
-#: src/apps/settings.c:914
+#: src/apps/settings.c:915
 msgid "Recently added apps"
 msgstr "हाल ही में जोड़े गए ऐप"
 
-#: src/apps/settings.c:914
+#: src/apps/settings.c:915
 msgid "In Recent, for a week after they are installed"
 msgstr "इंस्टॉल होने के बाद एक सप्ताह तक \"हाल के\" में"
 
-#: src/apps/settings.c:916
+#: src/apps/settings.c:917
 msgid "Recent files"
 msgstr "हाल की फ़ाइलें"
 
-#: src/apps/settings.c:916
+#: src/apps/settings.c:917
 msgid "In Recent, and in apps' jump lists on Start"
 msgstr "\"हाल के\" में और प्रारंभ पर ऐप की जंप सूचियों में"
 
-#: src/apps/settings.c:918 src/shell/start.c:1877
+#: src/apps/settings.c:919 src/shell/start.c:1877
 msgid "Show all"
 msgstr "सभी दिखाएँ"
 
-#: src/apps/settings.c:919
+#: src/apps/settings.c:920
 msgid "Show most used apps"
 msgstr "सबसे अधिक उपयोग किए गए ऐप दिखाएँ"
 
-#: src/apps/settings.c:919
+#: src/apps/settings.c:920
 msgid "Atop All in Grid and List; by category, they come first"
 msgstr "ग्रिड और सूची में \"सभी\" के ऊपर; श्रेणी में सबसे पहले"
 
-#: src/apps/settings.c:923
+#: src/apps/settings.c:924
 msgid "Phone and account"
 msgstr "फ़ोन और खाता"
 
-#: src/apps/settings.c:924
+#: src/apps/settings.c:925
 msgid "Show mobile device in Start"
 msgstr "प्रारंभ में मोबाइल डिवाइस दिखाएँ"
 
-#: src/apps/settings.c:925
+#: src/apps/settings.c:926
 msgid "A phone paired with KDE Connect"
 msgstr "KDE Connect से पेयर किया गया फ़ोन"
 
-#: src/apps/settings.c:925
+#: src/apps/settings.c:926
 msgid "Install KDE Connect to link a phone"
 msgstr "फ़ोन जोड़ने के लिए KDE Connect इंस्टॉल करें"
 
-#: src/apps/settings.c:927
+#: src/apps/settings.c:928
 msgid "Hide your name and picture"
 msgstr "अपना नाम और चित्र छिपाएँ"
 
-#: src/apps/settings.c:930
+#: src/apps/settings.c:931
 msgid "Folders next to the power button"
 msgstr "पावर बटन के पास के फ़ोल्डर"
 
-#: src/apps/settings.c:937
+#: src/apps/settings.c:938
 msgid "Web search"
 msgstr "वेब खोज"
 
-#: src/apps/settings.c:937
+#: src/apps/settings.c:938
 msgid "What Start's Web results open"
 msgstr "प्रारंभ के वेब परिणाम क्या खोलते हैं"
 
-#: src/apps/settings.c:945
+#: src/apps/settings.c:946
 msgid "Send"
 msgstr "भेजें"
 
-#: src/apps/settings.c:946
+#: src/apps/settings.c:947
 msgid "notify-send not installed"
 msgstr "notify-send इंस्टॉल नहीं है"
 
-#: src/apps/settings.c:952
+#: src/apps/settings.c:953
 msgid "Do not disturb"
 msgstr "परेशान न करें"
 
-#: src/apps/settings.c:952
+#: src/apps/settings.c:953
 msgid "Keep alerts in the notification center without pop-ups"
 msgstr "अलर्ट बिना पॉप-अप के सूचना केंद्र में रहें"
 
-#: src/apps/settings.c:954
+#: src/apps/settings.c:955
 msgid "Test notification"
 msgstr "परीक्षण सूचना"
 
-#: src/apps/settings.c:975
+#: src/apps/settings.c:976
 msgid "A desktop drawn with raylib on Wayland"
 msgstr "Wayland पर raylib से बनाया गया डेस्कटॉप"
 
-#: src/apps/settings.c:989 src/shell/quick.c:163
+#: src/apps/settings.c:990 src/shell/quick.c:163
 msgid "Device"
 msgstr "डिवाइस"
 
-#: src/apps/settings.c:996
+#: src/apps/settings.c:997
 msgid "%s GB, %s GB used"
 msgstr "%s GB, %s GB उपयोग में"
 
-#: src/apps/settings.c:998
+#: src/apps/settings.c:999
 msgid "Device name"
 msgstr "डिवाइस का नाम"
 
-#: src/apps/settings.c:998
+#: src/apps/settings.c:999
 msgid "Operating system"
 msgstr "ऑपरेटिंग सिस्टम"
 
-#: src/apps/settings.c:998
+#: src/apps/settings.c:999
 msgid "Kernel"
 msgstr "कर्नेल"
 
-#: src/apps/settings.c:998
+#: src/apps/settings.c:999
 msgid "Processor"
 msgstr "प्रोसेसर"
 
-#: src/apps/settings.c:999 src/shell/widgets.c:100
+#: src/apps/settings.c:1000 src/shell/widgets.c:100
 msgid "Storage"
 msgstr "स्टोरेज"
 
-#: src/apps/settings.c:999
+#: src/apps/settings.c:1000
 msgid "Session"
 msgstr "सत्र"
 
-#: src/apps/settings.c:1010
+#: src/apps/settings.c:1011
 msgid "Unknown"
 msgstr "अज्ञात"
 
-#: src/apps/settings.c:1058
+#: src/apps/settings.c:1059
 msgid "Local account"
 msgstr "स्थानीय खाता"
 
-#: src/apps/settings.c:1063
+#: src/apps/settings.c:1064
 msgid "Find a setting"
 msgstr "कोई सेटिंग खोजें"
 
-#: src/apps/settings.c:1103
+#: src/apps/settings.c:1104
 msgid "Display language"
 msgstr "प्रदर्शन भाषा"
 
-#: src/apps/settings.c:1107
+#: src/apps/settings.c:1108
 msgid "Use the system language"
 msgstr "सिस्टम की भाषा का उपयोग करें"
 
 #. apps outside Winlose13 follow the language too
-#: src/apps/settings.c:1111 src/apps/settings.c:1112
+#: src/apps/settings.c:1112 src/apps/settings.c:1113
 msgid "Other apps started from the desktop use this language too."
 msgstr "डेस्कटॉप से शुरू किए गए अन्य ऐप भी इसी भाषा का उपयोग करते हैं।"
 
-#: src/apps/settings.c:1277
+#: src/apps/settings.c:1278
 msgid "Picture file path"
 msgstr "चित्र फ़ाइल का पथ"
 
-#: src/apps/settings.c:1277
+#: src/apps/settings.c:1278
 msgid "Use picture"
 msgstr "चित्र उपयोग करें"
 
-#: src/apps/settings.c:1374
+#: src/apps/settings.c:1375
 msgid "Reset all icons?"
 msgstr "सभी आइकन रीसेट करें?"
 
-#: src/apps/settings.c:1374
+#: src/apps/settings.c:1375
 msgid "Every app, folder and item goes back to its default icon."
 msgstr "हर ऐप, फ़ोल्डर और आइटम अपने डिफ़ॉल्ट आइकन पर लौट जाएगा।"
 
-#: src/apps/settings.c:1399 src/apps/settings.c:1449 src/config.c:272
+#: src/apps/settings.c:1400 src/apps/settings.c:1450 src/config.c:272
 msgid "Settings"
 msgstr "सेटिंग्स"
 
-#: src/apps/settings.c:1400
+#: src/apps/settings.c:1401
 msgid "Notifications are working"
 msgstr "सूचनाएँ काम कर रही हैं"
 
-#: src/apps/settings.c:1401
+#: src/apps/settings.c:1402
 msgid "This came through org.freedesktop.Notifications."
 msgstr "यह org.freedesktop.Notifications के माध्यम से आया।"
 
@@ -2318,7 +2318,7 @@ msgstr "क्लिपबोर्ड इतिहास"
 msgid "copy paste"
 msgstr "कॉपी पेस्ट"
 
-#: src/shell/start.c:98
+#: src/shell/start.c:98 session/bin/winlose-screenshot:15 session/bin/winlose-screenshot:35
 msgid "Screenshot"
 msgstr "स्क्रीनशॉट"
 
@@ -2449,7 +2449,7 @@ msgstr "कोई वेब ब्राउज़र नहीं"
 msgid "Install xdg-utils and a browser to open links."
 msgstr "लिंक खोलने के लिए xdg-utils और एक ब्राउज़र इंस्टॉल करें।"
 
-#: src/shell/start.c:1224 src/shell/taskbar.c:742
+#: src/shell/start.c:1224 src/shell/taskbar.c:742 session/bin/winlose-uninstall:13
 msgid "Press Enter to close."
 msgstr "बंद करने के लिए Enter दबाएँ।"
 
@@ -2972,7 +2972,7 @@ msgstr "परेशान न करें चालू करें"
 msgid "Clear all notifications"
 msgstr "सभी सूचनाएँ साफ़ करें"
 
-#: src/shell/taskbar.c:1106
+#: src/shell/taskbar.c:1106 session/bin/winlose-terminal:17 session/bin/winlose-terminal:40
 msgid "Terminal"
 msgstr "टर्मिनल"
 
@@ -3045,6 +3045,105 @@ msgstr "कल"
 msgctxt "date"
 msgid "%d %b"
 msgstr "%-d %b"
+
+#: session/bin/winlose-screenshot:15
+msgid "Couldn't take a screenshot"
+msgstr "स्क्रीनशॉट नहीं लिया जा सका"
+
+#: session/bin/winlose-screenshot:20
+msgid "Install grim and cwebp (libwebp tools)."
+msgstr "grim और cwebp (libwebp टूल) इंस्टॉल करें।"
+
+#: session/bin/winlose-screenshot:25
+msgid "Install slurp to select part of the screen."
+msgstr "स्क्रीन का हिस्सा चुनने के लिए slurp इंस्टॉल करें।"
+
+#: session/bin/winlose-screenshot:30
+msgid "No room for a temporary file."
+msgstr "अस्थायी फ़ाइल के लिए जगह नहीं है।"
+
+#: session/bin/winlose-screenshot:35
+msgid "Screenshot saved to %s"
+msgstr "स्क्रीनशॉट %s में सहेजा गया"
+
+#: session/bin/winlose-screenshot:38
+msgid "grim could not capture the screen."
+msgstr "grim स्क्रीन कैप्चर नहीं कर सका।"
+
+#: session/bin/winlose-terminal:40
+msgid "No terminal emulator"
+msgstr "कोई टर्मिनल एमुलेटर नहीं"
+
+#: session/bin/winlose-terminal:40
+msgid "Install foot to use the terminal."
+msgstr "टर्मिनल उपयोग करने के लिए foot इंस्टॉल करें।"
+
+#: session/bin/winlose-uninstall:23
+msgid "Uninstall %s"
+msgstr "%s अनइंस्टॉल करें"
+
+#: session/bin/winlose-uninstall:31
+msgid "%s was added by you, not by a package. Remove its launcher (%s)? [y/N] "
+msgstr "%s आपने जोड़ा है, किसी पैकेज ने नहीं। इसका लॉन्चर (%s) हटाएँ? [y/N] "
+
+#: session/bin/winlose-uninstall:48
+msgid "No package owns %s, so it can't be removed from here."
+msgstr "कोई पैकेज %s का स्वामी नहीं है, इसलिए इसे यहाँ से हटाया नहीं जा सकता।"
+
+#: session/labwc/menu.xml:5
+msgctxt "window menu"
+msgid "Minimize"
+msgstr "छोटा करें"
+
+#: session/labwc/menu.xml:6
+msgctxt "window menu"
+msgid "Maximize / Restore"
+msgstr "अधिकतम / पुनर्स्थापित करें"
+
+#: session/labwc/menu.xml:7
+msgctxt "window menu"
+msgid "Full screen"
+msgstr "पूर्ण स्क्रीन"
+
+#: session/labwc/menu.xml:8
+msgctxt "window menu"
+msgid "Always on top"
+msgstr "हमेशा सबसे ऊपर"
+
+#: session/labwc/menu.xml:10
+msgctxt "window menu"
+msgid "Snap left"
+msgstr "बाईं ओर स्नैप करें"
+
+#: session/labwc/menu.xml:11
+msgctxt "window menu"
+msgid "Snap right"
+msgstr "दाईं ओर स्नैप करें"
+
+#: session/labwc/menu.xml:12
+msgctxt "window menu"
+msgid "Snap layouts…"
+msgstr "स्नैप लेआउट…"
+
+#: session/labwc/menu.xml:14
+msgctxt "window menu"
+msgid "Close"
+msgstr "बंद करें"
+
+#: session/labwc/menu.xml:19
+msgctxt "window menu"
+msgid "Terminal"
+msgstr "टर्मिनल"
+
+#: session/labwc/menu.xml:20
+msgctxt "window menu"
+msgid "Restart shell"
+msgstr "शेल पुनः प्रारंभ करें"
+
+#: session/labwc/menu.xml:22
+msgctxt "window menu"
+msgid "Sign out"
+msgstr "साइन आउट करें"
 
 #: session/applications/winlose-calc.desktop:3
 msgctxt "desktop"

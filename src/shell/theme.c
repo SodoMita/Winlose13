@@ -4,6 +4,7 @@
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "shell.h"
 
@@ -43,8 +44,41 @@ static void button(const char *dir, const char *name, const char *glyph, const c
     }
 }
 
+// labwc's window and root menus in the UI language, written from the shipped
+// menu.xml into the session's own copy of the labwc configuration.
+static void write_menu(void)
+{
+    const char *out = getenv("WINLOSE_LABWC_MENU"), *in = getenv("WINLOSE_LABWC_TEMPLATE");
+    FILE *f = out && in ? fopen(in, "r") : NULL;
+    if (!f) return;
+    char target[1024];
+    snprintf(target, sizeof target, "%s.new", out);
+    FILE *w = fopen(target, "w");
+    char line[1024];
+    while (w && fgets(line, sizeof line, f)) {
+        char *label = strstr(line, "label=\""), *end = label ? strchr(label + 7, '"') : NULL;
+        if (!end) {
+            fputs(line, w);
+            continue;
+        }
+        *end = 0;
+        fwrite(line, 1, label + 7 - line, w);
+        for (const char *p = tr_c("window menu", label + 7); *p; p++) {
+            if (*p == '&') fputs("&amp;", w);
+            else if (*p == '<') fputs("&lt;", w);
+            else if (*p == '"') fputs("&quot;", w);
+            else fputc(*p, w);
+        }
+        fputc('"', w);
+        fputs(end + 1, w);
+    }
+    fclose(f);
+    if (w && !fclose(w)) rename(target, out); // replaces the link to the template
+}
+
 void theme_write_labwc(void)
 {
+    write_menu();
     char dir[700];
     snprintf(dir, sizeof dir, "%s/themes/Winlose13/labwc", xdg_data_home());
     mkdir_p(dir);
@@ -82,6 +116,7 @@ void theme_write_labwc(void)
              "window.inactive.shadow.size: 0\n"
              "window.inactive.shadow.color: #00000000\n"
              "menu.overlap.x: 4\n"
+             "menu.width.max: 360\n" // translated labels are longer
              "menu.border.width: 1\n"
              "menu.border.color: %s\n"
              "menu.items.bg.color: %s\n"

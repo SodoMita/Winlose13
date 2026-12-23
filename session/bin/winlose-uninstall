@@ -6,8 +6,11 @@ name=$2
 real=$(readlink -f "$file")
 id=$(basename "$file" .desktop)
 
+# In the desktop's language.
+msg() { winlose-app translate "$1" 2>/dev/null || printf '%s' "$1"; }
+
 done_() {
-    printf '\nPress Enter to close.'
+    printf '\n%s' "$(msg 'Press Enter to close.')"
     read -r _
     exit "$1"
 }
@@ -17,7 +20,7 @@ run() {
     done_ $?
 }
 
-echo "Uninstall $name"
+printf "$(msg 'Uninstall %s')\n" "$name"
 echo
 case "$file $real" in
 */flatpak/exports/*) run flatpak uninstall "$id" ;;
@@ -25,7 +28,7 @@ case "$file $real" in
 esac
 case $file in
 "${XDG_DATA_HOME:-$HOME/.local/share}"/applications/*)
-    printf '%s was added by you, not by a package. Remove its launcher (%s)? [y/N] ' "$name" "$file"
+    printf "$(msg '%s was added by you, not by a package. Remove its launcher (%s)? [y/N] ')" "$name" "$file"
     read -r answer
     case $answer in [yY]*) run rm -v -- "$file" ;; esac
     done_ 0
@@ -42,5 +45,5 @@ elif command -v apk >/dev/null 2>&1 && pkg=$(apk info -qW "$real" 2>/dev/null); 
 elif command -v xbps-query >/dev/null 2>&1 && pkg=$(xbps-query -o "$real" 2>/dev/null); then
     run sudo xbps-remove "$(xbps-uhelper getpkgname "${pkg%%:*}")"
 fi
-echo "No package owns $file, so it can't be removed from here."
+printf "$(msg "No package owns %s, so it can't be removed from here.")\n" "$file"
 done_ 1

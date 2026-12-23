@@ -461,6 +461,12 @@ int main(int argc, char **argv)
     env_setup();
     signal(SIGPIPE, SIG_IGN); // a paste may stop reading what we offer
     const char *name = argc > 1 ? argv[1] : "";
+    if (!strcmp(name, "translate") && argc > 2) { // for the session's scripts
+        config_load();
+        i18n_init();
+        fputs(tr(argv[2]), stdout);
+        return 0;
+    }
     for (size_t i = 0; i < sizeof all / sizeof *all; i++)
         if (!strcmp(name, all[i]->name)) return app_run(all[i], argc - 2, argv + 2);
     fprintf(stderr, "usage: winlose-app files|settings|notepad|calc|monitor|photos|icons|fontpick [argument]\n");

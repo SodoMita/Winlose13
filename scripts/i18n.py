@@ -8,8 +8,9 @@
     scripts/i18n.py --new de Deutsch 'nplurals=2; plural=n != 1;'
 
 Strings are marked in the C sources with _("..."), N_("..."), tr_c("context",
-"...") and tr_n("one %lld", "many %lld", n); names and comments of the .desktop
-files are picked up too. A "// i18n: ..." comment on the line before a string
+"...") and tr_n("one %lld", "many %lld", n), and in the session's shell scripts
+with msg '...'; the labels of labwc's menu.xml and the names and comments of the
+.desktop files are picked up too. A "// i18n: ..." comment on the line before a string
 is shown to translators.
 """
 import glob
@@ -119,6 +120,21 @@ def scan_c(path, found):
         i += 1
 
 
+def scan_session(found):
+    """Shell scripts mark strings with msg '...', and labwc's menu has labels."""
+    for path in sorted(glob.glob(os.path.join(ROOT, "session", "bin", "*"))):
+        rel = os.path.relpath(path, ROOT)
+        for n, line in enumerate(open(path, encoding="utf-8"), 1):
+            for m in re.finditer(r"""\bmsg (?:'([^']*)'|"([^"$\\]*)")""", line):
+                add(found, None, m.group(1) or m.group(2), None, f"{rel}:{n}", None)
+    path = os.path.join(ROOT, "session", "labwc", "menu.xml")
+    rel = os.path.relpath(path, ROOT)
+    for n, line in enumerate(open(path, encoding="utf-8"), 1):
+        m = re.search(r'label="([^"]*)"', line)
+        if m:
+            add(found, "window menu", m.group(1), None, f"{rel}:{n}", None)
+
+
 def desktop_files():
     return sorted(glob.glob(os.path.join(ROOT, "session", "*.desktop"))
                   + glob.glob(os.path.join(ROOT, "session", "applications", "*.desktop"))
@@ -138,6 +154,7 @@ def messages():
     found = {}
     for path in sorted(glob.glob(os.path.join(ROOT, "src", "**", "*.c"), recursive=True)):
         scan_c(path, found)
+    scan_session(found)
     for path in desktop_files():
         scan_desktop(path, found)
     return found

@@ -679,7 +679,7 @@ msgstr "%s / %s GB"
 msgid "%s GB (%d%%)"
 msgstr "%s GB (%d%%)"
 
-#: src/apps/monitor.c:310 src/apps/settings.c:993 src/shell/taskbar.c:294
+#: src/apps/monitor.c:310 src/apps/settings.c:994 src/shell/taskbar.c:294
 msgid "%s GB"
 msgstr "%s GB"
 
@@ -962,7 +962,7 @@ msgstr "开始"
 msgid "menu size small large pinned recent recommended files apps all most used folders power phone account name picture web search engine"
 msgstr "菜单 大小 小 大 固定 最近 推荐 文件 应用 全部 最常用 文件夹 电源 手机 账户 姓名 头像 网页 搜索引擎"
 
-#: src/apps/settings.c:40 src/apps/settings.c:951 src/shell/center.c:115
+#: src/apps/settings.c:40 src/apps/settings.c:952 src/shell/center.c:115
 msgid "Notifications"
 msgstr "通知"
 
@@ -1002,7 +1002,7 @@ msgstr "关"
 msgid "Not available"
 msgstr "不可用"
 
-#: src/apps/settings.c:278 src/apps/settings.c:572
+#: src/apps/settings.c:278 src/apps/settings.c:573
 msgid "Display"
 msgstr "显示"
 
@@ -1086,7 +1086,7 @@ msgstr "蓝牙"
 msgid "Wireless devices"
 msgstr "无线设备"
 
-#: src/apps/settings.c:354 src/apps/settings.c:703
+#: src/apps/settings.c:354 src/apps/settings.c:704
 msgid "Browse…"
 msgstr "浏览…"
 
@@ -1183,448 +1183,448 @@ msgstr "字体渲染"
 msgid "System follows your font settings and hinting. Sharp has no hinting; Smooth is SDF-like."
 msgstr "“系统”遵循你的字体设置和微调；“锐利”不做微调；“平滑”类似 SDF 渲染。"
 
-#: src/apps/settings.c:553
+#: src/apps/settings.c:554
 msgid "Scrolling"
 msgstr "滚动"
 
-#: src/apps/settings.c:554
+#: src/apps/settings.c:555
 msgid "Inertia coasts after a wheel scroll. Smooth eases to a stop."
 msgstr "“惯性”在滚轮停止后继续滑动；“平滑”缓缓停止。"
 
-#: src/apps/settings.c:556
+#: src/apps/settings.c:557
 msgid "Scroll force"
 msgstr "滚动力度"
 
-#: src/apps/settings.c:557
+#: src/apps/settings.c:558
 msgid "Impulse per wheel unit (px/s)."
 msgstr "每个滚轮单位的冲量（像素/秒）。"
 
-#: src/apps/settings.c:559
+#: src/apps/settings.c:560
 msgid "Scroll drag"
 msgstr "滚动阻力"
 
-#: src/apps/settings.c:560
+#: src/apps/settings.c:561
 msgid "Exponential decay rate (1/s). Higher = stops sooner."
 msgstr "指数衰减率（1/秒）。越大停得越快。"
 
-#: src/apps/settings.c:562
+#: src/apps/settings.c:563
 msgid "Scroll weight"
 msgstr "滚动惯量"
 
-#: src/apps/settings.c:563
+#: src/apps/settings.c:564
 msgid "Mass. Higher = more resistance to force."
 msgstr "质量。越大越难推动。"
 
-#: src/apps/settings.c:565
+#: src/apps/settings.c:566
 msgid "Scroll smoothing"
 msgstr "滚动平滑"
 
-#: src/apps/settings.c:566
+#: src/apps/settings.c:567
 msgid "Force smoothing time (s). 0 = instant, higher = smoother."
 msgstr "力度平滑时间（秒）。0 = 即时，越大越平滑。"
 
-#: src/apps/settings.c:571
+#: src/apps/settings.c:572
 msgid "Background"
 msgstr "背景"
 
-#: src/apps/settings.c:572
+#: src/apps/settings.c:573
 msgid "Choose which display to configure. \"All displays\" sets the default."
 msgstr "选择要配置的显示器。“所有显示器”设置默认值。"
 
-#: src/apps/settings.c:586
+#: src/apps/settings.c:587
 msgid "Choose a picture"
 msgstr "选择图片"
 
-#: src/apps/settings.c:586
+#: src/apps/settings.c:587
 msgid "WebP, PNG or JPEG — also picks up files in Pictures"
 msgstr "WebP、PNG 或 JPEG——“图片”文件夹中的文件也会列出"
 
-#: src/apps/settings.c:588
+#: src/apps/settings.c:589
 msgid "Wallpaper fit"
 msgstr "壁纸契合度"
 
-#: src/apps/settings.c:588
+#: src/apps/settings.c:589
 msgid "Fill crops to cover. Fit shows the whole image. Crop H crops left/right, Crop V crops top/bottom."
 msgstr "“填充”裁剪以铺满；“适应”显示整张图片；“裁左右”裁剪两侧；“裁上下”裁剪上下。"
 
-#: src/apps/settings.c:590
+#: src/apps/settings.c:591
 msgid "Show wallpaper"
 msgstr "显示壁纸"
 
-#: src/apps/settings.c:590
+#: src/apps/settings.c:591
 msgid "Display the wallpaper background"
 msgstr "显示壁纸背景"
 
-#: src/apps/settings.c:681
+#: src/apps/settings.c:682
 msgid "Could not remove the theme"
 msgstr "无法删除主题"
 
-#: src/apps/settings.c:681
+#: src/apps/settings.c:682
 msgid "Its folder could not be moved to the Trash."
 msgstr "无法将其文件夹移到回收站。"
 
-#: src/apps/settings.c:692
+#: src/apps/settings.c:693
 msgid "Remove %.80s?"
 msgstr "删除“%.80s”？"
 
-#: src/apps/settings.c:695
+#: src/apps/settings.c:696
 msgid "The theme is moved to the Trash, and the built-in icons are used instead."
 msgstr "主题将移到回收站，并改用内置图标。"
 
-#: src/apps/settings.c:696
+#: src/apps/settings.c:697
 msgid "The theme is moved to the Trash."
 msgstr "主题将移到回收站。"
 
-#: src/apps/settings.c:697
+#: src/apps/settings.c:698
 msgid "Remove"
 msgstr "删除"
 
-#: src/apps/settings.c:742
+#: src/apps/settings.c:743
 msgid "Built-in art"
 msgstr "内置图案"
 
-#: src/apps/settings.c:753
+#: src/apps/settings.c:754
 msgid "Reset"
 msgstr "重置"
 
-#: src/apps/settings.c:761
+#: src/apps/settings.c:762
 msgid "Icon theme"
 msgstr "图标主题"
 
-#: src/apps/settings.c:765
+#: src/apps/settings.c:766
 msgid "Add a theme"
 msgstr "添加主题"
 
-#: src/apps/settings.c:765
+#: src/apps/settings.c:766
 msgid "Install a .tar.xz, .tar.gz or .zip file, such as one from the KDE Store"
 msgstr "安装 .tar.xz、.tar.gz 或 .zip 文件，例如来自 KDE Store 的主题"
 
-#: src/apps/settings.c:769
+#: src/apps/settings.c:770
 msgid "Options"
 msgstr "选项"
 
-#: src/apps/settings.c:770
+#: src/apps/settings.c:771
 msgid "Theme icons in menus and toolbars"
 msgstr "菜单和工具栏使用主题图标"
 
-#: src/apps/settings.c:771
+#: src/apps/settings.c:772
 msgid "The taskbar, menus and toolbars use the theme's symbols"
 msgstr "任务栏、菜单和工具栏使用主题的符号图标"
 
-#: src/apps/settings.c:771
+#: src/apps/settings.c:772
 msgid "Choose an icon theme first"
 msgstr "请先选择图标主题"
 
-#: src/apps/settings.c:773
+#: src/apps/settings.c:774
 msgid "Show desktop icons"
 msgstr "显示桌面图标"
 
-#: src/apps/settings.c:773
+#: src/apps/settings.c:774
 msgid "Show icons and folders on the desktop"
 msgstr "在桌面上显示图标和文件夹"
 
-#: src/apps/settings.c:774
+#: src/apps/settings.c:775
 msgid "Desktop icon size"
 msgstr "桌面图标大小"
 
-#: src/apps/settings.c:777
+#: src/apps/settings.c:778
 msgid "Single icons"
 msgstr "单个图标"
 
-#: src/apps/settings.c:788
+#: src/apps/settings.c:789
 msgid "For any other app or folder, right-click it and choose Change icon."
 msgstr "对于其他应用或文件夹，请右键单击并选择“更改图标”。"
 
-#: src/apps/settings.c:795
+#: src/apps/settings.c:796
 msgid "Your icons"
 msgstr "你的图标"
 
-#: src/apps/settings.c:797 src/apps/settings.c:1374
+#: src/apps/settings.c:798 src/apps/settings.c:1375
 msgid "Reset all"
 msgstr "全部重置"
 
-#: src/apps/settings.c:829 src/apps/settings.c:906
+#: src/apps/settings.c:830 src/apps/settings.c:907
 msgid "Layout"
 msgstr "布局"
 
-#: src/apps/settings.c:830
+#: src/apps/settings.c:831
 msgid "Taskbar alignment"
 msgstr "任务栏对齐方式"
 
-#: src/apps/settings.c:830
+#: src/apps/settings.c:831
 msgid "Where Start and your apps sit"
 msgstr "“开始”和应用的位置"
 
-#: src/apps/settings.c:831
+#: src/apps/settings.c:832
 msgid "Floating taskbar"
 msgstr "浮动任务栏"
 
-#: src/apps/settings.c:831
+#: src/apps/settings.c:832
 msgid "Rounded islands instead of an edge-to-edge bar"
 msgstr "使用圆角浮岛代替通栏任务栏"
 
-#: src/apps/settings.c:835
+#: src/apps/settings.c:836
 msgid "Items"
 msgstr "项目"
 
-#: src/apps/settings.c:836 src/apps/settings.c:936 src/shell/taskbar.c:310
+#: src/apps/settings.c:837 src/apps/settings.c:937 src/shell/taskbar.c:310
 msgid "Search"
 msgstr "搜索"
 
-#: src/apps/settings.c:836
+#: src/apps/settings.c:837
 msgid "Search box next to Start"
 msgstr "“开始”按钮旁的搜索框"
 
-#: src/apps/settings.c:837 src/shell/start.c:99
+#: src/apps/settings.c:838 src/shell/start.c:99
 msgid "Task view"
 msgstr "任务视图"
 
-#: src/apps/settings.c:837
+#: src/apps/settings.c:838
 msgid "Overview button (Super+Tab)"
 msgstr "概览按钮 (Super+Tab)"
 
-#: src/apps/settings.c:838 src/shell/taskbar.c:561
+#: src/apps/settings.c:839 src/shell/taskbar.c:561
 msgid "Widgets"
 msgstr "小组件"
 
-#: src/apps/settings.c:838
+#: src/apps/settings.c:839
 msgid "Live system stats (Super+W)"
 msgstr "实时系统状态 (Super+W)"
 
-#: src/apps/settings.c:839 src/shell/taskbar.c:1080
+#: src/apps/settings.c:840 src/shell/taskbar.c:1080
 msgid "24-hour clock"
 msgstr "24 小时制"
 
-#: src/apps/settings.c:840 src/shell/taskbar.c:1081
+#: src/apps/settings.c:841 src/shell/taskbar.c:1081
 msgid "Show seconds"
 msgstr "显示秒"
 
-#: src/apps/settings.c:840
+#: src/apps/settings.c:841
 msgid "Display seconds in the taskbar clock"
 msgstr "在任务栏时钟中显示秒"
 
-#: src/apps/settings.c:841 src/shell/taskbar.c:1082
+#: src/apps/settings.c:842 src/shell/taskbar.c:1082
 msgid "Show date"
 msgstr "显示日期"
 
-#: src/apps/settings.c:841
+#: src/apps/settings.c:842
 msgid "Display the date under the clock in the taskbar"
 msgstr "在任务栏时钟下方显示日期"
 
-#: src/apps/settings.c:842
+#: src/apps/settings.c:843
 msgid "Show era label"
 msgstr "显示纪元标签"
 
-#: src/apps/settings.c:842
+#: src/apps/settings.c:843
 msgid "Year offset %+lld%s%s"
 msgstr "年份偏移 %+lld%s%s"
 
-#: src/apps/settings.c:844
+#: src/apps/settings.c:845
 msgid "Date format"
 msgstr "日期格式"
 
-#: src/apps/settings.c:844
+#: src/apps/settings.c:845
 msgid "strftime format, e.g. %d.%m.%Y (empty = default)"
 msgstr "strftime 格式，例如 %d.%m.%Y（留空为默认）"
 
-#: src/apps/settings.c:882
+#: src/apps/settings.c:883
 msgid "Show"
 msgstr "显示"
 
-#: src/apps/settings.c:896 src/shell/start.c:1361
+#: src/apps/settings.c:897 src/shell/start.c:1361
 msgid "Hidden from Start"
 msgstr "已从“开始”隐藏"
 
-#: src/apps/settings.c:899
+#: src/apps/settings.c:900
 msgid "Not installed"
 msgstr "未安装"
 
-#: src/apps/settings.c:907
+#: src/apps/settings.c:908
 msgid "Start size"
 msgstr "“开始”菜单大小"
 
-#: src/apps/settings.c:907
+#: src/apps/settings.c:908
 msgid "Automatic follows the screen: Large from 1440 x 900"
 msgstr "“自动”取决于屏幕：1440 x 900 起为大"
 
-#: src/apps/settings.c:911
+#: src/apps/settings.c:912
 msgid "Sections"
 msgstr "分区"
 
-#: src/apps/settings.c:912
+#: src/apps/settings.c:913
 msgid "Show pinned"
 msgstr "显示固定项"
 
-#: src/apps/settings.c:913
+#: src/apps/settings.c:914
 msgid "Show recent"
 msgstr "显示最近项"
 
-#: src/apps/settings.c:914
+#: src/apps/settings.c:915
 msgid "Recently added apps"
 msgstr "最近添加的应用"
 
-#: src/apps/settings.c:914
+#: src/apps/settings.c:915
 msgid "In Recent, for a week after they are installed"
 msgstr "安装后一周内显示在“最近”中"
 
-#: src/apps/settings.c:916
+#: src/apps/settings.c:917
 msgid "Recent files"
 msgstr "最近使用的文件"
 
-#: src/apps/settings.c:916
+#: src/apps/settings.c:917
 msgid "In Recent, and in apps' jump lists on Start"
 msgstr "显示在“最近”中以及“开始”里应用的跳转列表中"
 
-#: src/apps/settings.c:918 src/shell/start.c:1877
+#: src/apps/settings.c:919 src/shell/start.c:1877
 msgid "Show all"
 msgstr "显示全部"
 
-#: src/apps/settings.c:919
+#: src/apps/settings.c:920
 msgid "Show most used apps"
 msgstr "显示最常用的应用"
 
-#: src/apps/settings.c:919
+#: src/apps/settings.c:920
 msgid "Atop All in Grid and List; by category, they come first"
 msgstr "网格和列表视图中位于“全部”上方；按类别时排在前面"
 
-#: src/apps/settings.c:923
+#: src/apps/settings.c:924
 msgid "Phone and account"
 msgstr "手机和账户"
 
-#: src/apps/settings.c:924
+#: src/apps/settings.c:925
 msgid "Show mobile device in Start"
 msgstr "在“开始”中显示移动设备"
 
-#: src/apps/settings.c:925
+#: src/apps/settings.c:926
 msgid "A phone paired with KDE Connect"
 msgstr "通过 KDE Connect 配对的手机"
 
-#: src/apps/settings.c:925
+#: src/apps/settings.c:926
 msgid "Install KDE Connect to link a phone"
 msgstr "安装 KDE Connect 以连接手机"
 
-#: src/apps/settings.c:927
+#: src/apps/settings.c:928
 msgid "Hide your name and picture"
 msgstr "隐藏姓名和头像"
 
-#: src/apps/settings.c:930
+#: src/apps/settings.c:931
 msgid "Folders next to the power button"
 msgstr "电源按钮旁的文件夹"
 
-#: src/apps/settings.c:937
+#: src/apps/settings.c:938
 msgid "Web search"
 msgstr "网页搜索"
 
-#: src/apps/settings.c:937
+#: src/apps/settings.c:938
 msgid "What Start's Web results open"
 msgstr "“开始”中网页结果的打开方式"
 
-#: src/apps/settings.c:945
+#: src/apps/settings.c:946
 msgid "Send"
 msgstr "发送"
 
-#: src/apps/settings.c:946
+#: src/apps/settings.c:947
 msgid "notify-send not installed"
 msgstr "未安装 notify-send"
 
-#: src/apps/settings.c:952
+#: src/apps/settings.c:953
 msgid "Do not disturb"
 msgstr "请勿打扰"
 
-#: src/apps/settings.c:952
+#: src/apps/settings.c:953
 msgid "Keep alerts in the notification center without pop-ups"
 msgstr "提醒保留在通知中心，不弹出"
 
-#: src/apps/settings.c:954
+#: src/apps/settings.c:955
 msgid "Test notification"
 msgstr "测试通知"
 
-#: src/apps/settings.c:975
+#: src/apps/settings.c:976
 msgid "A desktop drawn with raylib on Wayland"
 msgstr "基于 Wayland、使用 raylib 绘制的桌面"
 
-#: src/apps/settings.c:989 src/shell/quick.c:163
+#: src/apps/settings.c:990 src/shell/quick.c:163
 msgid "Device"
 msgstr "设备"
 
-#: src/apps/settings.c:996
+#: src/apps/settings.c:997
 msgid "%s GB, %s GB used"
 msgstr "%s GB，已使用 %s GB"
 
-#: src/apps/settings.c:998
+#: src/apps/settings.c:999
 msgid "Device name"
 msgstr "设备名称"
 
-#: src/apps/settings.c:998
+#: src/apps/settings.c:999
 msgid "Operating system"
 msgstr "操作系统"
 
-#: src/apps/settings.c:998
+#: src/apps/settings.c:999
 msgid "Kernel"
 msgstr "内核"
 
-#: src/apps/settings.c:998
+#: src/apps/settings.c:999
 msgid "Processor"
 msgstr "处理器"
 
-#: src/apps/settings.c:999 src/shell/widgets.c:100
+#: src/apps/settings.c:1000 src/shell/widgets.c:100
 msgid "Storage"
 msgstr "存储"
 
-#: src/apps/settings.c:999
+#: src/apps/settings.c:1000
 msgid "Session"
 msgstr "会话"
 
-#: src/apps/settings.c:1010
+#: src/apps/settings.c:1011
 msgid "Unknown"
 msgstr "未知"
 
-#: src/apps/settings.c:1058
+#: src/apps/settings.c:1059
 msgid "Local account"
 msgstr "本地账户"
 
-#: src/apps/settings.c:1063
+#: src/apps/settings.c:1064
 msgid "Find a setting"
 msgstr "查找设置"
 
-#: src/apps/settings.c:1103
+#: src/apps/settings.c:1104
 msgid "Display language"
 msgstr "显示语言"
 
-#: src/apps/settings.c:1107
+#: src/apps/settings.c:1108
 msgid "Use the system language"
 msgstr "使用系统语言"
 
 #. apps outside Winlose13 follow the language too
-#: src/apps/settings.c:1111 src/apps/settings.c:1112
+#: src/apps/settings.c:1112 src/apps/settings.c:1113
 msgid "Other apps started from the desktop use this language too."
 msgstr "从桌面启动的其他应用也使用此语言。"
 
-#: src/apps/settings.c:1277
+#: src/apps/settings.c:1278
 msgid "Picture file path"
 msgstr "图片文件路径"
 
-#: src/apps/settings.c:1277
+#: src/apps/settings.c:1278
 msgid "Use picture"
 msgstr "使用图片"
 
-#: src/apps/settings.c:1374
+#: src/apps/settings.c:1375
 msgid "Reset all icons?"
 msgstr "重置所有图标？"
 
-#: src/apps/settings.c:1374
+#: src/apps/settings.c:1375
 msgid "Every app, folder and item goes back to its default icon."
 msgstr "所有应用、文件夹和项目都将恢复默认图标。"
 
-#: src/apps/settings.c:1399 src/apps/settings.c:1449 src/config.c:272
+#: src/apps/settings.c:1400 src/apps/settings.c:1450 src/config.c:272
 msgid "Settings"
 msgstr "设置"
 
-#: src/apps/settings.c:1400
+#: src/apps/settings.c:1401
 msgid "Notifications are working"
 msgstr "通知工作正常"
 
-#: src/apps/settings.c:1401
+#: src/apps/settings.c:1402
 msgid "This came through org.freedesktop.Notifications."
 msgstr "此通知经由 org.freedesktop.Notifications 发送。"
 
@@ -2310,7 +2310,7 @@ msgstr "剪贴板历史记录"
 msgid "copy paste"
 msgstr "复制 粘贴"
 
-#: src/shell/start.c:98
+#: src/shell/start.c:98 session/bin/winlose-screenshot:15 session/bin/winlose-screenshot:35
 msgid "Screenshot"
 msgstr "屏幕截图"
 
@@ -2441,7 +2441,7 @@ msgstr "没有网页浏览器"
 msgid "Install xdg-utils and a browser to open links."
 msgstr "安装 xdg-utils 和浏览器以打开链接。"
 
-#: src/shell/start.c:1224 src/shell/taskbar.c:742
+#: src/shell/start.c:1224 src/shell/taskbar.c:742 session/bin/winlose-uninstall:13
 msgid "Press Enter to close."
 msgstr "按 Enter 键关闭。"
 
@@ -2963,7 +2963,7 @@ msgstr "开启请勿打扰"
 msgid "Clear all notifications"
 msgstr "清除所有通知"
 
-#: src/shell/taskbar.c:1106
+#: src/shell/taskbar.c:1106 session/bin/winlose-terminal:17 session/bin/winlose-terminal:40
 msgid "Terminal"
 msgstr "终端"
 
@@ -3036,6 +3036,105 @@ msgstr "昨天"
 msgctxt "date"
 msgid "%d %b"
 msgstr "%B%-d日"
+
+#: session/bin/winlose-screenshot:15
+msgid "Couldn't take a screenshot"
+msgstr "无法截屏"
+
+#: session/bin/winlose-screenshot:20
+msgid "Install grim and cwebp (libwebp tools)."
+msgstr "请安装 grim 和 cwebp（libwebp 工具）。"
+
+#: session/bin/winlose-screenshot:25
+msgid "Install slurp to select part of the screen."
+msgstr "安装 slurp 以选择屏幕区域。"
+
+#: session/bin/winlose-screenshot:30
+msgid "No room for a temporary file."
+msgstr "没有空间存放临时文件。"
+
+#: session/bin/winlose-screenshot:35
+msgid "Screenshot saved to %s"
+msgstr "屏幕截图已保存到 %s"
+
+#: session/bin/winlose-screenshot:38
+msgid "grim could not capture the screen."
+msgstr "grim 无法截取屏幕。"
+
+#: session/bin/winlose-terminal:40
+msgid "No terminal emulator"
+msgstr "没有终端模拟器"
+
+#: session/bin/winlose-terminal:40
+msgid "Install foot to use the terminal."
+msgstr "安装 foot 以使用终端。"
+
+#: session/bin/winlose-uninstall:23
+msgid "Uninstall %s"
+msgstr "卸载 %s"
+
+#: session/bin/winlose-uninstall:31
+msgid "%s was added by you, not by a package. Remove its launcher (%s)? [y/N] "
+msgstr "%s 是你添加的，而非来自软件包。删除其启动器（%s）吗？[y/N] "
+
+#: session/bin/winlose-uninstall:48
+msgid "No package owns %s, so it can't be removed from here."
+msgstr "没有软件包拥有 %s，因此无法在此删除。"
+
+#: session/labwc/menu.xml:5
+msgctxt "window menu"
+msgid "Minimize"
+msgstr "最小化"
+
+#: session/labwc/menu.xml:6
+msgctxt "window menu"
+msgid "Maximize / Restore"
+msgstr "最大化 / 还原"
+
+#: session/labwc/menu.xml:7
+msgctxt "window menu"
+msgid "Full screen"
+msgstr "全屏"
+
+#: session/labwc/menu.xml:8
+msgctxt "window menu"
+msgid "Always on top"
+msgstr "置顶"
+
+#: session/labwc/menu.xml:10
+msgctxt "window menu"
+msgid "Snap left"
+msgstr "贴靠到左侧"
+
+#: session/labwc/menu.xml:11
+msgctxt "window menu"
+msgid "Snap right"
+msgstr "贴靠到右侧"
+
+#: session/labwc/menu.xml:12
+msgctxt "window menu"
+msgid "Snap layouts…"
+msgstr "贴靠布局…"
+
+#: session/labwc/menu.xml:14
+msgctxt "window menu"
+msgid "Close"
+msgstr "关闭"
+
+#: session/labwc/menu.xml:19
+msgctxt "window menu"
+msgid "Terminal"
+msgstr "终端"
+
+#: session/labwc/menu.xml:20
+msgctxt "window menu"
+msgid "Restart shell"
+msgstr "重启桌面外壳"
+
+#: session/labwc/menu.xml:22
+msgctxt "window menu"
+msgid "Sign out"
+msgstr "注销"
 
 #: session/applications/winlose-calc.desktop:3
 msgctxt "desktop"

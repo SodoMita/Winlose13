@@ -58,7 +58,17 @@ fi
 cd "$HOME" || cd /
 
 config="${XDG_CONFIG_HOME:-$HOME/.config}/winlose13/labwc"
-[ -f "$config/rc.xml" ] || config="$share/labwc"
+if [ ! -f "$config/rc.xml" ]; then
+    config="$share/labwc"
+    # A view of the shipped configuration that the shell can write its menu
+    # into, in the language chosen in Settings.
+    view="${XDG_RUNTIME_DIR:+$XDG_RUNTIME_DIR/winlose13-labwc}"
+    if [ -n "$view" ] && mkdir -p "$view"; then
+        for f in rc.xml autostart environment menu.xml; do ln -sfn "$config/$f" "$view/$f"; done
+        export WINLOSE_LABWC_TEMPLATE="$config/menu.xml" WINLOSE_LABWC_MENU="$view/menu.xml"
+        config="$view"
+    fi
+fi
 
 if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null 2>&1; then
     exec dbus-run-session -- labwc -C "$config" "$@"

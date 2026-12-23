@@ -691,7 +691,7 @@ msgstr "%s / %s ГБ"
 msgid "%s GB (%d%%)"
 msgstr "%s ГБ (%d%%)"
 
-#: src/apps/monitor.c:310 src/apps/settings.c:993 src/shell/taskbar.c:294
+#: src/apps/monitor.c:310 src/apps/settings.c:994 src/shell/taskbar.c:294
 msgid "%s GB"
 msgstr "%s ГБ"
 
@@ -976,7 +976,7 @@ msgstr "Пуск"
 msgid "menu size small large pinned recent recommended files apps all most used folders power phone account name picture web search engine"
 msgstr "меню размер маленький большой закреплённые недавние рекомендуемые файлы приложения все часто папки питание телефон учётная запись имя фото веб поиск поисковая система"
 
-#: src/apps/settings.c:40 src/apps/settings.c:951 src/shell/center.c:115
+#: src/apps/settings.c:40 src/apps/settings.c:952 src/shell/center.c:115
 msgid "Notifications"
 msgstr "Уведомления"
 
@@ -1016,7 +1016,7 @@ msgstr "Откл."
 msgid "Not available"
 msgstr "Недоступно"
 
-#: src/apps/settings.c:278 src/apps/settings.c:572
+#: src/apps/settings.c:278 src/apps/settings.c:573
 msgid "Display"
 msgstr "Дисплей"
 
@@ -1100,7 +1100,7 @@ msgstr "Bluetooth"
 msgid "Wireless devices"
 msgstr "Беспроводные устройства"
 
-#: src/apps/settings.c:354 src/apps/settings.c:703
+#: src/apps/settings.c:354 src/apps/settings.c:704
 msgid "Browse…"
 msgstr "Обзор…"
 
@@ -1197,448 +1197,448 @@ msgstr "Отрисовка шрифтов"
 msgid "System follows your font settings and hinting. Sharp has no hinting; Smooth is SDF-like."
 msgstr "«Системный» следует вашим настройкам шрифтов и хинтинга. «Чёткий» — без хинтинга; «Плавный» — похож на SDF."
 
-#: src/apps/settings.c:553
+#: src/apps/settings.c:554
 msgid "Scrolling"
 msgstr "Прокрутка"
 
-#: src/apps/settings.c:554
+#: src/apps/settings.c:555
 msgid "Inertia coasts after a wheel scroll. Smooth eases to a stop."
 msgstr "«По инерции» прокрутка продолжается после поворота колеса; «Плавный» мягко останавливает её."
 
-#: src/apps/settings.c:556
+#: src/apps/settings.c:557
 msgid "Scroll force"
 msgstr "Сила прокрутки"
 
-#: src/apps/settings.c:557
+#: src/apps/settings.c:558
 msgid "Impulse per wheel unit (px/s)."
 msgstr "Импульс на один шаг колеса (пикс/с)."
 
-#: src/apps/settings.c:559
+#: src/apps/settings.c:560
 msgid "Scroll drag"
 msgstr "Торможение прокрутки"
 
-#: src/apps/settings.c:560
+#: src/apps/settings.c:561
 msgid "Exponential decay rate (1/s). Higher = stops sooner."
 msgstr "Скорость экспоненциального затухания (1/с). Чем больше, тем быстрее остановка."
 
-#: src/apps/settings.c:562
+#: src/apps/settings.c:563
 msgid "Scroll weight"
 msgstr "Инертность прокрутки"
 
-#: src/apps/settings.c:563
+#: src/apps/settings.c:564
 msgid "Mass. Higher = more resistance to force."
 msgstr "Масса. Чем больше, тем сильнее сопротивление."
 
-#: src/apps/settings.c:565
+#: src/apps/settings.c:566
 msgid "Scroll smoothing"
 msgstr "Сглаживание прокрутки"
 
-#: src/apps/settings.c:566
+#: src/apps/settings.c:567
 msgid "Force smoothing time (s). 0 = instant, higher = smoother."
 msgstr "Время сглаживания силы (с). 0 — мгновенно, чем больше, тем плавнее."
 
-#: src/apps/settings.c:571
+#: src/apps/settings.c:572
 msgid "Background"
 msgstr "Фон"
 
-#: src/apps/settings.c:572
+#: src/apps/settings.c:573
 msgid "Choose which display to configure. \"All displays\" sets the default."
 msgstr "Выберите дисплей для настройки. «Все дисплеи» задаёт значения по умолчанию."
 
-#: src/apps/settings.c:586
+#: src/apps/settings.c:587
 msgid "Choose a picture"
 msgstr "Выбрать изображение"
 
-#: src/apps/settings.c:586
+#: src/apps/settings.c:587
 msgid "WebP, PNG or JPEG — also picks up files in Pictures"
 msgstr "WebP, PNG или JPEG — подхватываются и файлы из «Изображений»"
 
-#: src/apps/settings.c:588
+#: src/apps/settings.c:589
 msgid "Wallpaper fit"
 msgstr "Положение обоев"
 
-#: src/apps/settings.c:588
+#: src/apps/settings.c:589
 msgid "Fill crops to cover. Fit shows the whole image. Crop H crops left/right, Crop V crops top/bottom."
 msgstr "«Заполнить» обрезает края, «Вписать» показывает всё изображение, «Обрезка ↔» обрезает слева и справа, «Обрезка ↕» — сверху и снизу."
 
-#: src/apps/settings.c:590
+#: src/apps/settings.c:591
 msgid "Show wallpaper"
 msgstr "Показывать обои"
 
-#: src/apps/settings.c:590
+#: src/apps/settings.c:591
 msgid "Display the wallpaper background"
 msgstr "Отображать фоновый рисунок"
 
-#: src/apps/settings.c:681
+#: src/apps/settings.c:682
 msgid "Could not remove the theme"
 msgstr "Не удалось удалить тему"
 
-#: src/apps/settings.c:681
+#: src/apps/settings.c:682
 msgid "Its folder could not be moved to the Trash."
 msgstr "Не удалось переместить её папку в корзину."
 
-#: src/apps/settings.c:692
+#: src/apps/settings.c:693
 msgid "Remove %.80s?"
 msgstr "Удалить «%.80s»?"
 
-#: src/apps/settings.c:695
+#: src/apps/settings.c:696
 msgid "The theme is moved to the Trash, and the built-in icons are used instead."
 msgstr "Тема будет перемещена в корзину, а вместо неё будут использованы встроенные значки."
 
-#: src/apps/settings.c:696
+#: src/apps/settings.c:697
 msgid "The theme is moved to the Trash."
 msgstr "Тема будет перемещена в корзину."
 
-#: src/apps/settings.c:697
+#: src/apps/settings.c:698
 msgid "Remove"
 msgstr "Удалить"
 
-#: src/apps/settings.c:742
+#: src/apps/settings.c:743
 msgid "Built-in art"
 msgstr "Встроенный рисунок"
 
-#: src/apps/settings.c:753
+#: src/apps/settings.c:754
 msgid "Reset"
 msgstr "Сбросить"
 
-#: src/apps/settings.c:761
+#: src/apps/settings.c:762
 msgid "Icon theme"
 msgstr "Тема значков"
 
-#: src/apps/settings.c:765
+#: src/apps/settings.c:766
 msgid "Add a theme"
 msgstr "Добавить тему"
 
-#: src/apps/settings.c:765
+#: src/apps/settings.c:766
 msgid "Install a .tar.xz, .tar.gz or .zip file, such as one from the KDE Store"
 msgstr "Установить файл .tar.xz, .tar.gz или .zip, например из KDE Store"
 
-#: src/apps/settings.c:769
+#: src/apps/settings.c:770
 msgid "Options"
 msgstr "Дополнительно"
 
-#: src/apps/settings.c:770
+#: src/apps/settings.c:771
 msgid "Theme icons in menus and toolbars"
 msgstr "Значки темы в меню и панелях"
 
-#: src/apps/settings.c:771
+#: src/apps/settings.c:772
 msgid "The taskbar, menus and toolbars use the theme's symbols"
 msgstr "Панель задач, меню и панели инструментов используют значки темы"
 
-#: src/apps/settings.c:771
+#: src/apps/settings.c:772
 msgid "Choose an icon theme first"
 msgstr "Сначала выберите тему значков"
 
-#: src/apps/settings.c:773
+#: src/apps/settings.c:774
 msgid "Show desktop icons"
 msgstr "Отображать значки рабочего стола"
 
-#: src/apps/settings.c:773
+#: src/apps/settings.c:774
 msgid "Show icons and folders on the desktop"
 msgstr "Показывать значки и папки на рабочем столе"
 
-#: src/apps/settings.c:774
+#: src/apps/settings.c:775
 msgid "Desktop icon size"
 msgstr "Размер значков рабочего стола"
 
-#: src/apps/settings.c:777
+#: src/apps/settings.c:778
 msgid "Single icons"
 msgstr "Отдельные значки"
 
-#: src/apps/settings.c:788
+#: src/apps/settings.c:789
 msgid "For any other app or folder, right-click it and choose Change icon."
 msgstr "Для другого приложения или папки щёлкните правой кнопкой и выберите «Сменить значок»."
 
-#: src/apps/settings.c:795
+#: src/apps/settings.c:796
 msgid "Your icons"
 msgstr "Ваши значки"
 
-#: src/apps/settings.c:797 src/apps/settings.c:1374
+#: src/apps/settings.c:798 src/apps/settings.c:1375
 msgid "Reset all"
 msgstr "Сбросить все"
 
-#: src/apps/settings.c:829 src/apps/settings.c:906
+#: src/apps/settings.c:830 src/apps/settings.c:907
 msgid "Layout"
 msgstr "Расположение"
 
-#: src/apps/settings.c:830
+#: src/apps/settings.c:831
 msgid "Taskbar alignment"
 msgstr "Выравнивание панели задач"
 
-#: src/apps/settings.c:830
+#: src/apps/settings.c:831
 msgid "Where Start and your apps sit"
 msgstr "Где находятся «Пуск» и приложения"
 
-#: src/apps/settings.c:831
+#: src/apps/settings.c:832
 msgid "Floating taskbar"
 msgstr "Плавающая панель задач"
 
-#: src/apps/settings.c:831
+#: src/apps/settings.c:832
 msgid "Rounded islands instead of an edge-to-edge bar"
 msgstr "Скруглённые островки вместо панели во всю ширину"
 
-#: src/apps/settings.c:835
+#: src/apps/settings.c:836
 msgid "Items"
 msgstr "Элементы"
 
-#: src/apps/settings.c:836 src/apps/settings.c:936 src/shell/taskbar.c:310
+#: src/apps/settings.c:837 src/apps/settings.c:937 src/shell/taskbar.c:310
 msgid "Search"
 msgstr "Поиск"
 
-#: src/apps/settings.c:836
+#: src/apps/settings.c:837
 msgid "Search box next to Start"
 msgstr "Поле поиска рядом с кнопкой «Пуск»"
 
-#: src/apps/settings.c:837 src/shell/start.c:99
+#: src/apps/settings.c:838 src/shell/start.c:99
 msgid "Task view"
 msgstr "Представление задач"
 
-#: src/apps/settings.c:837
+#: src/apps/settings.c:838
 msgid "Overview button (Super+Tab)"
 msgstr "Кнопка обзора (Super+Tab)"
 
-#: src/apps/settings.c:838 src/shell/taskbar.c:561
+#: src/apps/settings.c:839 src/shell/taskbar.c:561
 msgid "Widgets"
 msgstr "Мини-приложения"
 
-#: src/apps/settings.c:838
+#: src/apps/settings.c:839
 msgid "Live system stats (Super+W)"
 msgstr "Состояние системы в реальном времени (Super+W)"
 
-#: src/apps/settings.c:839 src/shell/taskbar.c:1080
+#: src/apps/settings.c:840 src/shell/taskbar.c:1080
 msgid "24-hour clock"
 msgstr "24-часовой формат"
 
-#: src/apps/settings.c:840 src/shell/taskbar.c:1081
+#: src/apps/settings.c:841 src/shell/taskbar.c:1081
 msgid "Show seconds"
 msgstr "Показывать секунды"
 
-#: src/apps/settings.c:840
+#: src/apps/settings.c:841
 msgid "Display seconds in the taskbar clock"
 msgstr "Секунды в часах на панели задач"
 
-#: src/apps/settings.c:841 src/shell/taskbar.c:1082
+#: src/apps/settings.c:842 src/shell/taskbar.c:1082
 msgid "Show date"
 msgstr "Показывать дату"
 
-#: src/apps/settings.c:841
+#: src/apps/settings.c:842
 msgid "Display the date under the clock in the taskbar"
 msgstr "Дата под часами на панели задач"
 
-#: src/apps/settings.c:842
+#: src/apps/settings.c:843
 msgid "Show era label"
 msgstr "Показывать эру"
 
-#: src/apps/settings.c:842
+#: src/apps/settings.c:843
 msgid "Year offset %+lld%s%s"
 msgstr "Сдвиг года %+lld%s%s"
 
-#: src/apps/settings.c:844
+#: src/apps/settings.c:845
 msgid "Date format"
 msgstr "Формат даты"
 
-#: src/apps/settings.c:844
+#: src/apps/settings.c:845
 msgid "strftime format, e.g. %d.%m.%Y (empty = default)"
 msgstr "Формат strftime, например %d.%m.%Y (пусто — по умолчанию)"
 
-#: src/apps/settings.c:882
+#: src/apps/settings.c:883
 msgid "Show"
 msgstr "Показать"
 
-#: src/apps/settings.c:896 src/shell/start.c:1361
+#: src/apps/settings.c:897 src/shell/start.c:1361
 msgid "Hidden from Start"
 msgstr "Скрыто из меню «Пуск»"
 
-#: src/apps/settings.c:899
+#: src/apps/settings.c:900
 msgid "Not installed"
 msgstr "Не установлено"
 
-#: src/apps/settings.c:907
+#: src/apps/settings.c:908
 msgid "Start size"
 msgstr "Размер меню «Пуск»"
 
-#: src/apps/settings.c:907
+#: src/apps/settings.c:908
 msgid "Automatic follows the screen: Large from 1440 x 900"
 msgstr "«Авто» зависит от экрана: крупный начиная с 1440 x 900"
 
-#: src/apps/settings.c:911
+#: src/apps/settings.c:912
 msgid "Sections"
 msgstr "Разделы"
 
-#: src/apps/settings.c:912
+#: src/apps/settings.c:913
 msgid "Show pinned"
 msgstr "Показывать закреплённые"
 
-#: src/apps/settings.c:913
+#: src/apps/settings.c:914
 msgid "Show recent"
 msgstr "Показывать недавние"
 
-#: src/apps/settings.c:914
+#: src/apps/settings.c:915
 msgid "Recently added apps"
 msgstr "Недавно добавленные приложения"
 
-#: src/apps/settings.c:914
+#: src/apps/settings.c:915
 msgid "In Recent, for a week after they are installed"
 msgstr "В «Недавних» в течение недели после установки"
 
-#: src/apps/settings.c:916
+#: src/apps/settings.c:917
 msgid "Recent files"
 msgstr "Недавние файлы"
 
-#: src/apps/settings.c:916
+#: src/apps/settings.c:917
 msgid "In Recent, and in apps' jump lists on Start"
 msgstr "В «Недавних» и в списках переходов приложений в меню «Пуск»"
 
-#: src/apps/settings.c:918 src/shell/start.c:1877
+#: src/apps/settings.c:919 src/shell/start.c:1877
 msgid "Show all"
 msgstr "Показать все"
 
-#: src/apps/settings.c:919
+#: src/apps/settings.c:920
 msgid "Show most used apps"
 msgstr "Показывать часто используемые"
 
-#: src/apps/settings.c:919
+#: src/apps/settings.c:920
 msgid "Atop All in Grid and List; by category, they come first"
 msgstr "Над разделом «Все» в виде плиток и списка; в категориях — первыми"
 
-#: src/apps/settings.c:923
+#: src/apps/settings.c:924
 msgid "Phone and account"
 msgstr "Телефон и учётная запись"
 
-#: src/apps/settings.c:924
+#: src/apps/settings.c:925
 msgid "Show mobile device in Start"
 msgstr "Показывать мобильное устройство в меню «Пуск»"
 
-#: src/apps/settings.c:925
+#: src/apps/settings.c:926
 msgid "A phone paired with KDE Connect"
 msgstr "Телефон, сопряжённый через KDE Connect"
 
-#: src/apps/settings.c:925
+#: src/apps/settings.c:926
 msgid "Install KDE Connect to link a phone"
 msgstr "Установите KDE Connect, чтобы подключить телефон"
 
-#: src/apps/settings.c:927
+#: src/apps/settings.c:928
 msgid "Hide your name and picture"
 msgstr "Скрыть имя и фото"
 
-#: src/apps/settings.c:930
+#: src/apps/settings.c:931
 msgid "Folders next to the power button"
 msgstr "Папки рядом с кнопкой питания"
 
-#: src/apps/settings.c:937
+#: src/apps/settings.c:938
 msgid "Web search"
 msgstr "Поиск в Интернете"
 
-#: src/apps/settings.c:937
+#: src/apps/settings.c:938
 msgid "What Start's Web results open"
 msgstr "Что открывают веб-результаты в меню «Пуск»"
 
-#: src/apps/settings.c:945
+#: src/apps/settings.c:946
 msgid "Send"
 msgstr "Отправить"
 
-#: src/apps/settings.c:946
+#: src/apps/settings.c:947
 msgid "notify-send not installed"
 msgstr "notify-send не установлен"
 
-#: src/apps/settings.c:952
+#: src/apps/settings.c:953
 msgid "Do not disturb"
 msgstr "Не беспокоить"
 
-#: src/apps/settings.c:952
+#: src/apps/settings.c:953
 msgid "Keep alerts in the notification center without pop-ups"
 msgstr "Уведомления попадают в центр уведомлений без всплывающих окон"
 
-#: src/apps/settings.c:954
+#: src/apps/settings.c:955
 msgid "Test notification"
 msgstr "Проверочное уведомление"
 
-#: src/apps/settings.c:975
+#: src/apps/settings.c:976
 msgid "A desktop drawn with raylib on Wayland"
 msgstr "Рабочий стол на Wayland, нарисованный с помощью raylib"
 
-#: src/apps/settings.c:989 src/shell/quick.c:163
+#: src/apps/settings.c:990 src/shell/quick.c:163
 msgid "Device"
 msgstr "Устройство"
 
-#: src/apps/settings.c:996
+#: src/apps/settings.c:997
 msgid "%s GB, %s GB used"
 msgstr "%s ГБ, занято %s ГБ"
 
-#: src/apps/settings.c:998
+#: src/apps/settings.c:999
 msgid "Device name"
 msgstr "Имя устройства"
 
-#: src/apps/settings.c:998
+#: src/apps/settings.c:999
 msgid "Operating system"
 msgstr "Операционная система"
 
-#: src/apps/settings.c:998
+#: src/apps/settings.c:999
 msgid "Kernel"
 msgstr "Ядро"
 
-#: src/apps/settings.c:998
+#: src/apps/settings.c:999
 msgid "Processor"
 msgstr "Процессор"
 
-#: src/apps/settings.c:999 src/shell/widgets.c:100
+#: src/apps/settings.c:1000 src/shell/widgets.c:100
 msgid "Storage"
 msgstr "Хранилище"
 
-#: src/apps/settings.c:999
+#: src/apps/settings.c:1000
 msgid "Session"
 msgstr "Сеанс"
 
-#: src/apps/settings.c:1010
+#: src/apps/settings.c:1011
 msgid "Unknown"
 msgstr "Неизвестно"
 
-#: src/apps/settings.c:1058
+#: src/apps/settings.c:1059
 msgid "Local account"
 msgstr "Локальная учётная запись"
 
-#: src/apps/settings.c:1063
+#: src/apps/settings.c:1064
 msgid "Find a setting"
 msgstr "Найти параметр"
 
-#: src/apps/settings.c:1103
+#: src/apps/settings.c:1104
 msgid "Display language"
 msgstr "Язык интерфейса"
 
-#: src/apps/settings.c:1107
+#: src/apps/settings.c:1108
 msgid "Use the system language"
 msgstr "Как в системе"
 
 #. apps outside Winlose13 follow the language too
-#: src/apps/settings.c:1111 src/apps/settings.c:1112
+#: src/apps/settings.c:1112 src/apps/settings.c:1113
 msgid "Other apps started from the desktop use this language too."
 msgstr "Другие приложения, запущенные с рабочего стола, тоже будут на этом языке."
 
-#: src/apps/settings.c:1277
+#: src/apps/settings.c:1278
 msgid "Picture file path"
 msgstr "Путь к файлу изображения"
 
-#: src/apps/settings.c:1277
+#: src/apps/settings.c:1278
 msgid "Use picture"
 msgstr "Использовать"
 
-#: src/apps/settings.c:1374
+#: src/apps/settings.c:1375
 msgid "Reset all icons?"
 msgstr "Сбросить все значки?"
 
-#: src/apps/settings.c:1374
+#: src/apps/settings.c:1375
 msgid "Every app, folder and item goes back to its default icon."
 msgstr "Все приложения, папки и объекты получат значки по умолчанию."
 
-#: src/apps/settings.c:1399 src/apps/settings.c:1449 src/config.c:272
+#: src/apps/settings.c:1400 src/apps/settings.c:1450 src/config.c:272
 msgid "Settings"
 msgstr "Параметры"
 
-#: src/apps/settings.c:1400
+#: src/apps/settings.c:1401
 msgid "Notifications are working"
 msgstr "Уведомления работают"
 
-#: src/apps/settings.c:1401
+#: src/apps/settings.c:1402
 msgid "This came through org.freedesktop.Notifications."
 msgstr "Это пришло через org.freedesktop.Notifications."
 
@@ -2326,7 +2326,7 @@ msgstr "Журнал буфера обмена"
 msgid "copy paste"
 msgstr "копировать вставить"
 
-#: src/shell/start.c:98
+#: src/shell/start.c:98 session/bin/winlose-screenshot:15 session/bin/winlose-screenshot:35
 msgid "Screenshot"
 msgstr "Снимок экрана"
 
@@ -2457,7 +2457,7 @@ msgstr "Нет веб-браузера"
 msgid "Install xdg-utils and a browser to open links."
 msgstr "Установите xdg-utils и браузер, чтобы открывать ссылки."
 
-#: src/shell/start.c:1224 src/shell/taskbar.c:742
+#: src/shell/start.c:1224 src/shell/taskbar.c:742 session/bin/winlose-uninstall:13
 msgid "Press Enter to close."
 msgstr "Нажмите Enter, чтобы закрыть."
 
@@ -2981,7 +2981,7 @@ msgstr "Включить «Не беспокоить»"
 msgid "Clear all notifications"
 msgstr "Очистить все уведомления"
 
-#: src/shell/taskbar.c:1106
+#: src/shell/taskbar.c:1106 session/bin/winlose-terminal:17 session/bin/winlose-terminal:40
 msgid "Terminal"
 msgstr "Терминал"
 
@@ -3054,6 +3054,105 @@ msgstr "Вчера"
 msgctxt "date"
 msgid "%d %b"
 msgstr "%-d %b"
+
+#: session/bin/winlose-screenshot:15
+msgid "Couldn't take a screenshot"
+msgstr "Не удалось сделать снимок экрана"
+
+#: session/bin/winlose-screenshot:20
+msgid "Install grim and cwebp (libwebp tools)."
+msgstr "Установите grim и cwebp (инструменты libwebp)."
+
+#: session/bin/winlose-screenshot:25
+msgid "Install slurp to select part of the screen."
+msgstr "Установите slurp, чтобы выделять часть экрана."
+
+#: session/bin/winlose-screenshot:30
+msgid "No room for a temporary file."
+msgstr "Нет места для временного файла."
+
+#: session/bin/winlose-screenshot:35
+msgid "Screenshot saved to %s"
+msgstr "Снимок экрана сохранён в «%s»"
+
+#: session/bin/winlose-screenshot:38
+msgid "grim could not capture the screen."
+msgstr "grim не удалось захватить экран."
+
+#: session/bin/winlose-terminal:40
+msgid "No terminal emulator"
+msgstr "Нет эмулятора терминала"
+
+#: session/bin/winlose-terminal:40
+msgid "Install foot to use the terminal."
+msgstr "Установите foot, чтобы пользоваться терминалом."
+
+#: session/bin/winlose-uninstall:23
+msgid "Uninstall %s"
+msgstr "Удаление: %s"
+
+#: session/bin/winlose-uninstall:31
+msgid "%s was added by you, not by a package. Remove its launcher (%s)? [y/N] "
+msgstr "%s добавлено вами, а не пакетом. Удалить его ярлык (%s)? [y/N] "
+
+#: session/bin/winlose-uninstall:48
+msgid "No package owns %s, so it can't be removed from here."
+msgstr "%s не принадлежит ни одному пакету, поэтому удалить отсюда нельзя."
+
+#: session/labwc/menu.xml:5
+msgctxt "window menu"
+msgid "Minimize"
+msgstr "Свернуть"
+
+#: session/labwc/menu.xml:6
+msgctxt "window menu"
+msgid "Maximize / Restore"
+msgstr "Развернуть / восстановить"
+
+#: session/labwc/menu.xml:7
+msgctxt "window menu"
+msgid "Full screen"
+msgstr "Во весь экран"
+
+#: session/labwc/menu.xml:8
+msgctxt "window menu"
+msgid "Always on top"
+msgstr "Поверх всех окон"
+
+#: session/labwc/menu.xml:10
+msgctxt "window menu"
+msgid "Snap left"
+msgstr "Прикрепить слева"
+
+#: session/labwc/menu.xml:11
+msgctxt "window menu"
+msgid "Snap right"
+msgstr "Прикрепить справа"
+
+#: session/labwc/menu.xml:12
+msgctxt "window menu"
+msgid "Snap layouts…"
+msgstr "Макеты прикрепления…"
+
+#: session/labwc/menu.xml:14
+msgctxt "window menu"
+msgid "Close"
+msgstr "Закрыть"
+
+#: session/labwc/menu.xml:19
+msgctxt "window menu"
+msgid "Terminal"
+msgstr "Терминал"
+
+#: session/labwc/menu.xml:20
+msgctxt "window menu"
+msgid "Restart shell"
+msgstr "Перезапустить оболочку"
+
+#: session/labwc/menu.xml:22
+msgctxt "window menu"
+msgid "Sign out"
+msgstr "Выйти"
 
 #: session/applications/winlose-calc.desktop:3
 msgctxt "desktop"
