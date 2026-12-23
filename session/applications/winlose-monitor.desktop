@@ -1,7 +1,15 @@
 [Desktop Entry]
 Type=Application
 Name=Task Manager
+Name[hi]=कार्य प्रबंधक
+Name[ru]=Диспетчер задач
+Name[sw]=Kidhibiti Kazi
+Name[zh_CN]=任务管理器
 Comment=Processes and performance
+Comment[hi]=प्रक्रियाएँ और प्रदर्शन
+Comment[ru]=Процессы и производительность
+Comment[sw]=Michakato na utendaji
+Comment[zh_CN]=进程和性能
 Exec=winlose-app monitor
 Icon=winlose-monitor
 Categories=System;Monitor;

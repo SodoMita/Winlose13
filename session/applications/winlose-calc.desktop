@@ -1,7 +1,15 @@
 [Desktop Entry]
 Type=Application
 Name=Calculator
+Name[hi]=कैलकुलेटर
+Name[ru]=Калькулятор
+Name[sw]=Kikokotoo
+Name[zh_CN]=计算器
 Comment=Everyday arithmetic
+Comment[hi]=रोज़मर्रा की गणना
+Comment[ru]=Повседневные вычисления
+Comment[sw]=Hesabu za kila siku
+Comment[zh_CN]=日常运算
 Exec=winlose-app calc
 Icon=winlose-calc
 Categories=Utility;Calculator;

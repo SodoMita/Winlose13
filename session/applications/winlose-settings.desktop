@@ -1,7 +1,15 @@
 [Desktop Entry]
 Type=Application
 Name=Settings
+Name[hi]=सेटिंग्स
+Name[ru]=Параметры
+Name[sw]=Mipangilio
+Name[zh_CN]=设置
 Comment=Personalise Winlose13
+Comment[hi]=Winlose13 को अपने अनुसार बनाएँ
+Comment[ru]=Настройка Winlose13
+Comment[sw]=Binafsisha Winlose13
+Comment[zh_CN]=个性化 Winlose13
 Exec=winlose-app settings
 Icon=winlose-settings
 Categories=Settings;

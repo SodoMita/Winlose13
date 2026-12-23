@@ -1,6 +1,10 @@
 [Desktop Entry]
 Name=Winlose13
 Comment=Glass desktop on labwc
+Comment[hi]=labwc पर काँच जैसा डेस्कटॉप
+Comment[ru]=Стеклянный рабочий стол на labwc
+Comment[sw]=Eneo-kazi la kioo kwenye labwc
+Comment[zh_CN]=基于 labwc 的玻璃风格桌面
 Exec=winlose-session
 Type=Application
 DesktopNames=Winlose13;wlroots

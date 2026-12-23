@@ -14,7 +14,7 @@
 // (x, y) is the top left of a line box `size` high, as in gfx_text().
 float font_run(FontWeight w, float size, float x, float y, Color c, const char *s, bool draw, int scale);
 
-// The language of the text, such as "zh_CN", for Chinese or Japanese glyph forms.
+// The UI language, such as "zh_CN", which decides the forms of Han characters.
 void font_set_language(const char *tag);
 
 // Segoe Fluent Icons glyph `cp` in a size x size box. False without the font.

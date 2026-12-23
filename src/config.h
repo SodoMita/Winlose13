@@ -6,6 +6,7 @@
 
 typedef struct {
     bool dark;
+    char language[16];          // "auto" (the system's) or a catalog such as "ru"
     unsigned accent;            // 0xRRGGBB
     char wallpaper[512];        // "auto" or a file path / bundled name
     char wallpaper_mode[16];    // "fill", "fit", "crop-h" (crop left/right), "crop-v" (crop top/bottom)

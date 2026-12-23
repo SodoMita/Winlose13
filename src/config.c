@@ -31,6 +31,7 @@ static void defaults(void)
         .show_wallpaper = true,
     };
     str_copy(cfg.icon_theme, sizeof cfg.icon_theme, "winlose");
+    str_copy(cfg.language, sizeof cfg.language, "auto");
     str_copy(cfg.wallpaper, sizeof cfg.wallpaper, "auto");
     str_copy(cfg.wallpaper_mode, sizeof cfg.wallpaper_mode, "fill");
     str_copy(cfg.start_pinned, sizeof cfg.start_pinned, "auto");
@@ -89,6 +90,7 @@ void config_load(void)
         *eq = 0;
         const char *k = line, *v = eq + 1;
         if (!strcmp(k, "theme")) cfg.dark = strcmp(v, "light") != 0;
+        else if (!strcmp(k, "language")) str_copy(cfg.language, sizeof cfg.language, v);
         else if (!strcmp(k, "accent")) cfg.accent = (unsigned)strtoul(v[0] == '#' ? v + 1 : v, NULL, 16);
         else if (!strcmp(k, "wallpaper")) str_copy(cfg.wallpaper, sizeof cfg.wallpaper, v);
         else if (!strcmp(k, "wallpaper_mode")) str_copy(cfg.wallpaper_mode, sizeof cfg.wallpaper_mode, v);
@@ -164,6 +166,7 @@ void config_save(void)
     fprintf(f, "# Winlose13 settings\n");
     fprintf(f, "theme=%s\n", cfg.dark ? "dark" : "light");
     fprintf(f, "accent=#%06X\n", cfg.accent);
+    fprintf(f, "language=%s\n", cfg.language);
     fprintf(f, "wallpaper=%s\n", cfg.wallpaper);
     fprintf(f, "wallpaper_mode=%s\n", cfg.wallpaper_mode);
     fprintf(f, "show_desktop=%s\n", cfg.show_desktop ? "true" : "false");

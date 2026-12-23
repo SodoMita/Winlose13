@@ -1,7 +1,15 @@
 [Desktop Entry]
 Type=Application
 Name=Terminal
+Name[hi]=टर्मिनल
+Name[ru]=Терминал
+Name[sw]=Kituo cha amri
+Name[zh_CN]=终端
 Comment=Command line
+Comment[hi]=कमांड लाइन
+Comment[ru]=Командная строка
+Comment[sw]=Mstari wa amri
+Comment[zh_CN]=命令行
 Exec=winlose-terminal
 Icon=winlose-terminal
 Categories=System;TerminalEmulator;

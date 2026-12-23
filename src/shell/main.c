@@ -367,6 +367,7 @@ void shell_command(const char *line)
     else if (!strcmp(cmd, "reload")) {
         bool night = cfg.night_light;
         config_load();
+        i18n_init();
         font_reload();
         icons_reload();
         if (night != cfg.night_light) sys_set_night_light(cfg.night_light);
@@ -447,6 +448,7 @@ int main(int argc, char **argv)
     config_path(settings, sizeof settings);
     bool first_run = !file_exists(settings);
     config_load();
+    i18n_init();
     if (!wl_connect(registry_hook)) return 1;
     gfx_init();
     theme_set(cfg.dark, config_accent());

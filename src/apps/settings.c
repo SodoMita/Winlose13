@@ -14,13 +14,13 @@
 
 #define SIDE 220
 
-enum { PAGE_SYSTEM, PAGE_PERSONAL, PAGE_ICONS, PAGE_TASKBAR, PAGE_START, PAGE_NOTIFY, PAGE_ABOUT, PAGE_COUNT };
+enum { PAGE_SYSTEM, PAGE_PERSONAL, PAGE_ICONS, PAGE_TASKBAR, PAGE_START, PAGE_NOTIFY, PAGE_LANGUAGE, PAGE_ABOUT, PAGE_COUNT };
 enum {
     ID_NAV = 10, ID_VOL, ID_MUTE, ID_BRIGHT, ID_WIFI, ID_BT, ID_NIGHT, ID_THEME, ID_ACCENT, ID_WALL, ID_BROWSE,
     ID_ALIGN, ID_FLOAT, ID_SEARCH, ID_TASKVIEW, ID_WIDGETS, ID_CLOCK, ID_CLOCK_SECONDS, ID_CLOCK_DATE, ID_CLOCK_ERA, ID_CLOCK_FORMAT, ID_DND, ID_TEST, ID_PINS, ID_FIND,
     ID_ICONTHEME, ID_REMOVETHEME, ID_GETTHEME, ID_SYMBOLS, ID_DESKSIZE, ID_SHOW_DESKTOP, ID_SHOW_WALLPAPER, ID_WALL_MODE, ID_WALL_DISPLAY, ID_ICON, ID_RESET, ID_RESETALL, ID_START_SIZE, ID_START_PINNED, ID_START_RECENT, ID_START_APPS, ID_START_FILES,
     ID_START_ALL, ID_START_MOST, ID_START_PHONE, ID_START_HIDE, ID_ENGINE, ID_UNHIDE, ID_FONT_RENDER, ID_FONT_FAMILY,
-    ID_SCROLL_MODE, ID_SCROLL_FORCE, ID_SCROLL_DRAG, ID_SCROLL_WEIGHT, ID_SCROLL_SMOOTH,
+    ID_SCROLL_MODE, ID_SCROLL_FORCE, ID_SCROLL_DRAG, ID_SCROLL_WEIGHT, ID_SCROLL_SMOOTH, ID_LANGUAGE,
     ID_START_FOLDER // + the place
 };
 
@@ -38,6 +38,7 @@ static const struct { const char *glyph, *label, *arg; unsigned color; const cha
       "menu size small large pinned recent recommended files apps all most used folders power phone account name picture "
       "web search engine" },
     { "bell", "Notifications", "notifications", 0xC19C00, "do not disturb focus alerts test" },
+    { "clock", "Time & language", "language", 0x744DA9, "display language translation locale region english" },
     { "info", "About", "about", 0x5C6E85,
       "device name operating system kernel processor memory storage session version" },
 };
@@ -1040,10 +1041,50 @@ static void sidebar(Ui *u, float side, float H)
     }
 }
 
+static Language languages[32];
+static int nlanguages;
+
+// A radio card, as the icon theme list has.
+static void choice_card(Flow *f, int id, int arg, bool on, const char *title, const char *sub)
+{
+    Decor card = { .radius = 4, .hit = id, .arg = arg, .border = 1, .line = on ? T.accent : T.stroke,
+                   .fill = ui_hot(f->u, id, arg) ? T.card_hover : T.card };
+    CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(f->w), FIXED(sub ? 62 : 48) } }, .custom = lay_decor(card) }) {
+        CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(48), FIXED(sub ? 62 : 48) },
+                                   .padding = { 16, 0, sub ? 20 : 13, 0 } } }) {
+            lay_paint(FIXED(22), FIXED(22), paint_radio, &on, sizeof on);
+        }
+        CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(f->w - 62), FIT },
+                                   .padding = { 0, 0, sub ? 14 : 17, 0 } } }) {
+            lay_label(FW_REGULAR, 14, T.text, title);
+            if (sub) {
+                space(0, 5.5f);
+                lay_label(FW_REGULAR, 12, T.text2, sub);
+            }
+        }
+    }
+    space(0, 5);
+}
+
+static void page_language(Flow *f)
+{
+    heading(_("Display language"));
+    const char *system = i18n_system_language(), *name = system;
+    for (int i = 0; i < nlanguages; i++)
+        if (!strcmp(languages[i].code, system)) name = languages[i].name;
+    choice_card(f, ID_LANGUAGE, -1, !strcmp(cfg.language, "auto"), _("Use the system language"), name);
+    for (int i = 0; i < nlanguages; i++)
+        choice_card(f, ID_LANGUAGE, i, !strcmp(cfg.language, languages[i].code), languages[i].name, NULL);
+    // i18n: apps outside Winlose13 follow the language too
+    lay_paint(FIXED(f->w), FIXED(34), paint_sub, _("Other apps started from the desktop use this language too."),
+              strlen(_("Other apps started from the desktop use this language too.")) + 1);
+}
+
 static void open_page(int i)
 {
     page = i;
     scroll = 0;
+    if (page == PAGE_LANGUAGE) nlanguages = i18n_languages(languages, 32);
     if (page == PAGE_PERSONAL) { detect_displays(); load_walls(); }
 }
 
@@ -1129,6 +1170,7 @@ static void draw(Win *w, Ui *u)
                     case PAGE_TASKBAR: page_taskbar(&f); break;
                     case PAGE_START: page_start(&f); break;
                     case PAGE_NOTIFY: page_notify(&f); break;
+                    case PAGE_LANGUAGE: page_language(&f); break;
                     default: page_about(&f); break;
                     }
                 }
@@ -1174,6 +1216,12 @@ static void click(Ui *u, const Hit *h, const Event *e)
     }
     switch (h->id) {
     case ID_NAV: open_page(h->arg); break;
+    case ID_LANGUAGE:
+        str_copy(cfg.language, sizeof cfg.language,
+                 h->arg >= 0 && h->arg < nlanguages ? languages[h->arg].code : "auto");
+        save();
+        i18n_init();
+        break;
     case ID_MUTE: sys_toggle_mute(); break;
     case ID_WIFI: sys_set_wifi(!sys.wifi_on); break;
     case ID_BT: sys_set_bluetooth(!sys.bt_on); break;
@@ -1355,6 +1403,7 @@ static void init(int argc, char **argv)
     apps_scan(); // the Icons page names applications
     for (int i = 0; argc > 0 && i < PAGE_COUNT; i++)
         if (!strcmp(argv[0], pages[i].arg)) page = i;
+    nlanguages = i18n_languages(languages, 32);
     load_walls();
 }
 

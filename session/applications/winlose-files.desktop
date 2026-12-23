@@ -1,7 +1,15 @@
 [Desktop Entry]
 Type=Application
 Name=Files
+Name[hi]=फ़ाइलें
+Name[ru]=Проводник
+Name[sw]=Faili
+Name[zh_CN]=文件资源管理器
 Comment=Browse and manage files
+Comment[hi]=फ़ाइलें देखें और प्रबंधित करें
+Comment[ru]=Просмотр файлов и управление ими
+Comment[sw]=Vinjari na udhibiti faili
+Comment[zh_CN]=浏览和管理文件
 Exec=winlose-app files %f
 Icon=winlose-files
 Categories=System;FileTools;FileManager;

@@ -86,7 +86,7 @@ add_compile_options(-Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initi
 
 add_library(winlose_core STATIC
     src/wl.c src/x11.c src/backend.c src/util.c src/gfx.c src/font.c src/icons.c src/config.c src/pins.c src/recent.c src/ui.c src/layout.c
-    src/apps.c src/sys.c src/audio.c src/match.c src/unicode.c src/csd.c src/thumbs.c src/fileclip.c
+    src/apps.c src/sys.c src/audio.c src/match.c src/unicode.c src/i18n.c src/csd.c src/thumbs.c src/fileclip.c
     ${PROTOCOL_SOURCES})
 target_include_directories(winlose_core PUBLIC src ${GEN})
 target_include_directories(winlose_core SYSTEM PUBLIC ${clay_SOURCE_DIR})
@@ -105,7 +105,7 @@ target_link_libraries(winlose-app PRIVATE winlose_core)
 # build/assets mirrors the installed layout, so the programs run from the build tree.
 set(ASSETS ${CMAKE_CURRENT_BINARY_DIR}/assets)
 file(MAKE_DIRECTORY ${ASSETS}/icons/webp/glyphs ${ASSETS}/icons/webp/apps)
-foreach(dir IN ITEMS fonts wallpapers icons/apps)
+foreach(dir IN ITEMS fonts wallpapers icons/apps i18n)
     file(CREATE_LINK ${CMAKE_CURRENT_SOURCE_DIR}/assets/${dir} ${ASSETS}/${dir} SYMBOLIC)
 endforeach()
 
@@ -151,7 +151,7 @@ install(TARGETS winlose-shell winlose-app)
 install(PROGRAMS session/winlose-session session/winlose-session-x11 session/bin/winlose-terminal session/bin/winlose-screenshot
     session/bin/winlose-fonts session/bin/winlose-phone session/bin/winlose-uninstall session/bin/winlose-filechooser
     DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(DIRECTORY assets/fonts assets/wallpapers DESTINATION ${SHARE}/assets)
+install(DIRECTORY assets/fonts assets/wallpapers assets/i18n DESTINATION ${SHARE}/assets)
 install(DIRECTORY assets/icons/apps ${ASSETS}/icons/webp DESTINATION ${SHARE}/assets/icons)
 install(DIRECTORY session/labwc session/cursors session/xdg-desktop-portal DESTINATION ${SHARE})
 install(FILES session/xdg-desktop-portal/winlose13-portals.conf DESTINATION ${CMAKE_INSTALL_DATADIR}/xdg-desktop-portal)

@@ -1,7 +1,15 @@
 [Desktop Entry]
 Type=Application
 Name=Notepad
+Name[hi]=नोटपैड
+Name[ru]=Блокнот
+Name[sw]=Daftari
+Name[zh_CN]=记事本
 Comment=Edit text files
+Comment[hi]=टेक्स्ट फ़ाइलें संपादित करें
+Comment[ru]=Редактирование текстовых файлов
+Comment[sw]=Hariri faili za maandishi
+Comment[zh_CN]=编辑文本文件
 Exec=winlose-app notepad %f
 Icon=winlose-notepad
 Categories=Utility;TextEditor;

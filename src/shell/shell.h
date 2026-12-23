@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <xkbcommon/xkbcommon-keysyms.h>
 
+#include "../i18n.h"
 #include "../apps.h"
 #include "../config.h"
 #include "../gfx.h"

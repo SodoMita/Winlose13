@@ -400,6 +400,7 @@ static int app_run(const AppDef *d, int argc, char **argv)
 {
     SetTraceLogLevel(LOG_ERROR);
     config_load();
+    i18n_init();
     long long seen = config_stamp();
     if (!wl_connect(NULL)) return 1;
     gfx_init();
@@ -433,6 +434,7 @@ static int app_run(const AppDef *d, int argc, char **argv)
             if (stamp != seen) {
                 seen = stamp;
                 config_load();
+                i18n_init();
                 icons_reload();
                 theme_set(cfg.dark, config_accent());
                 app_redraw();

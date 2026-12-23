@@ -1,7 +1,15 @@
 [Desktop Entry]
 Type=Application
 Name=Photos
+Name[hi]=फ़ोटो
+Name[ru]=Фотографии
+Name[sw]=Picha
+Name[zh_CN]=照片
 Comment=View pictures
+Comment[hi]=चित्र देखें
+Comment[ru]=Просмотр изображений
+Comment[sw]=Tazama picha
+Comment[zh_CN]=查看图片
 Exec=winlose-app photos %f
 Icon=winlose-photos
 Categories=Graphics;Viewer;

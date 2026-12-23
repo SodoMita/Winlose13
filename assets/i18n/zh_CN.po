@@ -1,0 +1,112 @@
+# Winlose13 translation: zh_CN.po
+# Update with scripts/i18n.py
+msgid ""
+msgstr ""
+"Language: zh_CN\n"
+"X-Language-Name: 中文（简体）\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: src/apps/settings.c:1071
+msgid "Display language"
+msgstr "显示语言"
+
+#: src/apps/settings.c:1075
+msgid "Use the system language"
+msgstr "使用系统语言"
+
+#. apps outside Winlose13 follow the language too
+#: src/apps/settings.c:1079 src/apps/settings.c:1080
+msgid "Other apps started from the desktop use this language too."
+msgstr "从桌面启动的其他应用也使用此语言。"
+
+#: session/applications/winlose-calc.desktop:3
+msgctxt "desktop"
+msgid "Calculator"
+msgstr "计算器"
+
+#: session/applications/winlose-calc.desktop:4
+msgctxt "desktop"
+msgid "Everyday arithmetic"
+msgstr "日常运算"
+
+#: session/applications/winlose-files.desktop:3
+msgctxt "desktop"
+msgid "Files"
+msgstr "文件资源管理器"
+
+#: session/applications/winlose-files.desktop:4
+msgctxt "desktop"
+msgid "Browse and manage files"
+msgstr "浏览和管理文件"
+
+#: session/applications/winlose-monitor.desktop:3
+msgctxt "desktop"
+msgid "Task Manager"
+msgstr "任务管理器"
+
+#: session/applications/winlose-monitor.desktop:4
+msgctxt "desktop"
+msgid "Processes and performance"
+msgstr "进程和性能"
+
+#: session/applications/winlose-notepad.desktop:3
+msgctxt "desktop"
+msgid "Notepad"
+msgstr "记事本"
+
+#: session/applications/winlose-notepad.desktop:4
+msgctxt "desktop"
+msgid "Edit text files"
+msgstr "编辑文本文件"
+
+#: session/applications/winlose-photos.desktop:3
+msgctxt "desktop"
+msgid "Photos"
+msgstr "照片"
+
+#: session/applications/winlose-photos.desktop:4
+msgctxt "desktop"
+msgid "View pictures"
+msgstr "查看图片"
+
+#: session/applications/winlose-settings.desktop:3
+msgctxt "desktop"
+msgid "Settings"
+msgstr "设置"
+
+#: session/applications/winlose-settings.desktop:4
+msgctxt "desktop"
+msgid "Personalise Winlose13"
+msgstr "个性化 Winlose13"
+
+#: session/applications/winlose-terminal.desktop:3
+msgctxt "desktop"
+msgid "Terminal"
+msgstr "终端"
+
+#: session/applications/winlose-terminal.desktop:4
+msgctxt "desktop"
+msgid "Command line"
+msgstr "命令行"
+
+#: session/winlose13.desktop:3
+msgctxt "desktop"
+msgid "Glass desktop on labwc"
+msgstr "基于 labwc 的玻璃风格桌面"
+
+#: session/xsessions/winlose13-jwm.desktop:3
+msgctxt "desktop"
+msgid "Glass desktop on X11 (JWM)"
+msgstr "基于 X11 的玻璃风格桌面（JWM）"
+
+#: session/xsessions/winlose13-openbox.desktop:3
+msgctxt "desktop"
+msgid "Glass desktop on X11 (Openbox)"
+msgstr "基于 X11 的玻璃风格桌面（Openbox）"
+
+#: session/xsessions/winlose13-xfwm4.desktop:3
+msgctxt "desktop"
+msgid "Glass desktop on X11 (XFWM4)"
+msgstr "基于 X11 的玻璃风格桌面（XFWM4）"

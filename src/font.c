@@ -270,7 +270,7 @@ static void shape_reset(void);
 
 static void atlas_reset(void)
 {
-    rlDrawRenderBatchActive();
+    if (atlas.id) rlDrawRenderBatchActive();
     memset(cache, 0, sizeof cache);
     ncached = 0;
     pen_x = pen_y = 1;
@@ -402,12 +402,25 @@ static void put(const Glyph *g, int px, int py, int scale, Color c)
 
 static char cjk_lang[8];
 
+// Which script Han characters are drawn in: the UI language's if it is
+// written with them, else the locale's, else simplified Chinese.
+static const char *han_language(const char *ui)
+{
+    const char *l = ui;
+    if (!l || (strncmp(l, "zh", 2) && strncmp(l, "ja", 2) && strncmp(l, "ko", 2))) {
+        l = getenv("LC_ALL");
+        if (!l || !*l) l = getenv("LC_CTYPE");
+        if (!l || !*l) l = getenv("LANG");
+    }
+    if (l && !strncmp(l, "ja", 2)) return "ja";
+    if (l && !strncmp(l, "ko", 2)) return "ko";
+    if (l && (!strncmp(l, "zh_TW", 5) || !strncmp(l, "zh_HK", 5))) return "zh-tw";
+    return "zh-cn";
+}
+
 void font_set_language(const char *tag)
 {
-    const char *lang = !tag ? "" : tag;
-    const char *cjk = !strncmp(lang, "ja", 2) ? "ja" : !strncmp(lang, "ko", 2) ? "ko"
-                    : !strncasecmp(lang, "zh_TW", 5) || !strncasecmp(lang, "zh_HK", 5) ||
-                      !strncasecmp(lang, "zh-TW", 5) || !strncasecmp(lang, "zh-HK", 5) ? "zh-tw" : "zh-cn";
+    const char *cjk = han_language(tag);
     if (strcmp(cjk, cjk_lang)) {
         str_copy(cjk_lang, sizeof cjk_lang, cjk);
         font_reload();
@@ -416,15 +429,7 @@ void font_set_language(const char *tag)
 
 static const char *language(void)
 {
-    if (!cjk_lang[0]) {
-        const char *l = getenv("LC_ALL");
-        if (!l || !*l) l = getenv("LC_CTYPE");
-        if (!l || !*l) l = getenv("LANG");
-        str_copy(cjk_lang, sizeof cjk_lang, "zh-cn");
-        if (l && !strncmp(l, "ja", 2)) str_copy(cjk_lang, sizeof cjk_lang, "ja");
-        if (l && !strncmp(l, "ko", 2)) str_copy(cjk_lang, sizeof cjk_lang, "ko");
-        if (l && (!strncmp(l, "zh_TW", 5) || !strncmp(l, "zh_HK", 5))) str_copy(cjk_lang, sizeof cjk_lang, "zh-tw");
-    }
+    if (!cjk_lang[0]) str_copy(cjk_lang, sizeof cjk_lang, han_language(NULL));
     return cjk_lang;
 }
 
