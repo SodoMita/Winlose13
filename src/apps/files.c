@@ -13,6 +13,7 @@
 #include <unistd.h>
 
 #include "app.h"
+#include "../fileclip.h"
 #include "../pins.h"
 
 #define TRASH "trash:"
@@ -27,11 +28,13 @@ typedef struct {
     char original[1200];    // trash view: where it came from
     long long size, mtime;
     bool is_dir, selected;
+    bool kept;              // selected before a Ctrl+drag rectangle
 } Entry;
 
 enum {
     ID_BACK = 10, ID_FWD, ID_UP, ID_RELOAD, ID_CRUMB, ID_PATH, ID_SEARCH, ID_NEW, ID_CUT, ID_COPY, ID_PASTE,
-    ID_RENAME, ID_DELETE, ID_VIEW, ID_SORT_MENU, ID_RESTORE, ID_EMPTY, ID_PLACE, ID_ITEM, ID_CONTENT, ID_SORT
+    ID_RENAME, ID_DELETE, ID_VIEW, ID_SORT_MENU, ID_RESTORE, ID_EMPTY, ID_PLACE, ID_ITEM, ID_CONTENT, ID_SORT,
+    ID_RENAME_FIELD
 };
 
 enum {
@@ -55,16 +58,24 @@ static float scroll, scroll_max, side_scroll, side_max;
 static Smooth smooth, side_smooth;
 static int anchor = -1, cursor = -1; // the fixed and the moving end of a Shift selection
 static int cols = 1, sort_key;       // 0 name, 1 date, 2 size
-static time_t dir_mtime;
+static long long dir_mtime;
 static int rescans;          // pending refreshes after async copies
 static char typed[64];
 static double typed_at;
 
-static char **clip;
-static int nclip;
-static bool clip_cut;
-
 static char crumb_paths[16][1200];
+
+static char renaming[256]; // the item being renamed in place
+static TextField rename_field;
+
+static struct {
+    bool armed, dragging; // the selected items
+    bool band;            // or a selection rectangle
+    bool copy;            // Ctrl held: drop copies
+    int untoggle;         // Ctrl pressed on a selected item: unselect on release
+    Vector2 start, at;
+    float start_scroll;   // so the rectangle stays put while scrolling
+} pull = { .untoggle = -1 };
 
 /* ---------------------------------------------------------------- model */
 
@@ -171,7 +182,7 @@ static void scan(void)
     for (int k = 0; k < nkeep; k++) free(keep[k]);
     free(keep);
     struct stat st;
-    dir_mtime = stat(dir, &st) == 0 ? st.st_mtime : 0;
+    dir_mtime = stat(dir, &st) == 0 ? mtime_ns(&st) : 0;
     filter();
     app_redraw();
 }
@@ -199,6 +210,7 @@ static void show_folder(const char *path)
     anchor = cursor = -1;
     tf_set(&search, "");
     search_focus = false;
+    renaming[0] = 0;
     char title[300];
     snprintf(title, sizeof title, "%s — Files", place_name(cwd));
     app_set_title(title);
@@ -307,64 +319,42 @@ static void open_selected(void)
 
 static void clip_set(bool cut)
 {
-    for (int i = 0; i < nclip; i++) free(clip[i]);
-    nclip = 0;
-    clip_cut = cut;
+    char *paths[512];
+    int n = 0;
     char text[4096] = "";
-    for (int i = 0; i < nentries; i++)
+    for (int i = 0; i < nentries && n < 512; i++)
         if (entries[i].selected) {
-            clip = realloc(clip, sizeof *clip * (nclip + 1));
-            clip[nclip++] = strdup(entries[i].path);
+            paths[n++] = entries[i].path;
             size_t len = strlen(text);
             snprintf(text + len, sizeof text - len, "%s%s", len ? "\n" : "", entries[i].path);
         }
-    if (nclip) wl_copy(text);
+    if (!n) return;
+    fileclip_set(paths, n, cut);
+    wl_copy(text);
     app_redraw();
 }
 
-static void unique_name(char *out, size_t n, const char *dir, const char *name, const char *tag)
+static void transfer(char *const *paths, int n, const char *dir, bool move)
 {
-    snprintf(out, n, "%s/%s", dir, name);
-    if (access(out, F_OK)) return;
-    const char *dot = strrchr(name, '.');
-    if (dot == name) dot = NULL;
-    int stem = dot ? (int)(dot - name) : (int)strlen(name);
-    for (int i = 1;; i++) {
-        if (tag && i == 1) snprintf(out, n, "%s/%.*s - %s%s", dir, stem, name, tag, dot ? dot : "");
-        else snprintf(out, n, "%s/%.*s (%d)%s", dir, stem, name, i, dot ? dot : "");
-        if (access(out, F_OK)) return;
+    bool refused = false;
+    for (int i = 0; i < n; i++) {
+        int r = file_transfer(paths[i], dir, move);
+        if (r < 0) refused = true;
+        if (r == 2) rescans = 8;
     }
+    if (refused)
+        app_alert(move ? "Can't move here" : "Can't copy here",
+                  "The destination folder is inside the folder being moved or copied.");
 }
 
 static void paste(void)
 {
-    if (in_trash() || !nclip) return;
-    for (int i = 0; i < nclip; i++) {
-        const char *src = clip[i];
-        const char *base = strrchr(src, '/');
-        base = base ? base + 1 : src;
-        size_t l = strlen(src);
-        if (!strncmp(cwd, src, l) && (cwd[l] == '/' || !cwd[l])) {
-            app_alert("Can't paste here", "The destination folder is inside the folder being pasted.");
-            continue;
-        }
-        char dest[1600], same[1600];
-        snprintf(same, sizeof same, "%s/%s", cwd, base);
-        if (clip_cut && !strcmp(same, src)) continue;
-        unique_name(dest, sizeof dest, cwd, base, "Copy");
-        if (clip_cut && rename(src, dest) == 0) continue;
-        char qs[1600], qd[1700], cmd[3600];
-        shell_quote(qs, sizeof qs, src);
-        shell_quote(qd, sizeof qd, dest);
-        if (clip_cut) snprintf(cmd, sizeof cmd, "mv -n -- %s %s", qs, qd);
-        else snprintf(cmd, sizeof cmd, "cp -a -- %s %s", qs, qd);
-        spawn(cmd);
-        rescans = 8;
-    }
-    if (clip_cut) {
-        for (int i = 0; i < nclip; i++) free(clip[i]);
-        nclip = 0;
-    }
+    char *const *paths;
+    bool cut;
+    int n = fileclip_get(&paths, &cut);
+    if (in_trash() || !n) return;
+    transfer(paths, n, cwd, cut);
+    if (cut) fileclip_clear();
     scan();
 }
 
@@ -455,63 +445,64 @@ static bool valid_name(const char *s)
     return true;
 }
 
-static void make_folder(const char *name)
+static void rename_to(const char *old, const char *name)
 {
-    if (!valid_name(name)) return;
-    char path[1600];
-    snprintf(path, sizeof path, "%s/%s", cwd, name);
-    if (mkdir(path, 0755)) app_alert("Couldn't create the folder", strerror(errno));
-    scan();
-    select_name(name);
-}
-
-static void make_file(const char *name)
-{
-    if (!valid_name(name)) return;
-    char path[1600];
-    snprintf(path, sizeof path, "%s/%s", cwd, name);
-    FILE *f = fopen(path, "wx");
-    if (!f) app_alert("Couldn't create the file", strerror(errno));
-    else fclose(f);
-    scan();
-    select_name(name);
-}
-
-static void rename_to(const char *name)
-{
-    Entry *e = first_selected();
-    if (!e || !strcmp(e->name, name) || !valid_name(name)) return;
-    char path[1600];
+    if (!strcmp(old, name) || !valid_name(name)) return;
+    char from[1600], path[1600];
+    snprintf(from, sizeof from, "%s/%s", cwd, old);
     snprintf(path, sizeof path, "%s/%s", cwd, name);
     if (!access(path, F_OK)) app_alert("Couldn't rename", "An item with that name already exists.");
-    else if (rename(e->path, path)) app_alert("Couldn't rename", strerror(errno));
+    else if (rename(from, path)) app_alert("Couldn't rename", strerror(errno));
     scan();
     select_name(name);
 }
+
+static void finish_rename(bool commit)
+{
+    if (!renaming[0]) return;
+    char old[256];
+    str_copy(old, sizeof old, renaming);
+    renaming[0] = 0;
+    if (commit) rename_to(old, rename_field.text);
+}
+
+static void reveal_cursor(void);
 
 static void start_rename(void)
 {
     Entry *e = first_selected();
     if (!e || in_trash()) return;
-    app_prompt("Rename", e->name, "Rename", rename_to);
+    search_focus = false;
+    str_copy(renaming, sizeof renaming, e->name);
+    tf_set(&rename_field, e->name);
     const char *ext = strrchr(e->name, '.'); // like Explorer, keep a file's extension
-    if (!e->is_dir && ext && ext != e->name) app_prompt_select((int)(ext - e->name));
+    if (!e->is_dir && ext && ext != e->name) rename_field.sel_len = rename_field.cursor = (int)(ext - e->name);
+    else rename_field.select_all = true;
+    anchor = cursor = (int)(e - entries);
+    reveal_cursor();
 }
 
-static void new_folder(void)
+// New items appear at once, with their name ready to be typed over.
+static void new_item(bool folder)
 {
-    char path[1600], *name;
-    unique_name(path, sizeof path, cwd, "New folder", NULL);
-    name = strrchr(path, '/') + 1;
-    app_prompt("New folder", name, "Create", make_folder);
-}
-
-static void new_file(void)
-{
-    char path[1600], *name;
-    unique_name(path, sizeof path, cwd, "New text document.txt", NULL);
-    name = strrchr(path, '/') + 1;
-    app_prompt("New text document", name, "Create", make_file);
+    char path[1600];
+    unique_name(path, sizeof path, cwd, folder ? "New folder" : "New text document.txt", NULL);
+    if (folder ? mkdir(path, 0755) : 0) {
+        app_alert("Couldn't create the folder", strerror(errno));
+        return;
+    }
+    if (!folder) {
+        FILE *f = fopen(path, "wx");
+        if (!f) {
+            app_alert("Couldn't create the file", strerror(errno));
+            return;
+        }
+        fclose(f);
+    }
+    tf_set(&search, "");
+    scan();
+    select_name(strrchr(path, '/') + 1);
+    start_rename();
 }
 
 static void open_terminal(const char *dir)
@@ -598,8 +589,8 @@ static void menu_action(int id)
             icons_choose(key);
         }
         break;
-    case M_NEW_FOLDER: new_folder(); break;
-    case M_NEW_FILE: new_file(); break;
+    case M_NEW_FOLDER: new_item(true); break;
+    case M_NEW_FILE: new_item(false); break;
     case M_SELECT_ALL: select_all(); break;
     case M_HIDDEN:
         show_hidden = !show_hidden;
@@ -775,7 +766,7 @@ static void commands(Ui *u, float W)
                 int fit = (int)((W - used) / 36);
                 app_command(u, ID_CUT, "cut", NULL, false, sel);
                 app_command(u, ID_COPY, "copy", NULL, false, sel);
-                if (fit >= 4) app_command(u, ID_PASTE, "paste", NULL, false, nclip > 0);
+                if (fit >= 4) app_command(u, ID_PASTE, "paste", NULL, false, fileclip_get(NULL, NULL) > 0);
                 if (fit >= 5) app_command(u, ID_RENAME, "rename", NULL, false, sel);
                 if (fit >= 3) app_command(u, ID_DELETE, "trash", NULL, false, sel);
             }
@@ -880,10 +871,14 @@ static void list_row(Ui *u, int i, const Columns *c)
     const Entry *e = &entries[i];
     CLAY_AUTO_ID({ .layout.sizing = { FIXED(c->w), FIXED(30) }, .custom = lay_decor(item_decor(u, i)) }) {
         CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(c->name), GROW }, .padding = { 10, 12, 5, 0 }, .childGap = 10 } }) {
-            lay_file(e->path, e->is_dir, 20);
-            CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 0, 0, 4, 0 } } }) {
-                lay_label(FW_REGULAR, 13, T.text, e->name);
-            }
+            lay_file_alpha(e->path, e->is_dir, 20, fileclip_is_cut(e->path) ? 0.5f : 1);
+            if (!strcmp(e->name, renaming))
+                lay_field(fminf(360, c->name - 52), 22, ID_RENAME_FIELD,
+                          (LayField){ .field = &rename_field, .focused = true, .size = 13, .pad = 5 });
+            else
+                CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 0, 0, 4, 0 } } }) {
+                    lay_label(FW_REGULAR, 13, T.text, e->name);
+                }
         }
         char buf[64];
         time_t mt = (time_t)e->mtime;
@@ -981,9 +976,13 @@ static void content(Ui *u, float width, float height)
                                                        .sizing = { FIXED(CELL - 4), FIXED(CELL - 4) },
                                                        .padding = { 0, 0, 8, 0 }, .childAlignment.x = CENTER_X },
                                            .custom = lay_decor(item_decor(u, shown[k])) }) {
-                                lay_file(e->path, e->is_dir, 52);
+                                lay_file_alpha(e->path, e->is_dir, 52, fileclip_is_cut(e->path) ? 0.5f : 1);
                                 lay_space(FIXED(0), FIXED(8));
-                                lay_paint(FIXED(CELL - 16), FIXED(30), paint_name, e->name, strlen(e->name) + 1);
+                                if (!strcmp(e->name, renaming))
+                                    lay_field(CELL - 10, 22, ID_RENAME_FIELD, (LayField){ .field = &rename_field,
+                                              .focused = true, .size = 12, .pad = 4 });
+                                else
+                                    lay_paint(FIXED(CELL - 16), FIXED(30), paint_name, e->name, strlen(e->name) + 1);
                             }
                         }
                     }
@@ -1020,6 +1019,133 @@ static void status_bar(float width)
     }
 }
 
+/* ---------------------------------------------------------------- dragging */
+
+// Where the k-th item shown is on screen, as content() lays it out.
+static Rectangle item_rect(int k)
+{
+    float W = (float)app_win->width, side = side_width(W);
+    if (list_view)
+        return (Rectangle){ side + 8, TOOL_H + CMD_H + LIST_TOP + 1 + k * ROW_H - scroll, columns(W - side - 16).w, 30 };
+    return (Rectangle){ side + 8 + (k % cols) * CELL, TOOL_H + CMD_H + 8 + (float)(k / cols) * CELL - scroll,
+                        CELL - 4, CELL - 4 };
+}
+
+static Rectangle content_view(void)
+{
+    float W = (float)app_win->width, side = side_width(W), top = TOOL_H + CMD_H + (list_view ? LIST_TOP : 0);
+    return (Rectangle){ side, top, W - side, app_win->height - STATUS_H - top };
+}
+
+static Rectangle band_rect(void)
+{
+    float y0 = pull.start.y - (scroll - pull.start_scroll);
+    return (Rectangle){ fminf(pull.start.x, pull.at.x), fminf(y0, pull.at.y), fabsf(pull.at.x - pull.start.x),
+                        fabsf(pull.at.y - y0) };
+}
+
+static void band_select(void)
+{
+    Rectangle view = content_view();
+    if (pull.at.y > view.y + view.height) scroll = fminf(scroll_max, scroll + 24);
+    if (pull.at.y < view.y) scroll = fmaxf(0, scroll - 24);
+    Rectangle b = band_rect();
+    for (int k = 0; k < nshown; k++) {
+        Entry *e = &entries[shown[k]];
+        bool in = (b.width > 3 || b.height > 3) && CheckCollisionRecs(b, item_rect(k));
+        e->selected = in ? !e->kept : e->kept;
+    }
+}
+
+static void drag_items(const Hit *h, const Event *e)
+{
+    if (e->type != EV_MOTION && e->type != EV_ENTER) return;
+    pull.at = (Vector2){ e->x, e->y };
+    pull.copy = e->mods & MOD_CTRL;
+    if (pull.armed && !pull.dragging && hypotf(e->x - pull.start.x, e->y - pull.start.y) > 5) pull.dragging = true;
+    if (pull.band) band_select();
+}
+
+// The folder under the dragged items that would take them.
+static const Hit *drop_target(Ui *u)
+{
+    const Hit *h = ui_find(u, pull.at.x, pull.at.y);
+    if (!h) return NULL;
+    if (h->id == ID_ITEM && h->arg < nentries && entries[h->arg].is_dir && !entries[h->arg].selected) return h;
+    if (h->id == ID_PLACE && strcmp(place_path(h->arg), cwd)) return h;
+    if (h->id == ID_CRUMB && strcmp(crumb_paths[h->arg], cwd)) return h;
+    return NULL;
+}
+
+static const char *target_path(const Hit *t)
+{
+    return t->id == ID_ITEM ? entries[t->arg].path : t->id == ID_PLACE ? place_path(t->arg) : crumb_paths[t->arg];
+}
+
+static bool drop(Ui *u, const Event *e)
+{
+    bool dragged = pull.dragging;
+    pull.armed = pull.dragging = pull.band = false;
+    int off = pull.untoggle;
+    pull.untoggle = -1;
+    if (!dragged) {
+        if (off >= 0 && off < nentries) entries[off].selected = false;
+        return false;
+    }
+    pull.at = (Vector2){ e->x, e->y };
+    const Hit *t = drop_target(u);
+    if (!t) return true;
+    char dir[1400];
+    str_copy(dir, sizeof dir, target_path(t));
+    if (!strcmp(dir, TRASH)) {
+        trash_selected();
+        return true;
+    }
+    char *paths[512] = { 0 };
+    int n = 0;
+    for (int i = 0; i < nentries && n < 512; i++)
+        if (entries[i].selected) paths[n++] = strdup(entries[i].path);
+    transfer(paths, n, dir, !(e->mods & MOD_CTRL));
+    for (int i = 0; i < n; i++) free(paths[i]);
+    scan();
+    return true;
+}
+
+// The items being dragged follow the pointer, with where they would go.
+static void draw_drag(Ui *u)
+{
+    const Hit *t = drop_target(u);
+    if (t) gfx_box(t->r, 4, gfx_fade(T.accent, 0.16f), 1, T.accent);
+    int count = 0;
+    const Entry *first[3];
+    for (int i = 0; i < nentries; i++)
+        if (entries[i].selected) {
+            if (count < 3) first[count] = &entries[i];
+            count++;
+        }
+    if (!count) return;
+    float x = pull.at.x - 24, y = pull.at.y - 34, a = gfx_alpha;
+    gfx_alpha *= 0.75f;
+    for (int k = (count < 3 ? count : 3) - 1; k >= 0; k--)
+        icons_draw_file(first[k]->path, first[k]->is_dir, x + k * 6, y - k * 4, 48);
+    gfx_alpha = a;
+    if (count > 1) {
+        gfx_circle(x + 46, y + 40, 10, T.accent);
+        gfx_text_center(FW_SEMIBOLD, 11, (Rectangle){ x + 36, y + 30, 20, 20 }, T.on_accent,
+                        TextFormat("%d", count > 99 ? 99 : count));
+    }
+    if (!t) return;
+    const char *dir = target_path(t);
+    char label[300];
+    snprintf(label, sizeof label, "%s %s", !strcmp(dir, TRASH) ? "→ Move to" : pull.copy ? "+ Copy to" : "→ Move to",
+             place_name(dir));
+    float w = fminf(gfx_text_w(FW_REGULAR, 12, label) + 20, 260);
+    Rectangle tip = { fminf(pull.at.x + 14, app_win->width - w - 4), pull.at.y + 18, w, 26 };
+    gfx_shadow(tip, 4, 8, 2, gfx_fade(T.shadow, 0.6f));
+    gfx_box(tip, 4, T.window, 1, T.stroke_strong);
+    gfx_text_fit(FW_REGULAR, 12, tip.x + 10, tip.y + 7, w - 18, T.text, label);
+}
+
 static void draw(Win *w, Ui *u)
 {
     float W = (float)w->width, H = (float)w->height;
@@ -1043,17 +1169,33 @@ static void draw(Win *w, Ui *u)
     float top = TOOL_H + CMD_H + (list_view ? LIST_TOP : 0);
     float view_h = body - STATUS_H - (list_view ? LIST_TOP : 0);
     ui_scrollbar((Rectangle){ side, top, W - side, view_h }, scroll_max + view_h, scroll);
+    if (pull.band) {
+        gfx_push_clip(content_view());
+        gfx_box(band_rect(), 0, gfx_fade(T.accent, 0.18f), 1, T.accent);
+        gfx_pop_clip();
+    }
+    if (pull.dragging) draw_drag(u);
 }
 
 /* ---------------------------------------------------------------- input */
 
 static void press(Ui *u, const Hit *h, const Event *e)
 {
+    if (renaming[0]) {
+        if (h->id == ID_RENAME_FIELD) return;
+        finish_rename(true);
+    }
     search_focus = h->id == ID_SEARCH;
-    if (h->id == ID_ITEM) {
+    pull.armed = pull.band = pull.dragging = false;
+    pull.untoggle = -1;
+    pull.start = pull.at = (Vector2){ e->x, e->y };
+    pull.start_scroll = scroll;
+    if (h->id == ID_ITEM && h->arg < nentries) {
         int i = h->arg;
         if (e->mods & MOD_CTRL) {
-            entries[i].selected = !entries[i].selected;
+            // Unselecting waits for the release, so Ctrl can drag a copy.
+            if (entries[i].selected) pull.untoggle = i;
+            else entries[i].selected = true;
             anchor = cursor = i;
         } else if ((e->mods & MOD_SHIFT) && anchor >= 0) {
             int a = -1, b = -1;
@@ -1068,9 +1210,14 @@ static void press(Ui *u, const Hit *h, const Event *e)
         } else if (!entries[i].selected) {
             select_only(i);
         }
+        pull.armed = !(e->mods & MOD_SHIFT) && !in_trash() && entries[i].selected;
     } else if (h->id == ID_CONTENT) {
-        for (int i = 0; i < nentries; i++) entries[i].selected = false;
-        anchor = cursor = -1;
+        if (!(e->mods & MOD_CTRL)) {
+            for (int i = 0; i < nentries; i++) entries[i].selected = false;
+            anchor = cursor = -1;
+        }
+        for (int i = 0; i < nentries; i++) entries[i].kept = entries[i].selected;
+        pull.band = true;
     }
 }
 
@@ -1176,7 +1323,7 @@ static void context(Ui *u, const Hit *h, const Event *e)
             { "New folder", "folder", NULL, M_NEW_FOLDER },
             { "New text document", "document", NULL, M_NEW_FILE },
             { .separator = true },
-            { "Paste", "paste", NULL, M_PASTE, .disabled = !nclip },
+            { "Paste", "paste", NULL, M_PASTE, .disabled = !fileclip_get(NULL, NULL) },
             { "Select all", "check", NULL, M_SELECT_ALL },
             { .separator = true },
             { show_hidden ? "Hide hidden items" : "Show hidden items", "eye", NULL, M_HIDDEN },
@@ -1204,10 +1351,18 @@ static void move_selection(int by, bool extend)
         cursor = shown[k];
     } else
         select_only(shown[k]);
-    float rh = list_view ? 32 : 108;
+    reveal_cursor();
+}
+
+static void reveal_cursor(void)
+{
+    int k = 0;
+    while (k < nshown && shown[k] != cursor) k++;
+    if (k == nshown) return;
+    float rh = list_view ? ROW_H : CELL;
     float y = (list_view ? k : k / cols) * rh;
     if (y < scroll) scroll = y;
-    float view = app_win->height - TOOL_H - CMD_H - STATUS_H - (list_view ? 34 : 16);
+    float view = app_win->height - TOOL_H - CMD_H - STATUS_H - (list_view ? LIST_TOP : 16);
     if (y + rh > scroll + view) scroll = y + rh - view;
 }
 
@@ -1256,6 +1411,16 @@ static void go_to_folder(void)
 static bool key(const Event *e)
 {
     bool ctrl = e->mods & MOD_CTRL, alt = e->mods & MOD_ALT, shift = e->mods & MOD_SHIFT;
+    if (renaming[0]) {
+        if (e->sym == XKB_KEY_Return || e->sym == XKB_KEY_KP_Enter || e->sym == XKB_KEY_Tab) finish_rename(true);
+        else if (e->sym == XKB_KEY_Escape) finish_rename(false);
+        else tf_key(&rename_field, e);
+        return true;
+    }
+    if ((pull.dragging || pull.band) && e->sym == XKB_KEY_Escape) {
+        pull.armed = pull.dragging = pull.band = false;
+        return true;
+    }
     if (search_focus) {
         if (e->sym == XKB_KEY_Escape) {
             tf_set(&search, "");
@@ -1290,7 +1455,7 @@ static bool key(const Event *e)
         case XKB_KEY_f: search_focus = true; return true;
         case XKB_KEY_n:
             if (!shift) new_window();
-            else if (!in_trash()) new_folder();
+            else if (!in_trash()) new_item(true);
             return true;
         case XKB_KEY_2:
         case XKB_KEY_6: // Explorer's large icons and details
@@ -1359,9 +1524,14 @@ static void tick(void)
     char files[1200], info[1200];
     trash_dirs(files, info, sizeof files);
     struct stat st;
-    bool changed = stat(in_trash() ? files : cwd, &st) == 0 && st.st_mtime != dir_mtime;
+    bool changed = stat(in_trash() ? files : cwd, &st) == 0 && mtime_ns(&st) != dir_mtime;
     if (rescans > 0) rescans--, changed = true;
-    if (changed) scan();
+    if (changed && !renaming[0]) scan();
+    static long long clip_seen;
+    if (fileclip_stamp() != clip_seen) { // Paste enables, and cut items fade
+        clip_seen = fileclip_stamp();
+        app_redraw();
+    }
 }
 
 static void init(int argc, char **argv)
@@ -1382,6 +1552,7 @@ static void init(int argc, char **argv)
 
 const AppDef files_app = {
     .name = "files", .title = "Files", .width = 900, .height = 560, .init = init, .draw = draw, .press = press,
-    .click = click, .context = context, .key = key, .scroll = scroll_view, .tick = tick,
+    .click = click, .context = context, .key = key, .scroll = scroll_view, .tick = tick, .drag = drag_items,
+    .release = drop,
     .keyboard_menu = keyboard_menu,
 };

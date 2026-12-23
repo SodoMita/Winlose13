@@ -47,6 +47,7 @@ static uint32_t pointer_enter_serial;
 static struct wl_cursor_theme *cursor_theme;
 static struct wl_surface *cursor_surface;
 static char cursor_name[32] = "default";
+static const char *frame_cursor; // wins over the app's while on a window's frame
 
 static struct xkb_context *xkb_ctx;
 static struct xkb_keymap *xkb_map;
@@ -157,8 +158,9 @@ const char *wl_output_describe(int index, int *w, int *h, int *hz, int *scale)
 static void apply_cursor(void)
 {
     if (!pointer || !cursor_theme || !cursor_surface) return;
-    struct wl_cursor *c = wl_cursor_theme_get_cursor(cursor_theme, cursor_name);
-    if (!c && !strcmp(cursor_name, "text")) c = wl_cursor_theme_get_cursor(cursor_theme, "xterm");
+    const char *name = frame_cursor ? frame_cursor : cursor_name;
+    struct wl_cursor *c = wl_cursor_theme_get_cursor(cursor_theme, name);
+    if (!c && !strcmp(name, "text")) c = wl_cursor_theme_get_cursor(cursor_theme, "xterm");
     if (!c) c = wl_cursor_theme_get_cursor(cursor_theme, "left_ptr");
     if (!c) c = wl_cursor_theme_get_cursor(cursor_theme, "default");
     if (!c || !c->image_count) return;
@@ -177,6 +179,13 @@ void wl_set_cursor(const char *name)
     apply_cursor();
 }
 
+void wl_set_frame_cursor(const char *name)
+{
+    if (frame_cursor == name) return; // callers pass literals
+    frame_cursor = name;
+    apply_cursor();
+}
+
 /* ---------------------------------------------------------------- pointer */
 
 static void ptr_enter(void *d, struct wl_pointer *p, uint32_t serial, struct wl_surface *s,
@@ -187,6 +196,7 @@ static void ptr_enter(void *d, struct wl_pointer *p, uint32_t serial, struct wl_
     ptr_x = wl_fixed_to_double(x);
     ptr_y = wl_fixed_to_double(y);
     str_copy(cursor_name, sizeof cursor_name, "default");
+    frame_cursor = NULL;
     apply_cursor();
     Event e = { .type = EV_ENTER, .x = ptr_x, .y = ptr_y };
     pointer_emit(pointer_focus, &e);

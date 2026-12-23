@@ -1,5 +1,6 @@
 // Background layer: wallpaper on every output, icons on the primary one.
 #include <dirent.h>
+#include <errno.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,6 +9,7 @@
 #include <sys/stat.h>
 
 #include "shell.h"
+#include "../fileclip.h"
 #include "../pins.h"
 
 #define MAX_DESK 96
@@ -28,6 +30,7 @@ typedef struct {
     bool is_dir, selected;
     Rectangle cell;
     App *app; // a shortcut to an application
+    int col, row;
 } DeskItem;
 
 typedef struct Background {
@@ -39,14 +42,165 @@ typedef struct Background {
 static Background *backgrounds;
 static DeskItem items[MAX_DESK];
 static int nitems;
-static time_t desk_mtime;
+static long long desk_mtime;
 static bool banding;
 static Vector2 band_start, band_end;
 static int press_item = -1;
+static int untoggle = -1; // Ctrl pressed on a selected icon: unselect on release
 static int menu_item = -1;
-static int key_item = -1, rows = 1; // where the arrow keys are; icons per column
+static int key_item = -1;           // where the arrow keys are
+static int rows = 1, grid_cols = 1; // the icon grid
 
-enum { ID_ICON = 100, ID_DESK };
+// Where the user put the icons, by path ("computer" and so on for the others).
+// Until one is moved there are none, and the icons stay arranged in order.
+#define MAX_SPOTS 160
+static struct {
+    char key[1024];
+    int col, row;
+} spots[MAX_SPOTS];
+static int nspots;
+static bool spots_loaded;
+
+static struct {
+    bool armed, active, copy;
+    Vector2 start, at;
+} move;
+
+static char renaming[1024]; // the path of the icon being renamed
+static TextField name_field;
+static Vector2 new_at; // where the menu was opened, so new items appear there
+
+enum { ID_ICON = 100, ID_DESK, ID_NAME };
+
+static const char *item_key(const DeskItem *d)
+{
+    return d->kind == D_COMPUTER ? "computer" : d->kind == D_HOME ? "home" : d->kind == D_TRASH ? "trash" : d->path;
+}
+
+static void spots_path(char *out, size_t n) { snprintf(out, n, "%s/winlose13/desktop-icons", xdg_config_home()); }
+
+static void spots_load(void)
+{
+    spots_loaded = true;
+    nspots = 0;
+    char path[700], line[1100];
+    spots_path(path, sizeof path);
+    FILE *f = fopen(path, "r");
+    if (!f) return;
+    while (nspots < MAX_SPOTS && fgets(line, sizeof line, f)) {
+        line[strcspn(line, "\n")] = 0;
+        int col, row, at = 0;
+        if (sscanf(line, "%d %d %n", &col, &row, &at) < 2 || !at || col < 0 || row < 0) continue;
+        str_copy(spots[nspots].key, sizeof spots[0].key, line + at);
+        spots[nspots].col = col;
+        spots[nspots].row = row;
+        nspots++;
+    }
+    fclose(f);
+}
+
+static int spot_find(const char *key)
+{
+    for (int i = 0; i < nspots; i++)
+        if (!strcmp(spots[i].key, key)) return i;
+    return -1;
+}
+
+static void spot_set(const char *key, int col, int row)
+{
+    int i = spot_find(key);
+    if (i < 0) {
+        if (nspots == MAX_SPOTS) return;
+        i = nspots++;
+        str_copy(spots[i].key, sizeof spots[0].key, key);
+    }
+    spots[i].col = col;
+    spots[i].row = row;
+}
+
+// Writes the positions, dropping those of icons that are gone.
+static void spots_save(void)
+{
+    int n = 0;
+    for (int i = 0; i < nspots; i++)
+        for (int k = 0; k < nitems; k++)
+            if (!strcmp(item_key(&items[k]), spots[i].key)) {
+                spots[n++] = spots[i];
+                break;
+            }
+    nspots = n;
+    char path[700], dir[700];
+    snprintf(dir, sizeof dir, "%s/winlose13", xdg_config_home());
+    mkdir_p(dir);
+    spots_path(path, sizeof path);
+    FILE *f = fopen(path, "w");
+    if (!f) return;
+    for (int i = 0; i < nspots; i++) fprintf(f, "%d %d %s\n", spots[i].col, spots[i].row, spots[i].key);
+    fclose(f);
+}
+
+#define GRID_MAX (64 * 40)
+
+// The free cell closest to (col, row); ties go up and left.
+static void nearest_free(const unsigned char *used, int *col, int *row)
+{
+    int best = -1, score = 1 << 30;
+    for (int n = 0; n < grid_cols * rows; n++) {
+        int c = n / rows, r = n % rows, s = (c - *col) * (c - *col) + (r - *row) * (r - *row);
+        if (!used[n] && s < score) score = s, best = n;
+    }
+    if (best >= 0) *col = best / rows, *row = best % rows;
+}
+
+// Gives every icon a cell: its own if it has one, else the first free one.
+static void place_items(void)
+{
+    if (!spots_loaded) spots_load();
+    unsigned char used[GRID_MAX] = { 0 };
+    for (int i = 0; i < nitems; i++) {
+        items[i].col = -1;
+        int s = spot_find(item_key(&items[i]));
+        if (s < 0 || spots[s].col >= grid_cols || spots[s].row >= rows) continue;
+        int n = spots[s].col * rows + spots[s].row;
+        if (used[n]) continue;
+        used[n] = 1;
+        items[i].col = spots[s].col;
+        items[i].row = spots[s].row;
+    }
+    bool added = false;
+    for (int i = 0; i < nitems; i++) {
+        if (items[i].col >= 0) continue;
+        int n = 0;
+        while (n < grid_cols * rows - 1 && used[n]) n++; // down the columns
+        used[n] = 1;
+        items[i].col = n / rows;
+        items[i].row = n % rows;
+        if (nspots && spot_find(item_key(&items[i])) < 0) {
+            spot_set(item_key(&items[i]), items[i].col, items[i].row);
+            added = true;
+        }
+    }
+    if (added) spots_save();
+}
+
+// Once an icon has been moved, every icon keeps its place.
+static void customize(void)
+{
+    for (int i = 0; i < nitems; i++)
+        if (spot_find(item_key(&items[i])) < 0) spot_set(item_key(&items[i]), items[i].col, items[i].row);
+}
+
+static Rectangle cell_rect(int col, int row)
+{
+    return (Rectangle){ 10 + col * CELL_W, 10 + row * CELL_H, CELL_W - 4, CELL_H - 4 };
+}
+
+static int item_at_path(const char *path)
+{
+    for (int i = 0; i < nitems; i++)
+        if (!strcmp(items[i].path, path) && items[i].kind == D_ENTRY) return i;
+    return -1;
+}
 
 static void add_item(const char *label, const char *path, const char *icon, int kind, bool is_dir)
 {
@@ -115,7 +269,8 @@ void desktop_refresh(void)
         for (int j = 0; j < nsel; j++)
             if (!strcmp(items[i].label, sel[j])) items[i].selected = true;
     struct stat st;
-    desk_mtime = stat(desk, &st) == 0 ? st.st_mtime : 0;
+    desk_mtime = stat(desk, &st) == 0 ? mtime_ns(&st) : 0;
+    place_items();
     desktop_redraw();
 }
 
@@ -126,8 +281,14 @@ void desktop_redraw(void)
 
 void desktop_tick(void)
 {
+    static long long clip_seen;
+    if (fileclip_stamp() != clip_seen) { // cut icons fade
+        clip_seen = fileclip_stamp();
+        desktop_redraw();
+    }
     struct stat st;
-    if (stat(user_dir("DESKTOP"), &st) == 0 && st.st_mtime != desk_mtime) desktop_refresh();
+    if (!renaming[0] && !move.active && stat(user_dir("DESKTOP"), &st) == 0 && mtime_ns(&st) != desk_mtime)
+        desktop_refresh();
 }
 
 static bool is_primary(const Background *b)
@@ -145,32 +306,44 @@ static Rectangle band_rect(void)
 
 static void draw_label(const char *s, Rectangle cell, float y)
 {
-    // Two centred lines with a soft shadow so labels stay readable on any image.
+    // Two centred lines, white with a soft shadow as on Windows, so they read
+    // on light and dark parts of the picture alike.
     float maxw = cell.width - 6;
     char one[160], two[160];
     int rest = gfx_break_name(FW_MEDIUM, 12, s, maxw, one, sizeof one);
     str_copy(two, sizeof two, s + rest);
-    bool bright = wallpaper_luma() > 0.6f;
-    Color ink = bright ? gfx_rgb(0x1B1B1B) : WHITE;
-    Color shadow = bright ? gfx_rgba(0xffffff, 170) : gfx_rgba(0x000000, 170);
-    float w1 = gfx_text_w(FW_MEDIUM, 12, one);
-    float x = cell.x + (cell.width - w1) / 2;
-    gfx_text(FW_MEDIUM, 12, x, y + 1, shadow, one);
-    gfx_text(FW_MEDIUM, 12, x, y, ink, one);
-    if (two[0]) {
-        float w2 = fminf(gfx_text_w(FW_MEDIUM, 12, two), maxw);
-        float x2 = cell.x + (cell.width - w2) / 2;
-        gfx_text_fit(FW_MEDIUM, 12, x2, y + 16, maxw, shadow, two);
-        gfx_text_fit(FW_MEDIUM, 12, x2, y + 15, maxw, ink, two);
+    float x = cell.x + (cell.width - gfx_text_w(FW_MEDIUM, 12, one)) / 2;
+    float x2 = cell.x + (cell.width - fminf(gfx_text_w(FW_MEDIUM, 12, two), maxw)) / 2;
+    static const struct {
+        signed char x, y;
+        unsigned char a;
+    } halo[] = { { 0, 1, 150 }, { 1, 1, 90 }, { -1, 1, 70 }, { 1, 0, 60 }, { -1, 0, 60 },
+                 { 0, -1, 45 }, { 0, 2, 80 },  { 2, 1, 35 },  { -2, 1, 35 } };
+    int n = (int)(sizeof halo / sizeof *halo);
+    for (int i = 0; i <= n; i++) {
+        bool ink = i == n;
+        Color c = ink ? WHITE : gfx_rgba(0x000000, halo[i].a);
+        float dx = ink ? 0 : halo[i].x, dy = ink ? 0 : halo[i].y;
+        gfx_text(FW_MEDIUM, 12, x + dx, y + dy, c, one);
+        if (two[0]) gfx_text_fit(FW_MEDIUM, 12, x2 + dx, y + 15 + dy, maxw, c, two);
     }
 }
 
 static void paint_label(Rectangle r, const void *data) { draw_label(data, r, r.y); }
 
+static void draw_icon(const DeskItem *d, float x, float y, float size)
+{
+    if (d->app) apps_draw_icon(d->app, d->label, x, y, size);
+    else if (d->kind == D_ENTRY) icons_draw_file(d->path, d->is_dir, x, y, size);
+    else gfx_appicon(d->icon, x, y, size);
+}
+
 static void icon_cell(Background *b, int i)
 {
     DeskItem *d = &items[i];
-    Decor box = { .radius = 8, .hit = ID_ICON, .arg = i, .out = &d->cell };
+    d->cell = cell_rect(d->col, d->row);
+    Decor box = { .radius = 8, .hit = ID_ICON, .arg = i };
+    float size = icon_sizes[cfg.desktop_icons].icon;
     if (d->selected) {
         box.fill = gfx_fade(T.accent, 0.32f);
         box.border = 1;
@@ -183,13 +356,54 @@ static void icon_cell(Background *b, int i)
     }
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(CELL_W - 4), FIXED(CELL_H - 4) },
                                .padding = { 0, 0, 8, 0 }, .childAlignment.x = CENTER_X },
-                   .custom = lay_decor(box) }) {
-        if (d->app) lay_app(d->app, d->label, icon_sizes[cfg.desktop_icons].icon);
-        else if (d->kind == D_ENTRY) lay_file(d->path, d->is_dir, icon_sizes[cfg.desktop_icons].icon);
-        else lay_appicon(d->icon, icon_sizes[cfg.desktop_icons].icon);
+                   .floating = AT(d->cell.x, d->cell.y), .custom = lay_decor(box) }) {
+        if (d->app) lay_app(d->app, d->label, size);
+        else if (d->kind == D_ENTRY) lay_file_alpha(d->path, d->is_dir, size, fileclip_is_cut(d->path) ? 0.5f : 1);
+        else lay_appicon(d->icon, size);
         lay_space(FIXED(0), FIXED(5));
-        lay_paint(GROW, FIXED(31), paint_label, d->label, strlen(d->label) + 1);
+        if (!renaming[0] || strcmp(renaming, d->path))
+            lay_paint(GROW, FIXED(31), paint_label, d->label, strlen(d->label) + 1);
     }
+}
+
+// The folder or Trash under the pointer, for the icons being dragged.
+static int drop_target(void)
+{
+    bool files = false;
+    for (int i = 0; i < nitems; i++) files |= items[i].selected && items[i].kind == D_ENTRY;
+    for (int i = 0; files && i < nitems; i++) {
+        const DeskItem *d = &items[i];
+        if (d->selected || !CheckCollisionPointRec(move.at, d->cell)) continue;
+        if (d->kind == D_TRASH || d->kind == D_HOME || (d->kind == D_ENTRY && d->is_dir && !d->app)) return i;
+    }
+    return -1;
+}
+
+// The dragged icons follow the pointer, with where a drop would take them.
+static void draw_drag(Background *b)
+{
+    int t = drop_target();
+    if (t >= 0) gfx_box(items[t].cell, 8, gfx_fade(T.accent, 0.3f), 1, T.accent);
+    float size = icon_sizes[cfg.desktop_icons].icon, a = gfx_alpha;
+    gfx_alpha *= 0.6f;
+    for (int i = 0; i < nitems; i++) {
+        if (!items[i].selected) continue;
+        Rectangle c = items[i].cell;
+        c.x += move.at.x - move.start.x;
+        c.y += move.at.y - move.start.y;
+        draw_icon(&items[i], c.x + (c.width - size) / 2, c.y + 8, size);
+        draw_label(items[i].label, c, c.y + 8 + size + 5);
+    }
+    gfx_alpha = a;
+    if (t < 0) return;
+    char label[300];
+    snprintf(label, sizeof label, "%s %s", items[t].kind != D_TRASH && move.copy ? "+ Copy to" : "→ Move to",
+             items[t].label);
+    float w = fminf(gfx_text_w(FW_REGULAR, 12, label) + 20, 260);
+    Rectangle tip = { fminf(move.at.x + 14, b->win->width - w - 4), move.at.y + 18, w, 26 };
+    gfx_shadow(tip, 4, 8, 2, gfx_fade(T.shadow, 0.6f));
+    gfx_box(tip, 4, T.window, 1, T.stroke_strong);
+    gfx_text_fit(FW_REGULAR, 12, tip.x + 10, tip.y + 7, w - 18, T.text, label);
 }
 
 static void bg_draw(Win *w)
@@ -200,15 +414,23 @@ static void bg_draw(Win *w)
     ui_hit(&b->ui, (Rectangle){ 0, 0, (float)w->width, (float)w->height }, ID_DESK, 0);
     if (!is_primary(b)) return;
     rows = (w->height - TASKBAR_ZONE - 16) / CELL_H;
-    if (rows < 1) rows = 1;
-    for (int i = 0; i < nitems; i++) items[i].cell = (Rectangle){ 0 };
+    rows = rows < 1 ? 1 : rows > 40 ? 40 : rows;
+    grid_cols = (w->width - 16) / CELL_W;
+    grid_cols = grid_cols < 1 ? 1 : grid_cols > 64 ? 64 : grid_cols;
+    place_items();
 
     lay_begin(&b->ui, (float)w->width, (float)w->height);
-    CLAY_AUTO_ID({ .layout = { .padding = { 10, 0, 10, 0 }, .childGap = 4 } }) { // icons fill columns
-        for (int first = 0; first < nitems; first += rows)
-            CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .childGap = 4 } }) {
-                for (int i = first; i < first + rows && i < nitems; i++) icon_cell(b, i);
-            }
+    CLAY_AUTO_ID({ .layout.sizing = { FIXED(w->width), FIXED(w->height) } }) {
+        for (int i = 0; i < nitems; i++) icon_cell(b, i);
+    }
+    int named = renaming[0] ? item_at_path(renaming) : -1;
+    if (named >= 0) { // as wide as the name, within reason
+        Rectangle c = items[named].cell;
+        float fw = fminf(fmaxf(CELL_W - 4, gfx_text_w(FW_REGULAR, 12, name_field.text) + 18), 240);
+        float x = fmaxf(2, c.x + (c.width - fw) / 2), y = c.y + 8 + icon_sizes[cfg.desktop_icons].icon + 3;
+        CLAY_AUTO_ID({ .layout.sizing = { FIXED(fw), FIXED(22) }, .floating = AT(x, y) }) {
+            lay_field(fw, 22, ID_NAME, (LayField){ .field = &name_field, .focused = true, .size = 12, .pad = 5 });
+        }
     }
     if (banding) {
         Rectangle br = band_rect();
@@ -217,6 +439,7 @@ static void bg_draw(Win *w)
                        .custom = lay_decor(band) }) {}
     }
     lay_end();
+    if (move.active) draw_drag(b);
 }
 
 static void open_item(int i)
@@ -229,6 +452,7 @@ static void open_item(int i)
 enum {
     M_OPEN = 1, M_TERMINAL, M_TRASH_ITEM, M_EMPTY_TRASH, M_REFRESH, M_NEW_FOLDER, M_NEW_TEXT,
     M_WALLPAPER, M_DISPLAY, M_PERSONALIZE, M_DESK_TERMINAL, M_PROPERTIES, M_CHANGE_ICON, M_PIN,
+    M_CUT, M_COPY, M_PASTE, M_RENAME, M_SORT,
     M_SMALL, M_MEDIUM, M_LARGE // in the order of cfg.desktop_icons
 };
 
@@ -257,6 +481,103 @@ static void cycle_wallpaper(void)
     str_copy(cfg.wallpaper, sizeof cfg.wallpaper, list[next]);
     config_save();
     shell_reload();
+}
+
+static void start_rename(int i)
+{
+    if (i < 0 || i >= nitems || items[i].kind != D_ENTRY || items[i].app) return;
+    DeskItem *d = &items[i];
+    str_copy(renaming, sizeof renaming, d->path);
+    tf_set(&name_field, d->label);
+    const char *ext = strrchr(d->label, '.'); // like Explorer, keep a file's extension
+    if (!d->is_dir && ext && ext != d->label) name_field.sel_len = name_field.cursor = (int)(ext - d->label);
+    else name_field.select_all = true;
+    desktop_redraw();
+}
+
+static void rename_failed(const char *why)
+{
+    note_add(0, "Desktop", "info", "Couldn't rename", why, 6000, false, false);
+}
+
+static void finish_rename(bool commit)
+{
+    if (!renaming[0]) return;
+    char old[1024], to[1400];
+    str_copy(old, sizeof old, renaming);
+    renaming[0] = 0;
+    const char *base = strrchr(old, '/'), *name = name_field.text;
+    if (!base || !commit || !strcmp(base + 1, name)) {
+        desktop_redraw();
+        return;
+    }
+    snprintf(to, sizeof to, "%.*s/%s", (int)(base - old), old, name);
+    bool renamed = false;
+    if (!*name || strchr(name, '/') || !strcmp(name, ".") || !strcmp(name, ".."))
+        rename_failed("Names can't be empty or contain \"/\".");
+    else if (file_exists(to) || dir_exists(to)) rename_failed("An item with that name already exists.");
+    else if (rename(old, to)) rename_failed(strerror(errno));
+    else renamed = true;
+    if (renamed) {
+        int s = spot_find(old);
+        if (s >= 0) str_copy(spots[s].key, sizeof spots[s].key, to);
+    }
+    desktop_refresh();
+    int i = item_at_path(renamed ? to : old);
+    for (int k = 0; k < nitems; k++) items[k].selected = k == i;
+    key_item = i;
+    if (renamed && nspots) spots_save();
+}
+
+static void clip(bool cut)
+{
+    char *paths[MAX_DESK];
+    int n = 0;
+    char text[4096] = "";
+    for (int k = 0; k < nitems; k++)
+        if (items[k].selected && items[k].kind == D_ENTRY) {
+            paths[n++] = items[k].path;
+            size_t len = strlen(text);
+            snprintf(text + len, sizeof text - len, "%s%s", len ? "\n" : "", items[k].path);
+        }
+    if (!n) return;
+    fileclip_set(paths, n, cut);
+    wl_copy(text);
+    desktop_redraw();
+}
+
+// Puts a new item's icon in the free cell nearest to where the menu was.
+static void place_at_menu(int i)
+{
+    if (i < 0 || new_at.x < 0) return;
+    customize();
+    unsigned char used[GRID_MAX] = { 0 };
+    for (int k = 0; k < nitems; k++)
+        if (k != i) used[items[k].col * rows + items[k].row] = 1;
+    int col = (int)((new_at.x - 10) / CELL_W), row = (int)((new_at.y - 10) / CELL_H);
+    col = col < 0 ? 0 : col >= grid_cols ? grid_cols - 1 : col;
+    row = row < 0 ? 0 : row >= rows ? rows - 1 : row;
+    nearest_free(used, &col, &row);
+    spot_set(item_key(&items[i]), col, row);
+    spots_save();
+    items[i].col = col;
+    items[i].row = row;
+}
+
+static void paste(void)
+{
+    char *const *paths;
+    bool cut;
+    int n = fileclip_get(&paths, &cut);
+    if (!n) return;
+    const char *desk = user_dir("DESKTOP");
+    mkdir_p(desk);
+    bool refused = false;
+    for (int k = 0; k < n; k++) refused |= file_transfer(paths[k], desk, cut) < 0;
+    if (cut) fileclip_clear();
+    if (refused)
+        note_add(0, "Desktop", "info", "Can't paste here", "A folder can't be pasted into itself.", 6000, false, false);
+    desktop_refresh();
 }
 
 static void menu_action(int id)
@@ -291,19 +612,34 @@ static void menu_action(int id)
         }
         break;
     case M_NEW_FOLDER:
-        mkdir_p(user_dir("DESKTOP"));
-        unique_path(path, sizeof path, user_dir("DESKTOP"), "New folder", "");
-        mkdir_p(path);
-        desktop_refresh();
-        break;
     case M_NEW_TEXT: {
         mkdir_p(user_dir("DESKTOP"));
-        unique_path(path, sizeof path, user_dir("DESKTOP"), "New text document", ".txt");
-        FILE *f = fopen(path, "w");
-        if (f) fclose(f);
+        if (id == M_NEW_FOLDER) {
+            unique_path(path, sizeof path, user_dir("DESKTOP"), "New folder", "");
+            mkdir_p(path);
+        } else {
+            unique_path(path, sizeof path, user_dir("DESKTOP"), "New text document", ".txt");
+            FILE *f = fopen(path, "w");
+            if (f) fclose(f);
+        }
         desktop_refresh();
+        // It appears where the menu was, ready to be named.
+        int k = item_at_path(path);
+        place_at_menu(k);
+        for (int j = 0; j < nitems; j++) items[j].selected = j == k;
+        key_item = k;
+        start_rename(k);
         break;
     }
+    case M_CUT: clip(true); break;
+    case M_COPY: clip(false); break;
+    case M_PASTE: paste(); break;
+    case M_RENAME: start_rename(i); break;
+    case M_SORT:
+        nspots = 0;
+        spots_save();
+        desktop_refresh();
+        break;
     case M_WALLPAPER: cycle_wallpaper(); break;
     case M_DISPLAY: spawn("exec winlose-app settings system"); break;
     case M_PERSONALIZE: spawn("exec winlose-app settings personalization"); break;
@@ -338,15 +674,20 @@ static void menu_action(int id)
 static void context_menu(float x, float y, int i)
 {
     menu_item = i;
+    new_at = i < 0 ? (Vector2){ x, y } : (Vector2){ -1, -1 };
     if (i >= 0) {
         DeskItem *d = &items[i];
-        MenuItem m[10];
+        MenuItem m[16];
         int n = 0;
         m[n++] = (MenuItem){ "Open", "external", "Enter", M_OPEN };
         if (d->is_dir && d->kind != D_TRASH) m[n++] = (MenuItem){ "Open in Terminal", "terminal", NULL, M_TERMINAL };
         if (d->kind == D_ENTRY) {
             m[n++] = (MenuItem){ .separator = true };
-            m[n++] = (MenuItem){ "Move to Trash", "trash", NULL, M_TRASH_ITEM, .danger = true };
+            m[n++] = (MenuItem){ "Cut", "cut", "Ctrl+X", M_CUT };
+            m[n++] = (MenuItem){ "Copy", "copy", "Ctrl+C", M_COPY };
+            m[n++] = (MenuItem){ .separator = true };
+            if (!d->app) m[n++] = (MenuItem){ "Rename", "rename", "F2", M_RENAME };
+            m[n++] = (MenuItem){ "Move to Trash", "trash", "Del", M_TRASH_ITEM, .danger = true };
         }
         if (d->kind == D_TRASH) {
             m[n++] = (MenuItem){ .separator = true };
@@ -371,8 +712,10 @@ static void context_menu(float x, float y, int i)
             { "Medium icons", size == 1 ? "check" : NULL, NULL, M_MEDIUM },
             { "Small icons", size == 0 ? "check" : NULL, NULL, M_SMALL },
             { .separator = true },
+            { "Sort by name", "sort", NULL, M_SORT },
             { "Refresh", "refresh", NULL, M_REFRESH },
             { .separator = true },
+            { "Paste", "paste", "Ctrl+V", M_PASTE, .disabled = !fileclip_get(NULL, NULL) },
             { "New folder", "folder", NULL, M_NEW_FOLDER },
             { "New text document", "document", NULL, M_NEW_TEXT },
             { "Open in Terminal", "terminal", NULL, M_DESK_TERMINAL },
@@ -397,11 +740,37 @@ static void open_properties(int i)
     menu_action(M_PROPERTIES);
 }
 
-// Explorer's desktop keys; icons run down columns.
+// The icon next to `at` in the direction of an arrow key, or -1. With no
+// icon given: the first one down the columns (dr > 0), else the last.
+static int neighbour(int at, int dc, int dr)
+{
+    int best = -1, score = 1 << 30;
+    for (int i = 0; i < nitems; i++) {
+        if (at < 0) {
+            int s = (items[i].col * rows + items[i].row) * (dr > 0 ? 1 : -1);
+            if (s < score) score = s, best = i;
+            continue;
+        }
+        int x = items[i].col - items[at].col, y = items[i].row - items[at].row;
+        if (dc ? x * dc <= 0 : y * dr <= 0) continue;
+        int s = dc ? abs(y) * 100 + abs(x) : abs(x) * 100 + abs(y);
+        if (s < score) score = s, best = i;
+    }
+    return best;
+}
+
+// Explorer's desktop keys.
 static void desktop_key(const Event *e)
 {
     if (popup_kind() == POP_MENU) { // the desktop's own menu
         popup_key(e);
+        return;
+    }
+    if (renaming[0]) {
+        if (e->sym == XKB_KEY_Return || e->sym == XKB_KEY_KP_Enter || e->sym == XKB_KEY_Tab) finish_rename(true);
+        else if (e->sym == XKB_KEY_Escape) finish_rename(false);
+        else tf_key(&name_field, e);
+        desktop_redraw();
         return;
     }
     bool ctrl = e->mods & MOD_CTRL, shift = e->mods & MOD_SHIFT, alt = e->mods & MOD_ALT;
@@ -410,12 +779,13 @@ static void desktop_key(const Event *e)
         if (items[k].selected) at = k;
     int to = -1;
     switch (e->sym) {
-    case XKB_KEY_Up: to = at - 1; break;
-    case XKB_KEY_Down: to = at + 1; break;
-    case XKB_KEY_Left: to = at - rows; break;
-    case XKB_KEY_Right: to = at + rows; break;
-    case XKB_KEY_Home: select_only(0); break;
-    case XKB_KEY_End: select_only(nitems - 1); break;
+    case XKB_KEY_Up: to = neighbour(at, 0, -1); break;
+    case XKB_KEY_Down: to = neighbour(at, 0, 1); break;
+    case XKB_KEY_Left: to = neighbour(at, -1, 0); break;
+    case XKB_KEY_Right: to = neighbour(at, 1, 0); break;
+    case XKB_KEY_Home: select_only(neighbour(-1, 0, 1)); break;
+    case XKB_KEY_End: select_only(neighbour(-1, 0, -1)); break;
+    case XKB_KEY_F2: start_rename(at); break;
     case XKB_KEY_Return:
     case XKB_KEY_KP_Enter:
         if (alt && at >= 0) open_properties(at);
@@ -437,6 +807,9 @@ static void desktop_key(const Event *e)
     default:
         if (ctrl && e->sym == XKB_KEY_a)
             for (int k = 0; k < nitems; k++) items[k].selected = true;
+        else if (ctrl && e->sym == XKB_KEY_c) clip(false);
+        else if (ctrl && e->sym == XKB_KEY_x) clip(true);
+        else if (ctrl && e->sym == XKB_KEY_v) paste();
         else if (e->text[0] && e->text[0] != ' ') { // the next icon starting with that letter
             for (int k = 1; k <= nitems; k++) {
                 int i = (at + k + nitems) % nitems;
@@ -450,6 +823,48 @@ static void desktop_key(const Event *e)
     }
     if (e->sym == XKB_KEY_Up || e->sym == XKB_KEY_Down || e->sym == XKB_KEY_Left || e->sym == XKB_KEY_Right)
         select_only(at < 0 ? 0 : to >= 0 && to < nitems ? to : at);
+    desktop_redraw();
+}
+
+// Dropped on a folder or the Trash the files go there; anywhere else the
+// icons move to the cells under them.
+static void finish_drag(const Event *e)
+{
+    move.active = move.armed = banding = false;
+    move.at = (Vector2){ e->x, e->y };
+    int t = drop_target();
+    if (t >= 0 && items[t].kind == D_TRASH) {
+        menu_action(M_TRASH_ITEM);
+        return;
+    }
+    if (t >= 0) {
+        char dir[1024];
+        str_copy(dir, sizeof dir, items[t].kind == D_HOME ? home_dir() : items[t].path);
+        for (int k = 0; k < nitems; k++)
+            if (items[k].selected && items[k].kind == D_ENTRY)
+                file_transfer(items[k].path, dir, !(e->mods & MOD_CTRL));
+        desktop_refresh();
+        return;
+    }
+    int dc = (int)roundf((move.at.x - move.start.x) / CELL_W), dr = (int)roundf((move.at.y - move.start.y) / CELL_H);
+    if (dc || dr) {
+        customize();
+        unsigned char used[GRID_MAX] = { 0 };
+        for (int k = 0; k < nitems; k++)
+            if (!items[k].selected) used[items[k].col * rows + items[k].row] = 1;
+        for (int k = 0; k < nitems; k++) {
+            if (!items[k].selected) continue;
+            int c = items[k].col + dc, r = items[k].row + dr;
+            c = c < 0 ? 0 : c >= grid_cols ? grid_cols - 1 : c;
+            r = r < 0 ? 0 : r >= rows ? rows - 1 : r;
+            nearest_free(used, &c, &r);
+            used[c * rows + r] = 1;
+            items[k].col = c;
+            items[k].row = r;
+            spot_set(item_key(&items[k]), c, r);
+        }
+        spots_save();
+    }
     desktop_redraw();
 }
 
@@ -479,17 +894,49 @@ static void bg_event(Win *w, const Event *e)
         if (nitems) desktop_key(e);
         return;
     }
+    if (e->type == EV_FOCUS_OUT && renaming[0] && popup_kind() == POP_NONE) {
+        finish_rename(true);
+        return;
+    }
 
     Hit h;
     UiResult r = ui_input(&b->ui, e, &h);
     int item = h.id == ID_ICON ? h.arg : -1;
     bool ctrl = e->mods & MOD_CTRL;
 
+    if (move.armed && e->type == EV_MOTION) {
+        move.at = (Vector2){ e->x, e->y };
+        move.copy = ctrl;
+        if (!move.active && hypotf(e->x - move.start.x, e->y - move.start.y) > 5) move.active = true;
+        if (move.active) {
+            win_redraw(w);
+            return;
+        }
+    }
+    if (e->type == EV_RELEASE && e->button == MOUSE_BTN_LEFT) {
+        move.armed = false;
+        if (move.active) {
+            finish_drag(e);
+            return;
+        }
+    }
+    if ((r == UI_PRESS || r == UI_CONTEXT) && renaming[0]) {
+        if (h.id == ID_NAME) return;
+        char pressed[1024] = "";
+        if (item >= 0) str_copy(pressed, sizeof pressed, item_key(&items[item]));
+        finish_rename(true); // the icons may move in the list
+        item = -1;
+        for (int k = 0; pressed[0] && k < nitems; k++)
+            if (!strcmp(item_key(&items[k]), pressed)) item = k;
+    }
+
     if (r == UI_PRESS) {
         press_item = item;
+        untoggle = -1;
         if (item >= 0) {
             key_item = item;
-            if (ctrl) items[item].selected = !items[item].selected;
+            if (ctrl && items[item].selected) untoggle = item; // on release: Ctrl may be dragging a copy
+            else if (ctrl) items[item].selected = true;
             else if (!items[item].selected) {
                 for (int i = 0; i < nitems; i++) items[i].selected = false;
                 items[item].selected = true;
@@ -500,6 +947,8 @@ static void bg_event(Win *w, const Event *e)
             banding = true;
             band_start = band_end = (Vector2){ e->x, e->y };
         }
+        move.armed = item >= 0 && items[item].selected;
+        move.start = move.at = (Vector2){ e->x, e->y };
         win_redraw(w);
     } else if (banding && (e->type == EV_MOTION)) {
         band_end = (Vector2){ e->x, e->y };
@@ -510,6 +959,7 @@ static void bg_event(Win *w, const Event *e)
     } else if (e->type == EV_RELEASE && e->button == MOUSE_BTN_LEFT) {
         banding = false;
         if (r == UI_CLICK && item >= 0 && item == press_item) {
+            if (untoggle == item) items[item].selected = false;
             if (!ctrl)
                 for (int i = 0; i < nitems; i++) items[i].selected = i == item;
             if (e->clicks >= 2) open_item(item);

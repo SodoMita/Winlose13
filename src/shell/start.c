@@ -30,6 +30,7 @@ enum {
 #define ID_CATICON 90   // apps on a category card (the keyboard opens the card instead)
 #define ID_SCRIM 91     // around the folder, category and letter index overlays
 #define ID_SCROLLBAR 92
+#define ID_QUERY 93     // the search box
 
 #define PAD 28          // margin of the page; section titles are indented by as much again
 #define FOOTER_H 64
@@ -977,7 +978,10 @@ static void search(void)
 // The scan has finished: everything that shows files is rebuilt.
 static void files_changed(void)
 {
-    if (popup_kind() != POP_START) return;
+    if (popup_kind() != POP_START && popup_kind() != POP_SEARCH) {
+        nresults = 0; // they pointed into the old list
+        return;
+    }
     build_recs();
     if (query.text[0]) {
         int type = -1;
@@ -2539,7 +2543,8 @@ static void draw_start(Win *w, Ui *u, float t)
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(pw), FIXED(ph) } },
                    .floating = AT(x, y), .custom = lay_decor(panel_decor(8)) }) {
         CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(76) }, .padding = { PAD, PAD, 24, 16 }, .childGap = 8 } }) {
-            CLAY_AUTO_ID({ .layout.sizing = { GROW, FIXED(36) }, .custom = lay_decor((Decor){ .paint = paint_search }) }) {}
+            Decor box = { .hit = ID_QUERY, .text = true, .paint = paint_search };
+            CLAY_AUTO_ID({ .layout.sizing = { GROW, FIXED(36) }, .custom = lay_decor(box) }) {}
             if (linked) {
                 Decor d = { .radius = 18, .border = 1, .line = T.stroke, .hit = ID_PHONE,
                             .fill = phone_open ? T.accent_soft : ui_hot(u, ID_PHONE, 0) ? T.card_hover : T.field };

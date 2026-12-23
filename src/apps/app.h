@@ -24,6 +24,7 @@ typedef struct {
     void (*click)(Ui *u, const Hit *h, const Event *e);
     void (*press)(Ui *u, const Hit *h, const Event *e);
     void (*drag)(const Hit *h, const Event *e);
+    bool (*release)(Ui *u, const Event *e); // the left button came up; true: not a click
     void (*context)(Ui *u, const Hit *h, const Event *e);
     bool (*key)(const Event *e);
     void (*scroll)(const Event *e);

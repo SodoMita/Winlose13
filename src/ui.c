@@ -38,6 +38,11 @@ const Hit *ui_hit_of(const Ui *u, int id, int arg)
     return NULL;
 }
 
+void ui_text_area(Ui *u)
+{
+    if (u->nhit) u->hits[u->nhit - 1].text = true;
+}
+
 UiResult ui_input(Ui *u, const Event *e, Hit *out)
 {
     const Hit *h;
@@ -48,6 +53,9 @@ UiResult ui_input(Ui *u, const Event *e, Hit *out)
         u->mx = e->x;
         u->my = e->y;
         h = ui_find(u, e->x, e->y);
+        if (h && h->text) wl_set_cursor("text");
+        else if (u->ibeam) wl_set_cursor("default");
+        u->ibeam = h && h->text;
         int id = h ? h->id : 0, arg = h ? h->arg : 0;
         bool changed = id != u->hover_id || arg != u->hover_arg;
         u->hover_id = id;
@@ -60,6 +68,7 @@ UiResult ui_input(Ui *u, const Event *e, Hit *out)
     }
     case EV_LEAVE:
         u->mx = u->my = -1000;
+        u->ibeam = false;
         if (!u->hover_id) return UI_NONE;
         u->hover_id = u->hover_arg = 0;
         return UI_CHANGED;
@@ -402,12 +411,16 @@ void tf_draw(Rectangle r, TextField *f, const char *placeholder, bool focused, f
         snprintf(before, sizeof before, "%.*s", f->cursor, f->text);
         float cw = gfx_text_w(FW_REGULAR, size, before);
         float off = cw > maxw - 2 ? cw - maxw + 2 : 0;
-        if (f->select_all || f->sel_len) {
-            snprintf(before, sizeof before, "%.*s", f->select_all ? (int)strlen(f->text) : f->sel_len, f->text);
-            gfx_fill((Rectangle){ tx - off, ty - 2, gfx_text_w(FW_REGULAR, size, before), size + 4 }, T.accent_soft);
+        int len = (int)strlen(f->text);
+        int sel = f->select_all || f->sel_len > len ? len : f->sel_len; // highlighted from the start
+        snprintf(before, sizeof before, "%.*s", sel, f->text);
+        float sw = sel ? gfx_text_w(FW_REGULAR, size, before) : 0;
+        if (sel) {
+            gfx_fill((Rectangle){ tx - off, ty - 2, sw, size + 4 }, T.accent);
+            gfx_text(FW_REGULAR, size, tx - off, ty, T.on_accent, before);
         }
-        gfx_text(FW_REGULAR, size, tx - off, ty, T.text, f->text);
-        if (focused) gfx_fill((Rectangle){ tx - off + cw, ty, 1.2f, size + 1 }, T.text);
+        gfx_text(FW_REGULAR, size, tx - off + sw, ty, T.text, f->text + sel);
+        if (focused && !sel) gfx_fill((Rectangle){ tx - off + cw, ty, 1.2f, size + 1 }, T.text);
     }
     gfx_pop_clip();
 }

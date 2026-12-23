@@ -18,6 +18,7 @@ typedef struct {
     char key[128];
     const App *app;
     bool pinned, active, minimized_all;
+    char pin[128]; // the id in cfg.pinned, which may differ from key
     int nwin, uids[MAX_WINS];
     float x;
 } Entry;
@@ -31,6 +32,15 @@ static int menu_entry = -1;
 static char menu_app[128];
 static Rectangle islands[3];
 static int nislands;
+
+static char order[MAX_ENTRIES * 2][128]; // the buttons as the user arranged them
+static int norder;
+static struct {
+    bool armed, active;
+    char key[128];
+    float start, x;
+} drag;
+static char clicked[128]; // no preview for this button until the pointer leaves it
 
 static const char *browser_ids[] = { "firefox", "firefox-esr", "org.mozilla.firefox", "chromium",
                                      "chromium-browser", "google-chrome", "brave-browser", "org.gnome.Epiphany" };
@@ -66,6 +76,13 @@ static Entry *entry_for(const char *key)
     return NULL;
 }
 
+static int rank(const char *key)
+{
+    for (int i = 0; i < norder; i++)
+        if (!strcmp(order[i], key)) return i;
+    return norder;
+}
+
 static void collect(void)
 {
     nentries = 0;
@@ -80,6 +97,7 @@ static void collect(void)
         Entry *en = &entries[nentries++];
         memset(en, 0, sizeof *en);
         str_copy(en->key, sizeof en->key, a->id);
+        str_copy(en->pin, sizeof en->pin, id);
         en->app = a;
         en->pinned = true;
     }
@@ -101,6 +119,74 @@ static void collect(void)
         if (t->activated && !t->minimized) en->active = true;
         if (!t->minimized) en->minimized_all = false;
     }
+    // The user's order; buttons never moved stay at the end as they came.
+    for (int i = 1; norder && i < nentries; i++) {
+        Entry e = entries[i];
+        int r = rank(e.key), j = i;
+        for (; j > 0 && rank(entries[j - 1].key) > r; j--) entries[j] = entries[j - 1];
+        entries[j] = e;
+    }
+}
+
+// Moves the dragged button to the slot under the pointer.
+static void drag_to(void)
+{
+    int at = -1, to = -1;
+    float best = 1e9f, slot[MAX_ENTRIES];
+    for (int i = 0; i < nentries; i++) slot[i] = entries[i].x;
+    for (int i = 0; i < nshown && i < nentries; i++) {
+        if (!strcmp(entries[i].key, drag.key)) at = i;
+        if (fabsf(slot[i] - drag.x) < best) best = fabsf(slot[i] - drag.x), to = i;
+    }
+    if (at < 0 || to < 0 || at == to) return;
+    Entry moved = entries[at];
+    if (to > at) memmove(&entries[at], &entries[at + 1], sizeof *entries * (to - at));
+    else memmove(&entries[to + 1], &entries[to], sizeof *entries * (at - to));
+    entries[to] = moved;
+    norder = 0;
+    for (int i = 0; i < nentries; i++) {
+        entries[i].x = slot[i];
+        str_copy(order[norder++], sizeof order[0], entries[i].key);
+    }
+}
+
+static void append_id(char *list, size_t n, const char *id)
+{
+    size_t len = strlen(list);
+    snprintf(list + len, n - len, "%s%s", len ? "," : "", id);
+}
+
+// Pinned buttons keep their new order after a restart.
+static void save_order(void)
+{
+    collect();
+    char out[sizeof cfg.pinned] = "";
+    for (int i = 0; i < nentries; i++)
+        if (entries[i].pinned) append_id(out, sizeof out, entries[i].pin);
+    // Ids with nothing installed behind them have no button but stay pinned.
+    for (const char *p = cfg.pinned; *p;) {
+        const char *e = strchr(p, ',');
+        char id[128];
+        snprintf(id, sizeof id, "%.*s", (int)(e ? e - p : (long)strlen(p)), p);
+        p = e ? e + 1 : p + strlen(p);
+        if (id[0] && !pinned_app(id)) append_id(out, sizeof out, id);
+    }
+    if (strcmp(out, cfg.pinned)) {
+        str_copy(cfg.pinned, sizeof cfg.pinned, out);
+        config_save();
+    }
+}
+
+static void hover_preview(void)
+{
+    int i = ui.hover_id == TB_APP && ui.hover_arg < nentries ? ui.hover_arg : -1;
+    if (i >= 0 && strcmp(entries[i].key, clicked)) clicked[0] = 0;
+    else if (i < 0) clicked[0] = 0;
+    if (drag.active || popup_kind() != POP_NONE || (i >= 0 && clicked[0])) return;
+    if (i >= 0 && entries[i].nwin)
+        preview_over(entries[i].key, entries[i].uids, entries[i].nwin, entries[i].x);
+    else
+        preview_off();
 }
 
 void taskbar_redraw(void) { win_redraw(bar); }
@@ -223,7 +309,8 @@ static void center_island(const BarLayout *l, float height)
             Clay_ElementDeclaration b = button(TB_APP, i, l->bw, en->active);
             if (en->nwin) b.layout.padding.bottom = 4; // room for the running mark
             CLAY_AUTO_ID(b) {
-                lay_app(en->app, en->key, ui_held(&ui, TB_APP, i) ? 20 : 24);
+                if (!drag.active || strcmp(en->key, drag.key)) // else it is under the pointer
+                    lay_app(en->app, en->key, ui_held(&ui, TB_APP, i) && !drag.active ? 20 : 24);
                 if (en->nwin) running_mark(en);
             }
         }
@@ -488,6 +575,10 @@ static void bar_draw(Win *w)
         const Hit *h = ui_hit_of(&ui, TB_APP, i);
         if (h) entries[i].x = h->r.x + h->r.width / 2;
     }
+    if (drag.active) {
+        Entry *en = entry_for(drag.key);
+        if (en) apps_draw_icon(en->app, en->key, fmaxf(0, fminf(drag.x - 12, W - 24)), iy + (ih - 24) / 2 - 3, 24);
+    }
 
     if (floating)
         win_input_region(w, islands, nislands);
@@ -496,7 +587,8 @@ static void bar_draw(Win *w)
         win_input_region(w, &full, 1);
     }
 
-    if (popup_kind() == POP_NONE && !ui.pressing) {
+    bool previews = ui.hover_id == TB_APP && ui.hover_arg < nentries && entries[ui.hover_arg].nwin;
+    if (popup_kind() == POP_NONE && !ui.pressing && !previews && !preview_visible()) {
         const Hit *h = ui_hit_of(&ui, ui.hover_id, ui.hover_arg);
         const char *tip = h ? tooltip_text(&l) : NULL;
         if (tip) {
@@ -714,8 +806,40 @@ static void bar_event(Win *w, const Event *e)
     }
     Hit h;
     UiResult r = ui_input(&ui, e, &h);
+    // Dragging a button along the bar moves it, as on Windows 11.
+    if (e->type == EV_MOTION && drag.armed && !drag.active && fabsf(e->x - drag.start) > 6) {
+        drag.active = true;
+        preview_hide();
+    }
+    if (e->type == EV_MOTION && drag.active) {
+        drag.x = e->x;
+        drag_to();
+        win_redraw(w);
+        return;
+    }
+    if (e->type == EV_RELEASE && e->button == MOUSE_BTN_LEFT) {
+        bool moved = drag.active;
+        drag.armed = drag.active = false;
+        if (moved) {
+            save_order();
+            win_redraw(w);
+            return;
+        }
+    }
+    if (e->type == EV_ENTER || e->type == EV_MOTION || e->type == EV_LEAVE) hover_preview();
     if (r == UI_NONE) return;
     win_redraw(w);
+    if (r == UI_PRESS || r == UI_CONTEXT) {
+        preview_hide();
+        if (h.id == TB_APP && h.arg < nentries) {
+            str_copy(clicked, sizeof clicked, entries[h.arg].key);
+            if (r == UI_PRESS) {
+                drag.armed = true;
+                drag.start = e->x;
+                str_copy(drag.key, sizeof drag.key, entries[h.arg].key);
+            }
+        }
+    }
     if (r == UI_CONTEXT) {
         popup_close();
         if (h.id == TB_APP && h.arg < nentries) app_menu(h.arg);

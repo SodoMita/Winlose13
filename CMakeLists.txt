@@ -84,7 +84,7 @@ add_compile_options(-Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initi
 
 add_library(winlose_core STATIC
     src/wl.c src/util.c src/gfx.c src/font.c src/icons.c src/config.c src/pins.c src/recent.c src/ui.c src/layout.c
-    src/apps.c src/sys.c src/match.c src/csd.c src/thumbs.c
+    src/apps.c src/sys.c src/match.c src/csd.c src/thumbs.c src/fileclip.c
     ${PROTOCOL_SOURCES})
 target_include_directories(winlose_core PUBLIC src ${GEN})
 target_include_directories(winlose_core SYSTEM PUBLIC ${clay_SOURCE_DIR})
@@ -151,7 +151,7 @@ install(PROGRAMS session/winlose-session session/bin/winlose-terminal session/bi
     DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY assets/fonts assets/wallpapers DESTINATION ${SHARE}/assets)
 install(DIRECTORY assets/icons/apps ${ASSETS}/icons/webp DESTINATION ${SHARE}/assets/icons)
-install(DIRECTORY session/labwc DESTINATION ${SHARE})
+install(DIRECTORY session/labwc session/cursors DESTINATION ${SHARE})
 install(DIRECTORY session/applications/ DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
     FILES_MATCHING PATTERN "*.desktop")
 install(FILES session/winlose13.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/wayland-sessions)

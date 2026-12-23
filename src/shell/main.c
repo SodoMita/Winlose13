@@ -323,7 +323,7 @@ int main(int argc, char **argv)
         if (linked >= 0) fds[nfds++] = (struct pollfd){ .fd = linked, .events = POLLIN };
         int listed = start_fd();
         if (listed >= 0) fds[nfds++] = (struct pollfd){ .fd = listed, .events = POLLIN };
-        if (!wl_iterate(fds, nfds, snap_pending() || assist_pending() || clipboard_pending() ? 30 : 250)) break;
+        if (!wl_iterate(fds, nfds, snap_pending() || assist_pending() || clipboard_pending() || preview_pending() ? 30 : 250)) break;
         if (server >= 0 && (fds[0].revents & POLLIN)) server_accept();
         notifyd_pump();
         clipboard_pump();
@@ -331,6 +331,7 @@ int main(int argc, char **argv)
         start_pump();
         snap_tick();
         assist_tick();
+        preview_tick();
         clipboard_tick();
         toasts_tick();
         if (screen_stale) { // resolution, scale or rotation changed
@@ -354,12 +355,12 @@ int main(int argc, char **argv)
             if (cfg.show_widgets || new_minute) taskbar_redraw();
             if (popup_kind() == POP_WIDGETS || (new_minute && popup_kind() == POP_CENTER)) popup_redraw();
             if (popup_kind() == POP_START) start_tick();
+            desktop_tick(); // only rescans when the folder changed
         }
         if (now - refreshed >= 5) {
             refreshed = now;
             sys_refresh();
             taskbar_redraw();
-            desktop_tick();
         }
     }
 

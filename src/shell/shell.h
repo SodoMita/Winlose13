@@ -66,6 +66,15 @@ void taskbar_quicklink(void);             // the Win+X menu
 bool taskbar_pinned(const App *a);
 void taskbar_pin(const App *a, bool pin);
 
+/* ---- taskbar previews ---- */
+void preview_over(const char *key, const int *uids, int n, float center_x); // the pointer is on a button
+void preview_off(void);                                                    // it left the buttons
+void preview_hide(void);
+bool preview_visible(void);
+void preview_redraw(void);
+void preview_tick(void);
+bool preview_pending(void);
+
 /* ---- popups ---- */
 typedef enum {
     POP_NONE, POP_START, POP_SEARCH, POP_QUICK, POP_CENTER, POP_WIDGETS, POP_MENU, POP_TASKVIEW, POP_SNAP, POP_RUN,

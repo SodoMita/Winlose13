@@ -789,7 +789,7 @@ static void draw(Win *w, Ui *u)
     if (finder.open) find_bar(W);
     lay_end();
     ui_scrollbar(area, nlines * line_h() + 14, scroll);
-    wl_set_cursor(u->hover_id == ID_TEXT ? "text" : "default");
+    wl_set_cursor(u->hover_id == ID_TEXT || u->ibeam ? "text" : "default");
 }
 
 /* ---------------------------------------------------------------- input */

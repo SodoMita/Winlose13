@@ -48,6 +48,25 @@ sudo cmake --install build --prefix /usr/local   # or install, then pick Winlose
 `scripts/preview.sh` runs the desktop headless and serves it to a web browser. It needs labwc,
 wayvnc, wlr-randr, websockify and noVNC.
 
+## Windows, taskbar and desktop
+
+- **Window frames** of the built-in apps are Windows 11's: drag the title bar to move, double-click
+  it to maximize, resize from any edge or corner, right-click it for the window menu. Other apps get
+  labwc frames styled to match.
+- **Snap layouts** open when you rest the pointer on the maximize button, or with Super+Z. Dragging a
+  window to a screen edge or corner snaps it too. **Snap Assist** then offers your other windows for
+  the remaining space.
+- **Taskbar**: hover a running app for live previews of its windows (click one to switch, × or middle
+  click to close it). Drag buttons to reorder them; pinned apps stay where you put them.
+- **Desktop icons** go where you drop them and stay there; **Sort by name** lines them up again. Drop
+  them on a folder or Trash, rename them in place, and cut, copy and paste between the desktop and
+  Files.
+- **Files** selects with a rubber band and moves by drag and drop, also onto the sidebar and the path
+  bar. Holding Ctrl copies instead. F2 and new items are named in place.
+- **Pointers** are Windows-style (`session/cursors`, redrawn by `scripts/make-cursors.py`). To use
+  another theme, change `XCURSOR_THEME` in `session/labwc/environment`. Some toolkits keep the theme
+  from your desktop settings.
+
 ## Icons
 
 Icons are configurable as in KDE. **Settings → Icons** lets you:
@@ -129,13 +148,13 @@ Super is the Windows key.
 | --- | --- |
 | Super+Tab | Task view: arrows or Tab, then Enter; Delete closes a window |
 | Alt+Tab, Alt+Shift+Tab | Switch windows |
-| Super+Up, Super+Down | Maximise; restore or minimise. After Left or Right: quarter the screen |
+| Super+Up, Super+Down | Maximize; restore or minimize. After Left or Right: quarter the screen |
 | Super+Left, Super+Right | Snap to a side |
 | Super+Z | Snap layouts: the layout's number, then the zone's |
 | Super+Shift+Up, Super+Shift+Down | Stretch to full height, and back |
 | Super+Shift+Left, Super+Shift+Right | Move to the other screen |
-| Super+D, Super+M, Super+Shift+M | Show the desktop, minimise all, restore them |
-| Super+Home | Minimise the other windows, or bring them back |
+| Super+D, Super+M, Super+Shift+M | Show the desktop, minimize all, restore them |
+| Super+Home | Minimize the other windows, or bring them back |
 | Super+Ctrl+Left, Super+Ctrl+Right, Super+Ctrl+D | Switch virtual desktop (there are four) |
 | Alt+Space, Alt+F4 | Window menu, close |
 | Super+Plus, Super+Minus, Super+Esc | Magnifier: zoom in, zoom out, off |
@@ -145,8 +164,8 @@ the context menu, Esc goes back a step and then closes. In search results, Ctrl+
 Ctrl+Shift+Tab change the tab, and Right and Left move into and out of the preview's actions.
 
 **Desktop icons** (click the desktop first): arrows, Home, End or a first letter select; Enter
-opens, Alt+Enter shows properties, Delete moves to the Trash, Ctrl+A selects all, F5 refreshes,
-Menu or Shift+F10 shows the context menu.
+opens, Alt+Enter shows properties, F2 renames, Ctrl+X, C and V cut, copy and paste, Delete moves to
+the Trash, Ctrl+A selects all, F5 refreshes, Menu or Shift+F10 shows the context menu.
 
 **Built-in apps.** F11 is full screen, Ctrl+W closes, Menu or Shift+F10 shows the context menu.
 

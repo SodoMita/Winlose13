@@ -11,6 +11,7 @@ typedef struct {
     Rectangle r;    // what the pointer reaches (clipped; empty when scrolled away)
     int id, arg;
     Rectangle full; // unclipped, for keyboard navigation
+    bool text;      // a text field
 } Hit;
 
 typedef struct {
@@ -21,12 +22,14 @@ typedef struct {
     Rectangle press_rect;
     bool pressing;
     float mx, my;
+    bool ibeam; // the pointer is over a text field
 } Ui;
 
 typedef enum { UI_NONE, UI_CHANGED, UI_PRESS, UI_CLICK, UI_CONTEXT, UI_DRAG } UiResult;
 
 void ui_reset(Ui *u);
 void ui_hit(Ui *u, Rectangle r, int id, int arg);
+void ui_text_area(Ui *u); // the hit just added takes typed text
 bool ui_hot(const Ui *u, int id, int arg);
 bool ui_held(const Ui *u, int id, int arg);
 const Hit *ui_find(const Ui *u, float x, float y);

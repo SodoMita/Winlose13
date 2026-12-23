@@ -332,6 +332,11 @@ static void event(Win *w, const Event *e)
 
     Hit h;
     UiResult r = ui_input(&ui, e, &h);
+    if (e->type == EV_RELEASE && e->button == MOUSE_BTN_LEFT && def->release && !menu.active && !dialog.active &&
+        def->release(&ui, e)) {
+        app_redraw();
+        return;
+    }
     if (r == UI_NONE) return;
     app_redraw();
     if (menu.active) {

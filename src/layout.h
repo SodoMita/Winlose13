@@ -53,6 +53,7 @@ typedef struct {
     float border;
     Color line;              // border colour
     int hit, arg;            // clickable when hit != 0
+    bool text;               // the pointer turns into an I-beam over it
     void (*paint)(Rectangle r, const void *data);
     const void *data;
     Rectangle *out;          // receives the element's rectangle
@@ -73,6 +74,7 @@ void lay_glyph(const char *name, float size, Color c);
 void lay_appicon(const char *name, float size);
 void lay_app(const App *a, const char *label, float size); // an installed app's icon
 void lay_file(const char *path, bool is_dir, float size);      // a file's or folder's icon
+void lay_file_alpha(const char *path, bool is_dir, float size, float alpha);
 void lay_space(Clay_SizingAxis w, Clay_SizingAxis h);
 void lay_line(void); // hairline across the parent
 void lay_paint(Clay_SizingAxis w, Clay_SizingAxis h, void (*paint)(Rectangle, const void *), const void *data,

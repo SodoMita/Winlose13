@@ -383,8 +383,7 @@ static const char *edge_cursor(unsigned e)
     case XDG_TOPLEVEL_RESIZE_EDGE_TOP_LEFT: return "top_left_corner";
     case XDG_TOPLEVEL_RESIZE_EDGE_TOP_RIGHT: return "top_right_corner";
     case XDG_TOPLEVEL_RESIZE_EDGE_BOTTOM_LEFT: return "bottom_left_corner";
-    case XDG_TOPLEVEL_RESIZE_EDGE_BOTTOM_RIGHT: return "bottom_right_corner";
-    default: return "default";
+    default: return "bottom_right_corner";
     }
 }
 
@@ -419,6 +418,7 @@ bool csd_pointer(Win *w, Event *e)
     switch (e->type) {
     case EV_LEAVE:
         set_hot(w, BTN_NONE);
+        if (c->edges) wl_set_frame_cursor(NULL);
         c->edges = 0;
         c->title_down = false;
         c->down = BTN_NONE;
@@ -437,7 +437,7 @@ bool csd_pointer(Win *w, Event *e)
         unsigned edges = c->down == BTN_NONE && c->grab == GRAB_NONE ? edges_at(w, c, x, y) : 0;
         if (edges != c->edges) {
             c->edges = edges;
-            wl_set_cursor(edge_cursor(edges));
+            wl_set_frame_cursor(edges ? edge_cursor(edges) : NULL);
         }
         set_hot(w, edges ? BTN_NONE : button_at(c, x, y));
         if (edges || in_title || !inside || c->grab == GRAB_FRAME) return app_leave(c, e);

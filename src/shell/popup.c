@@ -400,6 +400,7 @@ void popup_open(PopupKind kind)
         return;
     }
     menu.active = false;
+    preview_hide();
     if (!ensure_surface(kind == POP_SECURITY)) return;
     current = kind;
     focus.on = false;

@@ -16,6 +16,7 @@ static void changed(void)
 {
     taskbar_redraw();
     toasts_update();
+    preview_redraw();
     if (popup_kind() == POP_TASKVIEW || popup_kind() == POP_ASSIST) popup_redraw();
 }
 

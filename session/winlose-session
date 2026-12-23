@@ -19,6 +19,9 @@ else
     export XDG_DATA_DIRS="$dirs"
 fi
 
+# Our pointer theme, next to the user's own ones.
+export XCURSOR_PATH="$share/cursors:${XCURSOR_PATH:-$HOME/.local/share/icons:$HOME/.icons:/usr/share/icons:/usr/share/pixmaps}"
+
 # Terminals and toolkits want a UTF-8 locale.
 case "${LC_ALL:-${LC_CTYPE:-$LANG}}" in "" | C | POSIX) export LANG=C.UTF-8 ;; esac
 export XDG_CURRENT_DESKTOP=Winlose13:wlroots

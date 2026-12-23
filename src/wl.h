@@ -122,6 +122,7 @@ bool wl_relayout(const char *in, int from, int to, char *out, size_t n);
 extern void (*wl_layout_hook)(void); // the active layout changed
 
 void wl_set_cursor(const char *name);
+void wl_set_frame_cursor(const char *name); // overrides it; NULL gives it back
 void wl_copy(const char *text);
 char *wl_paste(void);                        // caller frees
 // Text to paste without asking the compositor (the shell's clipboard history), or NULL.

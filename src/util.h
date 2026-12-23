@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <sys/stat.h>
 
 double now_s(void);
 long long now_ms(void);
@@ -29,6 +30,12 @@ FILE *file_replace_begin(const char *path, char *target, size_t n);
 bool file_replace_end(FILE *f, const char *target);
 bool file_exists(const char *path);
 bool dir_exists(const char *path);
+
+// In nanoseconds, so a change in the same second as the last look is noticed.
+static inline long long mtime_ns(const struct stat *st)
+{
+    return st->st_mtim.tv_sec * 1000000000LL + st->st_mtim.tv_nsec;
+}
 
 void spawn(const char *cmd);             // detached, via /bin/sh -c
 const char *file_icon_name(const char *name, bool is_dir);

@@ -112,6 +112,7 @@ static void paint_decor(Rectangle r, const Decor *d)
         else gfx_fill(r, d->fill);
     }
     if (d->hit && current) ui_hit(current, r, d->hit, d->arg);
+    if (d->text && current) ui_text_area(current);
     if (d->paint) d->paint(r, d->data);
 }
 
@@ -295,19 +296,25 @@ void lay_app(const App *a, const char *label, float size)
 typedef struct {
     const char *path;
     bool is_dir;
+    float alpha;
 } FileIcon;
 
 static void paint_file(Rectangle r, const void *data)
 {
     const FileIcon *f = data;
+    float a = gfx_alpha;
+    gfx_alpha *= f->alpha;
     icons_draw_file(f->path, f->is_dir, r.x, r.y, r.width);
+    gfx_alpha = a;
 }
 
-void lay_file(const char *path, bool is_dir, float size)
+void lay_file_alpha(const char *path, bool is_dir, float size, float alpha)
 {
-    FileIcon i = { lay_str(path), is_dir };
+    FileIcon i = { lay_str(path), is_dir, alpha };
     lay_paint(FIXED(size), FIXED(size), paint_file, &i, sizeof i);
 }
+
+void lay_file(const char *path, bool is_dir, float size) { lay_file_alpha(path, is_dir, size, 1); }
 
 void lay_space(Clay_SizingAxis w, Clay_SizingAxis h)
 {
@@ -386,7 +393,7 @@ static void paint_field(Rectangle r, const void *data)
 
 void lay_field(float width, float height, int id, LayField f)
 {
-    Decor d = { .hit = id, .paint = paint_field, .data = lay_copy(&f, sizeof f) };
+    Decor d = { .hit = id, .text = true, .paint = paint_field, .data = lay_copy(&f, sizeof f) };
     CLAY_AUTO_ID({ .layout.sizing = { FIXED(width), FIXED(height) }, .custom = lay_decor(d) }) {}
 }
 
