@@ -172,7 +172,8 @@ static void draw_run(Win *w, Ui *u, float t)
             CLAY_AUTO_ID({ .layout = { .childGap = 12, .childAlignment.y = CENTER_Y } }) {
                 lay_text(FW_REGULAR, 13, T.text, "Open:");
                 CLAY_AUTO_ID({ .layout.sizing = { FIXED(pw - 40 - 12 - 38), FIXED(32) },
-                               .custom = lay_decor((Decor){ .paint = paint_field_run }) }) {}
+                               .custom = lay_decor((Decor){ .paint = paint_field_run, .hit = ID_PANEL,
+                                                            .text = true }) }) {}
             }
             if (error[0]) {
                 lay_space(FIXED(0), FIXED(4));

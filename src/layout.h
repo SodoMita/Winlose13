@@ -94,6 +94,6 @@ typedef struct {
     const char *glyph;         // optional 14px icon inside the field, at glyph_x
     float glyph_x;
 } LayField;
-void lay_field(float w, float h, int id, LayField f); // id 0: not clickable
+void lay_field(float w, float h, int id, LayField f); // id 0: no hit, so no I-beam either
 
 #endif

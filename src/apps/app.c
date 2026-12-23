@@ -265,8 +265,8 @@ static void draw_dialog(Win *w)
         lay_label(FW_SEMIBOLD, 17, T.text, dialog.title);
         if (dialog.prompt) {
             lay_space(FIXED(0), FIXED(19));
-            lay_field(pw - 48, 34, 0, (LayField){ .field = &dialog.field, .placeholder = "", .focused = true,
-                                                  .size = 13.5f, .pad = 10 });
+            lay_field(pw - 48, 34, ID_DIALOG, // the panel's id: clicks stay inert
+                      (LayField){ .field = &dialog.field, .placeholder = "", .focused = true, .size = 13.5f, .pad = 10 });
         } else if (lines) {
             lay_space(FIXED(0), FIXED(17));
             lay_paint(FIXED(pw - 48), FIXED(lines * 18.2f), paint_message, &max_lines, sizeof max_lines);

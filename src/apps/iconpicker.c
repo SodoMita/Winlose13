@@ -14,7 +14,7 @@
 #define CELL_H 84
 #define PAD 16
 
-enum { ID_TAB = 10, ID_ICON, ID_DEFAULT, ID_DONT, ID_APPLY };
+enum { ID_TAB = 10, ID_ICON, ID_DEFAULT, ID_DONT, ID_APPLY, ID_FIND };
 enum { TAB_ALL, TAB_APPS, TAB_PLACES, TAB_DEVICES, TAB_TYPES, TAB_ACTIONS, TAB_STATUS, TAB_BUNDLED, TAB_FILES,
        TAB_COUNT };
 
@@ -241,8 +241,9 @@ static void draw(Win *w, Ui *u)
             }
         }
         lay_space(FIXED(0), FIXED(10));
-        lay_field(inner, 34, 0, (LayField){ .field = &search, .placeholder = tab == TAB_FILES ? "Search this folder" : "Search icons",
-                                            .focused = true, .size = 13.5f, .pad = 34, .glyph = "search", .glyph_x = 11 });
+        const char *hint = tab == TAB_FILES ? "Search this folder" : "Search icons";
+        lay_field(inner, 34, ID_FIND, (LayField){ .field = &search, .placeholder = hint, .focused = true,
+                                                  .size = 13.5f, .pad = 34, .glyph = "search", .glyph_x = 11 });
         lay_space(FIXED(0), FIXED(10));
         if (tabbed) {
             CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(inner), FIXED(30) }, .childGap = 2 },

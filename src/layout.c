@@ -112,7 +112,7 @@ static void paint_decor(Rectangle r, const Decor *d)
         else gfx_fill(r, d->fill);
     }
     if (d->hit && current) ui_hit(current, r, d->hit, d->arg);
-    if (d->text && current) ui_text_area(current);
+    if (d->text && d->hit && current) ui_text_area(current);
     if (d->paint) d->paint(r, d->data);
 }
 
