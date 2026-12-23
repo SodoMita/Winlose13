@@ -39,6 +39,8 @@ Running needs labwc. These are optional: `foot` (terminal), `swaylock` (lock scr
 `cwebp` (screenshots), `slurp` (screenshots of a region), `wl-clipboard` (copying screenshots),
 `unzip` (adding icon themes from `.zip` files), `xdg-utils` (web results and files that open in other
 apps) and `kdeconnect` (your phone in Start). The terminal uses Cascadia Mono if it is installed.
+For the volume you need the tool of your sound system: `pactl` (PulseAudio, or PipeWire with
+`pipewire-pulse`), `wpctl` (PipeWire alone) or `amixer` from `alsa-utils` (ALSA and JACK2).
 
 ```sh
 session/winlose-session                          # from the source tree
@@ -71,6 +73,18 @@ wayvnc, wlr-randr, websockify and noVNC.
 - **Pointers** are Windows-style (`session/cursors`, redrawn by `scripts/make-cursors.py`). To use
   another theme, change `XCURSOR_THEME` in `session/labwc/environment`. Some toolkits keep the theme
   from your desktop settings.
+
+## Sound
+
+The taskbar, Quick Settings, Settings and the volume keys control the output of whichever sound
+system is running; Settings shows which. They are found by their sockets and processes, so the
+desktop doesn't start a sound server itself.
+
+1. PulseAudio, or PipeWire through `pipewire-pulse`: the default sink.
+2. PipeWire without it: the default sink, with `wpctl`.
+3. JACK2 (`jackd` or `jackdbus`): JACK has no volume of its own, so this is the ALSA mixer of the
+   card it plays on. A sound server still holding a real output of its own takes precedence.
+4. Otherwise plain ALSA: `Master`, or else `PCM`, `Speaker` or `Headphone`.
 
 ## Icons
 

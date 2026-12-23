@@ -18,6 +18,7 @@ typedef struct {
 
     bool has_volume, muted;
     float volume;                     // 0..1
+    char audio[64];                   // the sound system, such as "PipeWire" or "JACK (hw:PCH)"
     bool has_brightness;
     float brightness;                 // 0..1
 
@@ -33,6 +34,7 @@ extern SysState sys;
 
 void sys_sample_load(void);    // cpu + memory, call once per second
 void sys_refresh(void);        // battery, network, audio, radios
+void sys_refresh_audio(void);  // the volume alone
 void sys_set_volume(float v);
 void sys_toggle_mute(void);
 void sys_set_brightness(float v);

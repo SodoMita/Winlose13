@@ -207,12 +207,14 @@ void shell_command(const char *line)
         shell_reload();
     } else if (!strcmp(cmd, "launch") && arg) shell_launch(arg);
     else if (!strcmp(cmd, "open") && arg) shell_open_path(arg);
-    else if (!strcmp(cmd, "volume-up")) nudge(&sys.volume, 0.05f, sys_set_volume);
-    else if (!strcmp(cmd, "volume-down")) nudge(&sys.volume, -0.05f, sys_set_volume);
-    else if (!strcmp(cmd, "mute")) sys_toggle_mute();
-    else if (!strcmp(cmd, "brightness-up")) nudge(&sys.brightness, 0.05f, sys_set_brightness);
+    else if (!strcmp(cmd, "volume-up") || !strcmp(cmd, "volume-down") || !strcmp(cmd, "mute")) {
+        sys_refresh_audio(); // another mixer may have changed it since the last look
+        if (!strcmp(cmd, "mute")) sys_toggle_mute();
+        else nudge(&sys.volume, cmd[7] == 'u' ? 0.05f : -0.05f, sys_set_volume);
+    } else if (!strcmp(cmd, "brightness-up")) nudge(&sys.brightness, 0.05f, sys_set_brightness);
     else if (!strcmp(cmd, "brightness-down")) nudge(&sys.brightness, -0.05f, sys_set_brightness);
     taskbar_redraw();
+    if (popup_kind() == POP_QUICK) popup_redraw(); // its sliders follow
 }
 
 static bool server_start(void)
@@ -362,6 +364,7 @@ int main(int argc, char **argv)
             refreshed = now;
             sys_refresh();
             taskbar_redraw();
+            if (popup_kind() == POP_QUICK) popup_redraw();
         }
     }
 

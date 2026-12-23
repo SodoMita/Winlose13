@@ -6,6 +6,7 @@
 #include <string.h>
 #include <sys/statvfs.h>
 
+#include "audio.h"
 #include "sys.h"
 #include "util.h"
 
@@ -124,32 +125,6 @@ static void read_network(void)
     sys.has_wifi = sys.has_wifi && have_cmd("nmcli");
 }
 
-static void read_audio(void)
-{
-    static int backend = -1; // 0 none, 1 wpctl, 2 pactl
-    if (backend < 0) backend = have_cmd("wpctl") ? 1 : have_cmd("pactl") ? 2 : 0;
-    char out[256];
-    sys.has_volume = false;
-    if (backend == 1 && run_capture("wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null", out, sizeof out)) {
-        float v;
-        if (sscanf(out, "Volume: %f", &v) == 1) {
-            sys.volume = v > 1 ? 1 : v;
-            sys.muted = strstr(out, "MUTED") != NULL;
-            sys.has_volume = true;
-        }
-    } else if (backend == 2 && run_capture("pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null", out, sizeof out)) {
-        char *pct = strchr(out, '%');
-        if (pct) {
-            char *s = pct;
-            while (s > out && s[-1] >= '0' && s[-1] <= '9') s--;
-            sys.volume = atoi(s) / 100.0f;
-            sys.has_volume = true;
-            sys.muted = run_capture("pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null", out, sizeof out) &&
-                        strstr(out, "yes");
-        }
-    }
-}
-
 static char backlight[256];
 
 static void read_brightness(void)
@@ -205,7 +180,7 @@ void sys_refresh(void)
 {
     read_battery();
     read_network();
-    read_audio();
+    audio_read();
     read_brightness();
     read_radios();
     sys.has_night_light = have_cmd("wlsunset") || have_cmd("gammastep");
@@ -216,23 +191,9 @@ void sys_refresh(void)
     }
 }
 
-void sys_set_volume(float v)
-{
-    if (!sys.has_volume) return;
-    sys.volume = v;
-    char cmd[200];
-    if (have_cmd("wpctl")) snprintf(cmd, sizeof cmd, "wpctl set-volume @DEFAULT_AUDIO_SINK@ %.2f", v);
-    else snprintf(cmd, sizeof cmd, "pactl set-sink-volume @DEFAULT_SINK@ %d%%", (int)lroundf(v * 100));
-    spawn(cmd);
-}
-
-void sys_toggle_mute(void)
-{
-    if (!sys.has_volume) return;
-    sys.muted = !sys.muted;
-    spawn(have_cmd("wpctl") ? "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
-                            : "pactl set-sink-mute @DEFAULT_SINK@ toggle");
-}
+void sys_set_volume(float v) { audio_set_volume(v); }
+void sys_toggle_mute(void) { audio_toggle_mute(); }
+void sys_refresh_audio(void) { audio_read(); }
 
 void sys_set_brightness(float v)
 {

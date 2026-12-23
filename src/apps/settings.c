@@ -261,8 +261,9 @@ static void page_system(Flow *f)
 
     space(0, 8);
     heading("Sound");
-    row(f, sys.muted ? "volume-mute" : "volume", "Volume",
-        sys.has_volume ? "Default output" : "No audio server detected", sys.has_volume ? 280 : 0, volume_control, NULL);
+    row(f, sys.muted || !sys.has_volume ? "volume-mute" : "volume", "Volume",
+        sys.has_volume ? TextFormat("Default output · %s", sys.audio) : sys.audio[0] ? sys.audio : "No audio device found",
+        sys.has_volume ? 280 : 0, volume_control, NULL);
 
     space(0, 8);
     heading("Network & devices");
