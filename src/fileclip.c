@@ -8,6 +8,7 @@
 #include <unistd.h>
 
 #include "fileclip.h"
+#include "i18n.h"
 #include "util.h"
 #include "wl.h"
 
@@ -231,7 +232,7 @@ int file_transfer(const char *src, const char *dir, bool move, char *to, size_t 
     snprintf(same, sizeof same, "%s%s%s", dir, !strcmp(dir, "/") ? "" : "/", base);
     if (to) str_copy(to, n, same);
     if (move && !strcmp(same, src)) return 0;
-    unique_name(dest, sizeof dest, dir, base, "Copy");
+    unique_name(dest, sizeof dest, dir, base, tr_c("file name suffix", "Copy"));
     if (to) str_copy(to, n, dest);
     if (move && rename(src, dest) == 0) return 1;
     // Copies, and moves to another drive, run in the background.

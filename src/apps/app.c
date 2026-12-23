@@ -151,7 +151,7 @@ void app_confirm3(const char *title, const char *message, const char *ok, const 
     dialog.other = other;
 }
 
-void app_alert(const char *title, const char *message) { dialog_open(title, message, "OK", false); }
+void app_alert(const char *title, const char *message) { dialog_open(title, message, _("OK"), false); }
 
 void app_notice(const char *title, const char *message, const char *ok, void (*done)(void))
 {

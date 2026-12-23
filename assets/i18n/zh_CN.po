@@ -8,6 +8,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
+#: src/apps/app.c:154 src/shell/dialogs.c:194
+msgid "OK"
+msgstr "确定"
+
 #: src/apps/files.c:627 src/apps/files.c:979
 msgctxt "file time"
 msgid "%d.%m.%Y %H:%M"
@@ -35,6 +39,71 @@ msgstr "使用系统语言"
 #: src/apps/settings.c:1079 src/apps/settings.c:1080
 msgid "Other apps started from the desktop use this language too."
 msgstr "从桌面启动的其他应用也使用此语言。"
+
+#: src/audio.c:538 src/audio.c:678
+msgid "Stream %u"
+msgstr "音频流 %u"
+
+#: src/audio.c:568
+msgid "Recording %u"
+msgstr "录音 %u"
+
+#: src/audio.c:746
+msgid "ALSA output"
+msgstr "ALSA 输出"
+
+#: src/audio.c:770
+msgid "JACK, on a device without a mixer"
+msgstr "JACK，所用设备没有混音器"
+
+#: src/audio.c:781
+msgid "Default output"
+msgstr "默认输出"
+
+#: src/audio.c:786
+msgid "Install alsa-utils to control ALSA and JACK volume"
+msgstr "安装 alsa-utils 以控制 ALSA 和 JACK 的音量"
+
+#: src/config.c:272 src/shell/start.c:67 src/shell/start.c:71
+msgid "Settings"
+msgstr "设置"
+
+#: src/config.c:273
+msgid "File Explorer"
+msgstr "文件资源管理器"
+
+#: src/config.c:274 src/shell/start.c:67 src/shell/start.c:71
+msgid "Documents"
+msgstr "文档"
+
+#: src/config.c:275
+msgid "Downloads"
+msgstr "下载"
+
+#: src/config.c:276 src/shell/start.c:74
+msgid "Music"
+msgstr "音乐"
+
+#: src/config.c:277
+msgid "Pictures"
+msgstr "图片"
+
+#: src/config.c:278 src/shell/start.c:74
+msgid "Videos"
+msgstr "视频"
+
+#: src/config.c:279 src/shell/widgets.c:120
+msgid "Network"
+msgstr "网络"
+
+#: src/config.c:280
+msgid "Personal folder"
+msgstr "个人文件夹"
+
+#: src/fileclip.c:235
+msgctxt "file name suffix"
+msgid "Copy"
+msgstr "副本"
 
 #: src/format.c:11
 msgctxt "month"
@@ -339,6 +408,63 @@ msgctxt "size"
 msgid "TB"
 msgstr "TB"
 
+#: src/icons.c:1487
+msgid "There is no file %s."
+msgstr "找不到文件 %s。"
+
+#: src/icons.c:1491
+msgid "Cannot write to %s."
+msgstr "无法写入 %s。"
+
+#: src/icons.c:1519
+msgid "Installed %s."
+msgstr "已安装 %s。"
+
+#: src/icons.c:1520
+msgid "Installed %s and %d more."
+msgid_plural "Installed %s and %d more."
+msgstr[0] "已安装 %s 及另外 %d 个主题。"
+
+#: src/icons.c:1523
+msgid "That theme is already installed."
+msgstr "该主题已安装。"
+
+#: src/icons.c:1524
+msgid "tar or unzip could not open this file."
+msgstr "tar 或 unzip 无法打开此文件。"
+
+#: src/icons.c:1525
+msgid "There is no icon theme (a folder with index.theme) in this archive."
+msgstr "此压缩包中没有图标主题（包含 index.theme 的文件夹）。"
+
+#: src/pins.c:158 src/shell/desktop.c:270
+msgid "Computer"
+msgstr "此电脑"
+
+#: src/pins.c:253 src/pins.c:299
+msgid "Folder"
+msgstr "文件夹"
+
+#: src/shell/center.c:82 src/shell/toast.c:171
+msgid "Notification"
+msgstr "通知"
+
+#: src/shell/center.c:115 src/shell/start.c:2355
+msgid "Notifications"
+msgstr "通知"
+
+#: src/shell/center.c:122 src/shell/clipboard.c:420 src/shell/clipboard_x11.c:88
+msgid "Clear all"
+msgstr "全部清除"
+
+#: src/shell/center.c:131
+msgid "Do not disturb is on"
+msgstr "请勿打扰已开启"
+
+#: src/shell/center.c:131
+msgid "No new notifications"
+msgstr "没有新通知"
+
 #: src/shell/center.c:207
 msgctxt "calendar heading"
 msgid "%A, %B %d"
@@ -349,56 +475,1230 @@ msgctxt "calendar month"
 msgid "%1$s %2$d"
 msgstr "%2$d年%1$s"
 
-#: src/shell/start.c:605 src/util.c:459
+#: src/shell/clipboard.c:366 src/shell/clipboard_x11.c:80
+msgid "Picture"
+msgstr "图片"
+
+#: src/shell/clipboard.c:414 src/shell/clipboard_x11.c:76
+msgid "Clipboard"
+msgstr "剪贴板"
+
+#: src/shell/clipboard.c:431
+msgid "Nothing here yet"
+msgstr "暂无内容"
+
+#: src/shell/clipboard.c:432
+msgid "What you copy appears here to paste again."
+msgstr "复制的内容会显示在这里，可再次粘贴。"
+
+#: src/shell/clipboard_x11.c:77
+msgid "Copy something to see it here."
+msgstr "复制内容后会显示在这里。"
+
+#: src/shell/clipboard_x11.c:84
+msgid "(empty)"
+msgstr "（空）"
+
+#: src/shell/desktop.c:272
+msgid "Trash"
+msgstr "回收站"
+
+#. what dropping the dragged icons on a folder would do
+#: src/shell/desktop.c:436
+msgid "+ Copy to %s"
+msgstr "+ 复制到 %s"
+
+#. what dropping the dragged icons on a folder would do
+#: src/shell/desktop.c:436
+msgid "→ Move to %s"
+msgstr "→ 移动到 %s"
+
+#: src/shell/desktop.c:563 src/shell/desktop.c:676 src/shell/desktop.c:708
+msgid "Desktop"
+msgstr "桌面"
+
+#: src/shell/desktop.c:563
+msgid "Couldn't rename"
+msgstr "无法重命名"
+
+#: src/shell/desktop.c:580
+msgid "Names can't be empty or contain \"/\"."
+msgstr "名称不能为空，也不能包含“/”。"
+
+#: src/shell/desktop.c:581
+msgid "An item with that name already exists."
+msgstr "已存在同名项目。"
+
+#: src/shell/desktop.c:661 src/shell/desktop.c:661 src/shell/desktop.c:662
+msgid "Pasted image"
+msgstr "粘贴的图片"
+
+#: src/shell/desktop.c:663 src/shell/desktop.c:664 src/shell/desktop.c:664
+msgid "Pasted text"
+msgstr "粘贴的文本"
+
+#: src/shell/desktop.c:676 src/shell/desktop.c:710
+msgid "Couldn't paste"
+msgstr "无法粘贴"
+
+#: src/shell/desktop.c:676
+msgid "The clipboard contents couldn't be saved."
+msgstr "无法保存剪贴板内容。"
+
+#: src/shell/desktop.c:708
+msgid "Can't paste here"
+msgstr "无法粘贴到此处"
+
+#: src/shell/desktop.c:708
+msgid "A folder can't be pasted into itself."
+msgstr "文件夹不能粘贴到其自身内部。"
+
+#: src/shell/desktop.c:710
+msgid "The copied files are no longer there."
+msgstr "复制的文件已不存在。"
+
+#: src/shell/desktop.c:749 src/shell/desktop.c:854
+msgid "New folder"
+msgstr "新建文件夹"
+
+#: src/shell/desktop.c:752 src/shell/desktop.c:855
+msgid "New text document"
+msgstr "新建文本文档"
+
+#: src/shell/desktop.c:801
+msgid "Size: %s"
+msgstr "大小：%s"
+
+#: src/shell/desktop.c:803 src/shell/desktop.c:841
+msgid "Properties"
+msgstr "属性"
+
+#: src/shell/desktop.c:817 src/shell/start.c:1458 src/shell/start.c:1469
+msgid "Open"
+msgstr "打开"
+
+#: src/shell/desktop.c:818 src/shell/desktop.c:856
+msgid "Open in Terminal"
+msgstr "在终端中打开"
+
+#: src/shell/desktop.c:821
+msgid "Cut"
+msgstr "剪切"
+
+#: src/shell/desktop.c:822
+msgid "Copy"
+msgstr "复制"
+
+#: src/shell/desktop.c:824 src/shell/start.c:1459
+msgid "Rename"
+msgstr "重命名"
+
+#: src/shell/desktop.c:825
+msgid "Move to Trash"
+msgstr "移到回收站"
+
+#: src/shell/desktop.c:829
+msgid "Empty Trash"
+msgstr "清空回收站"
+
+#: src/shell/desktop.c:837 src/shell/start.c:1473 src/shell/start.c:1477
+msgid "Unpin from Start"
+msgstr "从“开始”屏幕取消固定"
+
+#: src/shell/desktop.c:838 src/shell/start.c:1474 src/shell/start.c:1542
+msgid "Pin to Start"
+msgstr "固定到“开始”屏幕"
+
+#: src/shell/desktop.c:840 src/shell/start.c:1491 src/shell/taskbar.c:1040
+msgid "Change icon…"
+msgstr "更改图标…"
+
+#: src/shell/desktop.c:846
+msgid "Large icons"
+msgstr "大图标"
+
+#: src/shell/desktop.c:847
+msgid "Medium icons"
+msgstr "中等图标"
+
+#: src/shell/desktop.c:848
+msgid "Small icons"
+msgstr "小图标"
+
+#: src/shell/desktop.c:850
+msgid "Sort by name"
+msgstr "按名称排序"
+
+#: src/shell/desktop.c:851
+msgid "Refresh"
+msgstr "刷新"
+
+#: src/shell/desktop.c:853
+msgid "Paste"
+msgstr "粘贴"
+
+#: src/shell/desktop.c:858
+msgid "Next wallpaper"
+msgstr "下一张壁纸"
+
+#: src/shell/desktop.c:859 src/shell/start.c:84
+msgid "Display settings"
+msgstr "显示设置"
+
+#: src/shell/desktop.c:860
+msgid "Personalize"
+msgstr "个性化"
+
+#: src/shell/dialogs.c:115
+msgid "Cannot find \"%.80s\". Check the name and try again."
+msgstr "找不到“%.80s”。请检查名称后重试。"
+
+#: src/shell/dialogs.c:152
+msgid "Type the name of a program, folder, document or web address, and it will be opened for you."
+msgstr "键入程序、文件夹、文档或网址的名称，即可打开。"
+
+#: src/shell/dialogs.c:171 src/shell/start.c:96 src/shell/taskbar.c:1111
+msgid "Run"
+msgstr "运行"
+
+#: src/shell/dialogs.c:180 src/shell/dialogs.c:181
+msgid "Open:"
+msgstr "打开："
+
+#: src/shell/dialogs.c:195 src/shell/dialogs.c:265 src/shell/start.c:1375
+msgid "Cancel"
+msgstr "取消"
+
+#: src/shell/dialogs.c:239 src/shell/start.c:102 src/shell/start.c:2779
+msgid "Lock"
+msgstr "锁定"
+
+#: src/shell/dialogs.c:239 src/shell/start.c:107 src/shell/start.c:2780
+msgid "Sign out"
+msgstr "注销"
+
+#: src/shell/dialogs.c:239 src/shell/taskbar.c:1107 src/shell/taskbar.c:1220
+msgid "Task Manager"
+msgstr "任务管理器"
+
+#: src/shell/dialogs.c:295 src/shell/start.c:103 src/shell/start.c:2798
+msgid "Sleep"
+msgstr "睡眠"
+
+#: src/shell/dialogs.c:296 src/shell/start.c:106 src/shell/start.c:2799
+msgid "Shut down"
+msgstr "关机"
+
+#: src/shell/dialogs.c:297 src/shell/start.c:104 src/shell/start.c:2800
+msgid "Restart"
+msgstr "重启"
+
+#: src/shell/main.c:246 src/shell/taskbar.c:1105
+msgid "System"
+msgstr "系统"
+
+#: src/shell/main.c:246
+msgid "Not available on this system"
+msgstr "此系统不支持"
+
+#: src/shell/main.c:247
+msgid "Install swaylock to lock the screen."
+msgstr "安装 swaylock 以锁定屏幕。"
+
+#: src/shell/main.c:247
+msgid "This session has no system service for that."
+msgstr "此会话没有执行该操作的系统服务。"
+
+#: src/shell/main.c:488
+msgid "Welcome to Winlose13"
+msgstr "欢迎使用 Winlose13"
+
+#: src/shell/main.c:489
+msgid "Press Super for Start, Super+E for Files and Super+Z for snap layouts."
+msgstr "按 Super 打开“开始”，Super+E 打开文件资源管理器，Super+Z 打开贴靠布局。"
+
+#: src/shell/quick.c:105 src/sys.c:120
+msgid "Wi-Fi"
+msgstr "WLAN"
+
+#: src/shell/quick.c:105
+msgid "Bluetooth"
+msgstr "蓝牙"
+
+#: src/shell/quick.c:105
+msgid "Airplane mode"
+msgstr "飞行模式"
+
+#: src/shell/quick.c:105
+msgid "Night light"
+msgstr "夜间模式"
+
+#: src/shell/quick.c:106 src/shell/start.c:95
+msgid "Dark mode"
+msgstr "深色模式"
+
+#: src/shell/quick.c:106
+msgid "Focus"
+msgstr "专注"
+
+#: src/shell/quick.c:163
+msgid "Device"
+msgstr "设备"
+
+#: src/shell/quick.c:182 src/shell/start.c:2040
+msgctxt "kind"
+msgid "App"
+msgstr "应用"
+
+#: src/shell/quick.c:216
+msgid "Volume mixer"
+msgstr "音量合成器"
+
+#: src/shell/quick.c:221
+msgid "Allow volume above 100%"
+msgstr "允许音量超过 100%"
+
+#: src/shell/quick.c:243
+msgid "Output devices"
+msgstr "输出设备"
+
+#: src/shell/quick.c:244
+msgid "No output devices"
+msgstr "没有输出设备"
+
+#: src/shell/quick.c:251
+msgid "Input devices"
+msgstr "输入设备"
+
+#: src/shell/quick.c:252
+msgid "No input devices"
+msgstr "没有输入设备"
+
+#: src/shell/quick.c:259 src/shell/start.c:67 src/shell/start.c:71
+msgid "Apps"
+msgstr "应用"
+
+#: src/shell/quick.c:260
+msgid "No apps playing audio"
+msgstr "没有应用在播放声音"
+
+#: src/shell/quick.c:267
+msgid "Recording apps"
+msgstr "录音应用"
+
+#: src/shell/quick.c:268
+msgid "No apps recording audio"
+msgstr "没有应用在录音"
+
+#: src/shell/quick.c:318
+msgid "%d%% · Charging"
+msgstr "%d%% · 正在充电"
+
+#: src/shell/quick.c:318
+msgid "%d%% · On battery"
+msgstr "%d%% · 使用电池"
+
+#: src/shell/quick.c:320 src/shell/taskbar.c:570 src/shell/widgets.c:122
+msgid "Offline"
+msgstr "脱机"
+
+#: src/shell/snap.c:206 src/shell/snap_x11.c:141 src/shell/start.c:100
+msgid "Snap layouts"
+msgstr "贴靠布局"
+
+#: src/shell/snap.c:223 src/shell/snap_x11.c:153
+msgid "Maximize"
+msgstr "最大化"
+
+#: src/shell/snap.c:228 src/shell/snap_x11.c:157
+msgid "Open a window first, then press Super+Z."
+msgstr "请先打开一个窗口，然后按 Super+Z。"
+
+#: src/shell/start.c:67
+msgid "Best match"
+msgstr "最佳匹配"
+
+#: src/shell/start.c:68
+msgid "Commands"
+msgstr "命令"
+
+#: src/shell/start.c:68 src/shell/start.c:71
+msgid "Web"
+msgstr "网页"
+
+#: src/shell/start.c:71 src/shell/start.c:1927
+msgid "All"
+msgstr "全部"
+
+#: src/shell/start.c:72 src/shell/start.c:1920
+msgid "More"
+msgstr "更多"
+
+#: src/shell/start.c:74
+msgid "Folders"
+msgstr "文件夹"
+
+#: src/shell/start.c:74
+msgid "Photos"
+msgstr "照片"
+
+#: src/shell/start.c:85
+msgid "screen resolution scale brightness sound volume network wi-fi bluetooth devices"
+msgstr "屏幕 分辨率 缩放 亮度 声音 音量 网络 无线 蓝牙 设备"
+
+#: src/shell/start.c:86
+msgid "Personalization"
+msgstr "个性化"
+
+#: src/shell/start.c:87
+msgid "theme accent color colour background wallpaper picture"
+msgstr "主题 强调色 颜色 背景 壁纸 图片"
+
+#: src/shell/start.c:88
+msgid "Icon settings"
+msgstr "图标设置"
+
+#: src/shell/start.c:88
+msgid "icon theme change folder trash desktop size symbols"
+msgstr "图标 主题 更改 文件夹 回收站 桌面 大小 符号"
+
+#: src/shell/start.c:89 src/shell/taskbar.c:1221
+msgid "Taskbar settings"
+msgstr "任务栏设置"
+
+#: src/shell/start.c:90
+msgid "alignment search task view widgets clock 24-hour"
+msgstr "对齐 搜索 任务视图 小组件 时钟 24小时"
+
+#: src/shell/start.c:91 src/shell/start.c:1940 src/shell/start.c:2859
+msgid "Start settings"
+msgstr "“开始”设置"
+
+#: src/shell/start.c:92
+msgid "menu pinned recent recommended all apps size folders phone power"
+msgstr "菜单 固定 最近 推荐 所有应用 大小 文件夹 手机 电源"
+
+#: src/shell/start.c:93 src/shell/taskbar.c:1095
+msgid "Notification settings"
+msgstr "通知设置"
+
+#: src/shell/start.c:93
+msgid "do not disturb focus alerts"
+msgstr "请勿打扰 专注 提醒"
+
+#: src/shell/start.c:94
+msgid "About your PC"
+msgstr "关于你的电脑"
+
+#: src/shell/start.c:94
+msgid "system information version processor memory"
+msgstr "系统信息 版本 处理器 内存"
+
+#: src/shell/start.c:95
+msgid "light theme night"
+msgstr "浅色 主题 夜间"
+
+#: src/shell/start.c:96
+msgid "command execute"
+msgstr "命令 执行"
+
+#: src/shell/start.c:97
+msgid "Clipboard history"
+msgstr "剪贴板历史记录"
+
+#: src/shell/start.c:97
+msgid "copy paste"
+msgstr "复制 粘贴"
+
+#: src/shell/start.c:98
+msgid "Screenshot"
+msgstr "屏幕截图"
+
+#: src/shell/start.c:98
+msgid "snipping tool capture print screen"
+msgstr "截图工具 捕获 打印屏幕"
+
+#: src/shell/start.c:99
+msgid "Task view"
+msgstr "任务视图"
+
+#: src/shell/start.c:99
+msgid "windows overview switch"
+msgstr "窗口 概览 切换"
+
+#: src/shell/start.c:100
+msgid "arrange windows"
+msgstr "排列 窗口"
+
+#: src/shell/start.c:101 src/shell/taskbar.c:578 src/shell/taskbar.c:1222
+msgid "Show desktop"
+msgstr "显示桌面"
+
+#: src/shell/start.c:101
+msgid "minimize hide windows"
+msgstr "最小化 隐藏 窗口"
+
+#: src/shell/start.c:102
+msgid "screen"
+msgstr "屏幕"
+
+#: src/shell/start.c:103
+msgid "suspend"
+msgstr "挂起 暂停"
+
+#: src/shell/start.c:104
+msgid "reboot"
+msgstr "重新启动"
+
+#: src/shell/start.c:105 src/shell/start.c:2801 src/shell/taskbar.c:865
+msgid "Restart shell"
+msgstr "重启桌面外壳"
+
+#: src/shell/start.c:105
+msgid "shell panel"
+msgstr "外壳 面板"
+
+#: src/shell/start.c:106
+msgid "turn off poweroff"
+msgstr "关闭 断电"
+
+#: src/shell/start.c:107
+msgid "log off"
+msgstr "登出"
+
+#: src/shell/start.c:486
+msgid "Accessibility"
+msgstr "辅助功能"
+
+#: src/shell/start.c:486
+msgid "Creativity"
+msgstr "创意"
+
+#: src/shell/start.c:486
+msgid "Developer tools"
+msgstr "开发工具"
+
+#: src/shell/start.c:486
+msgid "Entertainment"
+msgstr "娱乐"
+
+#: src/shell/start.c:486
+msgid "Games"
+msgstr "游戏"
+
+#: src/shell/start.c:487
+msgid "Information & reading"
+msgstr "资讯与阅读"
+
+#: src/shell/start.c:487
+msgid "Productivity"
+msgstr "效率"
+
+#: src/shell/start.c:487
+msgid "Social"
+msgstr "社交"
+
+#: src/shell/start.c:487
+msgid "Utilities & tools"
+msgstr "实用工具"
+
+#: src/shell/start.c:487
+msgid "Other"
+msgstr "其他"
+
+#: src/shell/start.c:607 src/util.c:459
 msgid "Just now"
 msgstr "刚刚"
 
-#: src/shell/start.c:609
+#: src/shell/start.c:611
 msgid "%lldm ago"
 msgstr "%lld分钟前"
 
-#: src/shell/start.c:619
+#: src/shell/start.c:621
 msgid "%lldh ago"
 msgstr "%lld小时前"
 
-#: src/shell/start.c:620
+#: src/shell/start.c:622
 msgid "Yesterday at %s"
 msgstr "昨天 %s"
 
 #. a weekday and a time, such as "Tuesday at 02:16"
-#: src/shell/start.c:625
+#: src/shell/start.c:627
 msgid "%s at %s"
 msgstr "%s %s"
 
-#: src/shell/start.c:627
+#: src/shell/start.c:629
 msgctxt "date"
 msgid "%-d %B"
 msgstr "%B%-d日"
 
-#: src/shell/start.c:627
+#: src/shell/start.c:629
 msgctxt "date"
 msgid "%-d %B %Y"
 msgstr "%Y年%B%-d日"
 
-#: src/shell/taskbar.c:395
+#: src/shell/start.c:705 src/shell/start.c:1361 src/shell/taskbar.c:558
+msgid "Start"
+msgstr "开始"
+
+#: src/shell/start.c:705
+msgid "No web browser"
+msgstr "没有网页浏览器"
+
+#: src/shell/start.c:705
+msgid "Install xdg-utils and a browser to open links."
+msgstr "安装 xdg-utils 和浏览器以打开链接。"
+
+#: src/shell/start.c:1224 src/shell/taskbar.c:742
+msgid "Press Enter to close."
+msgstr "按 Enter 键关闭。"
+
+#: src/shell/start.c:1359
+msgid "%s is no longer listed. Show it again in Settings > Start."
+msgstr "已不再列出 %s。可在“设置”>“开始”中重新显示。"
+
+#: src/shell/start.c:1361
+msgid "Hidden from Start"
+msgstr "已从“开始”隐藏"
+
+#: src/shell/start.c:1370
+msgid "Uninstall %s?"
+msgstr "卸载 %s？"
+
+#: src/shell/start.c:1374 src/shell/start.c:1495 src/shell/start.c:1549
+msgid "Uninstall"
+msgstr "卸载"
+
+#: src/shell/start.c:1463 src/shell/start.c:1920 src/shell/start.c:1952
+msgid "Recent"
+msgstr "最近"
+
+#: src/shell/start.c:1465 src/shell/taskbar.c:1026
+msgid "Tasks"
+msgstr "任务"
+
+#: src/shell/start.c:1470 src/shell/start.c:1539 src/shell/taskbar.c:1033
+msgid "Run as administrator"
+msgstr "以管理员身份运行"
+
+#: src/shell/start.c:1476
+msgid "Ungroup"
+msgstr "取消分组"
+
+#: src/shell/start.c:1481
+msgid "Move to front"
+msgstr "移到最前面"
+
+#: src/shell/start.c:1482
+msgid "Move left"
+msgstr "向左移动"
+
+#: src/shell/start.c:1485
+msgid "Move right"
+msgstr "向右移动"
+
+#: src/shell/start.c:1486
+msgid "Remove from folder"
+msgstr "从文件夹中移除"
+
+#: src/shell/start.c:1489 src/shell/start.c:1546 src/shell/taskbar.c:1035
+msgid "Unpin from taskbar"
+msgstr "从任务栏取消固定"
+
+#: src/shell/start.c:1490 src/shell/start.c:1547 src/shell/taskbar.c:1036
+msgid "Pin to taskbar"
+msgstr "固定到任务栏"
+
+#: src/shell/start.c:1492 src/shell/start.c:1498 src/shell/start.c:1540
+msgid "Open file location"
+msgstr "打开文件所在的位置"
+
+#: src/shell/start.c:1494
+msgid "Hide from Start"
+msgstr "从“开始”隐藏"
+
+#: src/shell/start.c:1499 src/shell/start.c:1543
+msgid "Copy path"
+msgstr "复制路径"
+
+#: src/shell/start.c:1501 src/shell/start.c:1544
+msgid "Copy link"
+msgstr "复制链接"
+
+#: src/shell/start.c:1502
+msgid "Remove from list"
+msgstr "从列表中删除"
+
+#: src/shell/start.c:1531
+msgid "Copy result"
+msgstr "复制结果"
+
+#: src/shell/start.c:1535
+msgctxt "action"
+msgid "Run"
+msgstr "运行"
+
+#: src/shell/start.c:1535
+msgid "Search in the browser"
+msgstr "在浏览器中搜索"
+
+#: src/shell/start.c:1548
+msgid "Change icon"
+msgstr "更改图标"
+
+#: src/shell/start.c:1683
+msgid "Recently added"
+msgstr "最近添加"
+
+#: src/shell/start.c:1800
+msgid "New"
+msgstr "新"
+
+#: src/shell/start.c:1814
+msgid "Most used"
+msgstr "最常用"
+
+#: src/shell/start.c:1877
+msgid "Pinned"
+msgstr "已固定"
+
+#: src/shell/start.c:1877
+msgid "Show less"
+msgstr "收起"
+
+#: src/shell/start.c:1877
+msgid "Show all"
+msgstr "显示全部"
+
+#: src/shell/start.c:1883
+msgid "Drop here to pin."
+msgstr "拖到此处即可固定。"
+
+#: src/shell/start.c:1927
+msgid "View: Grid"
+msgstr "视图：网格"
+
+#: src/shell/start.c:1927
+msgid "View: List"
+msgstr "视图：列表"
+
+#: src/shell/start.c:1927
+msgid "View: Category"
+msgstr "视图：类别"
+
+#: src/shell/start.c:1937
+msgid "Nothing to show yet: pin apps from search, or turn on All."
+msgstr "暂无可显示的内容：从搜索中固定应用，或开启“全部”。"
+
+#: src/shell/start.c:1938
+msgid "All of Start's sections are turned off."
+msgstr "“开始”的所有分区均已关闭。"
+
+#: src/shell/start.c:1952
+msgid "Back"
+msgstr "返回"
+
+#: src/shell/start.c:1954
+msgid "Nothing here yet."
+msgstr "暂无内容。"
+
+#: src/shell/start.c:1976
+msgid "Recent searches"
+msgstr "最近搜索"
+
+#: src/shell/start.c:1993
+msgid "Top apps"
+msgstr "常用应用"
+
+#: src/shell/start.c:2041
+msgctxt "kind"
+msgid "System"
+msgstr "系统"
+
+#: src/shell/start.c:2042
+msgctxt "kind"
+msgid "Folder"
+msgstr "文件夹"
+
+#: src/shell/start.c:2042
+msgctxt "kind"
+msgid "File"
+msgstr "文件"
+
+#: src/shell/start.c:2043
+msgid "Calculator"
+msgstr "计算器"
+
+#: src/shell/start.c:2044
+msgid "Website"
+msgstr "网站"
+
+#: src/shell/start.c:2045
+msgid "Search the web"
+msgstr "搜索网页"
+
+#: src/shell/start.c:2046
+msgid "Command line"
+msgstr "命令行"
+
+#: src/shell/start.c:2117
+msgid "Location"
+msgstr "位置"
+
+#: src/shell/start.c:2118
+msgid "Modified"
+msgstr "修改时间"
+
+#: src/shell/start.c:2119
+msgid "Size"
+msgstr "大小"
+
+#: src/shell/start.c:2168
+msgid "No results for \"%s\""
+msgstr "没有“%s”的搜索结果"
+
+#: src/shell/start.c:2268 src/shell/widgets.c:120
+msgid "Power"
+msgstr "电源"
+
+#: src/shell/start.c:2269 src/shell/start.c:2326
+msgid "Mobile device"
+msgstr "移动设备"
+
+#: src/shell/start.c:2270
+msgid "Account"
+msgstr "账户"
+
+#: src/shell/start.c:2328
+msgid "Looking for your phone…"
+msgstr "正在查找你的手机…"
+
+#: src/shell/start.c:2329
+msgid "Not reachable"
+msgstr "无法连接"
+
+#: src/shell/start.c:2330
+msgid "Connected"
+msgstr "已连接"
+
+#: src/shell/start.c:2332
+msgid "Connected · %d%%, charging"
+msgstr "已连接 · %d%%，正在充电"
+
+#: src/shell/start.c:2332
+msgid "Connected · %d%%"
+msgstr "已连接 · %d%%"
+
+#: src/shell/start.c:2343
+msgid "No phone is paired yet. Install KDE Connect on your phone and pair it with this PC."
+msgstr "尚未配对手机。请在手机上安装 KDE Connect，并与此电脑配对。"
+
+#: src/shell/start.c:2347
+msgid "Ring phone"
+msgstr "让手机响铃"
+
+#: src/shell/start.c:2348
+msgid "Messages"
+msgstr "消息"
+
+#: src/shell/start.c:2349
+msgid "Send clipboard"
+msgstr "发送剪贴板"
+
+#: src/shell/start.c:2351
+msgid "Open KDE Connect"
+msgstr "打开 KDE Connect"
+
+#: src/shell/start.c:2496
+msgid "Search for apps, settings and documents"
+msgstr "搜索应用、设置和文档"
+
+#: src/shell/start.c:2723
+msgid "Category"
+msgstr "类别"
+
+#: src/shell/start.c:2724
+msgid "Grid"
+msgstr "网格"
+
+#: src/shell/start.c:2725
+msgid "List"
+msgstr "列表"
+
+#: src/shell/start.c:2778
+msgid "Change account settings"
+msgstr "更改账户设置"
+
+#: src/shell/start.c:2781
+msgid "Switch user"
+msgstr "切换用户"
+
+#: src/shell/taskbar.c:291
+msgid "CPU %d%%"
+msgstr "CPU %d%%"
+
+#: src/shell/taskbar.c:294
+msgid "%s GB"
+msgstr "%s GB"
+
+#: src/shell/taskbar.c:310 src/shell/taskbar.c:559 src/shell/taskbar.c:1110
+msgid "Search"
+msgstr "搜索"
+
+#: src/shell/taskbar.c:397
 msgctxt "taskbar date"
 msgid "%d.%m.%Y"
 msgstr "%Y/%-m/%-d"
 
-#: src/shell/taskbar.c:572
+#: src/shell/taskbar.c:536
+msgid "both Shift keys"
+msgstr "两个 Shift 键"
+
+#: src/shell/taskbar.c:555
+msgid "%s — %d window"
+msgid_plural "%s — %d windows"
+msgstr[0] "%s — %d 个窗口"
+
+#: src/shell/taskbar.c:560
+msgid "More apps"
+msgstr "更多应用"
+
+#: src/shell/taskbar.c:561
+msgid "Widgets"
+msgstr "小组件"
+
+#. a keyboard layout and the keys that change it
+#: src/shell/taskbar.c:566
+msgid "%s · switch with %s"
+msgstr "%s · 使用 %s 切换"
+
+#: src/shell/taskbar.c:571
+msgid "Volume %d%%"
+msgstr "音量 %d%%"
+
+#: src/shell/taskbar.c:571
+msgid "No audio device"
+msgstr "没有音频设备"
+
+#: src/shell/taskbar.c:575
 msgctxt "long date"
 msgid "%A, %d %B %Y"
 msgstr "%Y年%B%-d日 %A"
 
-#: src/shell/taskbar.c:966
+#: src/shell/taskbar.c:798
+msgid "Anno Domini (AD)"
+msgstr "公元 (AD)"
+
+#: src/shell/taskbar.c:799
+msgid "Ab urbe condita (Rome)"
+msgstr "罗马建城纪年"
+
+#: src/shell/taskbar.c:800
+msgid "Byzantine era"
+msgstr "拜占庭纪年"
+
+#: src/shell/taskbar.c:801
+msgid "Reiwa era"
+msgstr "令和"
+
+#: src/shell/taskbar.c:802
+msgid "Hebrew calendar"
+msgstr "希伯来历"
+
+#: src/shell/taskbar.c:803
+msgid "Islamic calendar (Hijri)"
+msgstr "伊斯兰历（希吉来历）"
+
+#: src/shell/taskbar.c:804
+msgid "Persian calendar (Solar Hijri)"
+msgstr "波斯历（太阳历）"
+
+#: src/shell/taskbar.c:805
+msgid "Buddhist calendar (Thai)"
+msgstr "佛历（泰国）"
+
+#: src/shell/taskbar.c:806
+msgid "Ethiopian calendar"
+msgstr "埃塞俄比亚历"
+
+#: src/shell/taskbar.c:807
+msgid "Coptic calendar"
+msgstr "科普特历"
+
+#: src/shell/taskbar.c:808
+msgid "Bahá'í calendar"
+msgstr "巴哈伊历"
+
+#: src/shell/taskbar.c:809
+msgid "Vikram Samvat"
+msgstr "维克拉姆历"
+
+#: src/shell/taskbar.c:810
+msgid "Saka era"
+msgstr "塞迦纪年"
+
+#: src/shell/taskbar.c:811
+msgid "Kali Yuga"
+msgstr "争斗时 (Kali Yuga)"
+
+#: src/shell/taskbar.c:812
+msgid "Nanakshahi calendar"
+msgstr "那纳克沙希历"
+
+#: src/shell/taskbar.c:813
+msgid "Seleucid era"
+msgstr "塞琉古纪年"
+
+#: src/shell/taskbar.c:814
+msgid "Armenian calendar"
+msgstr "亚美尼亚历"
+
+#: src/shell/taskbar.c:815
+msgid "French Republican calendar"
+msgstr "法国共和历"
+
+#: src/shell/taskbar.c:816
+msgid "Masonic era (Anno Lucis)"
+msgstr "共济会纪年 (Anno Lucis)"
+
+#: src/shell/taskbar.c:817
+msgid "Dangi calendar"
+msgstr "檀君纪年"
+
+#: src/shell/taskbar.c:818
+msgid "Minguo calendar"
+msgstr "民国纪年"
+
+#: src/shell/taskbar.c:819
+msgid "Juche era"
+msgstr "主体纪年"
+
+#: src/shell/taskbar.c:820
+msgid "Bengali calendar"
+msgstr "孟加拉历"
+
+#: src/shell/taskbar.c:821
+msgid "Malayalam calendar (Kollam)"
+msgstr "马拉雅拉姆历（奎隆纪元）"
+
+#: src/shell/taskbar.c:822
+msgid "Burmese calendar"
+msgstr "缅历"
+
+#: src/shell/taskbar.c:823
+msgid "Holocene calendar"
+msgstr "全新世纪年"
+
+#: src/shell/taskbar.c:824
+msgid "Unix epoch"
+msgstr "Unix 纪元"
+
+#: src/shell/taskbar.c:825
+msgid "Discordian calendar (YOLD)"
+msgstr "不和教历 (YOLD)"
+
+#: src/shell/taskbar.c:826
+msgid "Assyrian calendar"
+msgstr "亚述历"
+
+#: src/shell/taskbar.c:827
+msgid "First Olympiad (776 BC)"
+msgstr "第一届奥林匹克周期（公元前776年）"
+
+#: src/shell/taskbar.c:828
+msgid "Roman Republic (509 BC)"
+msgstr "罗马共和国（公元前509年）"
+
+#: src/shell/taskbar.c:829
+msgid "Fall of the Western Roman Empire"
+msgstr "西罗马帝国灭亡"
+
+#: src/shell/taskbar.c:830
+msgid "Big Bang"
+msgstr "宇宙大爆炸"
+
+#: src/shell/taskbar.c:831
+msgid "Formation of the Solar System"
+msgstr "太阳系形成"
+
+#: src/shell/taskbar.c:832
+msgid "Formation of Earth"
+msgstr "地球形成"
+
+#: src/shell/taskbar.c:833
+msgid "Formation of the Moon"
+msgstr "月球形成"
+
+#: src/shell/taskbar.c:834
+msgid "Cambrian explosion"
+msgstr "寒武纪大爆发"
+
+#: src/shell/taskbar.c:835
+msgid "Permian–Triassic extinction"
+msgstr "二叠纪—三叠纪灭绝事件"
+
+#: src/shell/taskbar.c:836
+msgid "Chicxulub impact (K-Pg)"
+msgstr "希克苏鲁伯撞击 (K-Pg)"
+
+#: src/shell/taskbar.c:837
+msgid "Tunguska event"
+msgstr "通古斯大爆炸"
+
+#: src/shell/taskbar.c:838
+msgid "Supernova 1054 (Crab Nebula)"
+msgstr "1054年超新星（蟹状星云）"
+
+#: src/shell/taskbar.c:839
+msgid "Supernova 1572 (Tycho)"
+msgstr "1572年超新星（第谷）"
+
+#: src/shell/taskbar.c:840
+msgid "Supernova 1604 (Kepler)"
+msgstr "1604年超新星（开普勒）"
+
+#: src/shell/taskbar.c:847
+msgctxt "era"
+msgid "None"
+msgstr "无"
+
+#: src/shell/taskbar.c:970
 msgctxt "short date"
 msgid "%Y-%m-%d"
 msgstr "%Y/%-m/%-d"
+
+#: src/shell/taskbar.c:1047
+msgid "Close all windows"
+msgstr "关闭所有窗口"
+
+#: src/shell/taskbar.c:1047
+msgid "Close window"
+msgstr "关闭窗口"
+
+#: src/shell/taskbar.c:1075
+msgid "Adjust date and time"
+msgstr "调整日期和时间"
+
+#: src/shell/taskbar.c:1076
+msgid "Copy date and time"
+msgstr "复制日期和时间"
+
+#: src/shell/taskbar.c:1077
+msgid "Copy date"
+msgstr "复制日期"
+
+#: src/shell/taskbar.c:1078
+msgid "Copy time"
+msgstr "复制时间"
+
+#: src/shell/taskbar.c:1080
+msgid "24-hour clock"
+msgstr "24 小时制"
+
+#: src/shell/taskbar.c:1081
+msgid "Show seconds"
+msgstr "显示秒"
+
+#: src/shell/taskbar.c:1082
+msgid "Show date"
+msgstr "显示日期"
+
+#: src/shell/taskbar.c:1084
+msgid "Era"
+msgstr "纪元"
+
+#: src/shell/taskbar.c:1092
+msgid "Turn off do not disturb"
+msgstr "关闭请勿打扰"
+
+#: src/shell/taskbar.c:1092
+msgid "Turn on do not disturb"
+msgstr "开启请勿打扰"
+
+#: src/shell/taskbar.c:1093
+msgid "Clear all notifications"
+msgstr "清除所有通知"
+
+#: src/shell/taskbar.c:1106
+msgid "Terminal"
+msgstr "终端"
+
+#: src/shell/taskbar.c:1109
+msgid "Files"
+msgstr "文件资源管理器"
+
+#: src/shell/taskbar.c:1113
+msgid "Shut down or sign out"
+msgstr "关机或注销"
+
+#: src/shell/taskview.c:47
+msgid "Minimized"
+msgstr "已最小化"
+
+#: src/shell/taskview.c:47
+msgid "Full screen"
+msgstr "全屏"
+
+#: src/shell/taskview.c:47
+msgid "Maximized"
+msgstr "已最大化"
+
+#: src/shell/taskview.c:135
+msgid "No open windows"
+msgstr "没有打开的窗口"
+
+#: src/shell/taskview.c:140
+msgid "Open an app from Start and it will show up here."
+msgstr "从“开始”打开应用，它会显示在这里。"
 
 #: src/shell/widgets.c:69
 msgctxt "date"
 msgid "%A, %d %B"
 msgstr "%B%-d日%A"
+
+#: src/shell/widgets.c:84
+msgid "CPU"
+msgstr "CPU"
+
+#: src/shell/widgets.c:89
+msgid "Memory"
+msgstr "内存"
+
+#: src/shell/widgets.c:89
+msgid "%s / %s GB"
+msgstr "%s / %s GB"
+
+#: src/shell/widgets.c:100
+msgid "Storage"
+msgstr "存储"
+
+#: src/shell/widgets.c:105
+msgid "%s GB free of %s GB"
+msgstr "%2$s GB 中有 %1$s GB 可用"
+
+#: src/shell/widgets.c:116
+msgid "%ld d %ld h"
+msgstr "%ld 天 %ld 小时"
+
+#: src/shell/widgets.c:117
+msgid "%ld h %ld min"
+msgstr "%ld 小时 %ld 分钟"
+
+#: src/shell/widgets.c:118
+msgid "%d%%, charging"
+msgstr "%d%%，正在充电"
+
+#: src/shell/widgets.c:119
+msgid "Plugged in"
+msgstr "已接通电源"
+
+#: src/shell/widgets.c:120
+msgid "Up time"
+msgstr "运行时间"
+
+#: src/sys.c:111
+msgid "Ethernet"
+msgstr "以太网"
 
 #: src/util.c:460
 msgid "%lld min ago"

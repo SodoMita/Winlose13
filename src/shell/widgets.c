@@ -81,9 +81,12 @@ static void performance_card(Ui *u)
 {
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(206) }, .padding = { 16, 16, 14, 0 } },
                    .custom = card(u, ID_PERF) }) {
-        history("CPU", TextFormat("%d%%", (int)lroundf(sys.cpu * 100)), T.accent, 0);
+        history(_("CPU"), TextFormat("%d%%", (int)lroundf(sys.cpu * 100)), T.accent, 0);
         lay_space(FIXED(0), FIXED(16));
-        history("Memory", TextFormat("%.1f / %.1f GB", sys.mem_used_gb, sys.mem_total_gb), T.memory, 1);
+        char used_gb[16], total_gb[16];
+        fmt_number(used_gb, sizeof used_gb, 1, sys.mem_used_gb);
+        fmt_number(total_gb, sizeof total_gb, 1, sys.mem_total_gb);
+        history(_("Memory"), TextFormat(_("%s / %s GB"), used_gb, total_gb), T.memory, 1);
     }
 }
 
@@ -94,10 +97,12 @@ static void storage_card(Ui *u)
                    .custom = card(u, ID_STORAGE) }) {
         lay_appicon("drive", 32);
         CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT } } }) {
-            lay_label(FW_SEMIBOLD, 13, T.text, "Storage");
+            lay_label(FW_SEMIBOLD, 13, T.text, _("Storage"));
             lay_space(FIXED(0), FIXED(7));
-            lay_label(FW_REGULAR, 12, T.text2,
-                      TextFormat("%.1f GB free of %.0f GB", sys.disk_total_gb - sys.disk_used_gb, sys.disk_total_gb));
+            char free_gb[16], disk_gb[16];
+            fmt_number(free_gb, sizeof free_gb, 1, sys.disk_total_gb - sys.disk_used_gb);
+            fmt_number(disk_gb, sizeof disk_gb, 0, sys.disk_total_gb);
+            lay_label(FW_REGULAR, 12, T.text2, TextFormat(_("%s GB free of %s GB"), free_gb, disk_gb));
             lay_space(FIXED(0), FIXED(12));
             lay_paint(GROW, FIXED(6), paint_meter, &used, sizeof used);
         }
@@ -108,13 +113,13 @@ static void session_card(Ui *u)
 {
     char up[64], power[64];
     long t = sys.uptime;
-    if (t >= 86400) snprintf(up, sizeof up, "%ld d %ld h", t / 86400, t % 86400 / 3600);
-    else snprintf(up, sizeof up, "%ld h %ld min", t / 3600, t % 3600 / 60);
-    if (sys.battery >= 0) snprintf(power, sizeof power, "%d%%%s", sys.battery, sys.charging ? ", charging" : "");
-    else snprintf(power, sizeof power, "Plugged in");
-    const char *labels[3] = { "Up time", "Network", "Power" };
+    if (t >= 86400) snprintf(up, sizeof up, _("%ld d %ld h"), t / 86400, t % 86400 / 3600);
+    else snprintf(up, sizeof up, _("%ld h %ld min"), t / 3600, t % 3600 / 60);
+    if (sys.battery >= 0) snprintf(power, sizeof power, sys.charging ? _("%d%%, charging") : "%d%%", sys.battery);
+    else snprintf(power, sizeof power, "%s", _("Plugged in"));
+    const char *labels[3] = { _("Up time"), _("Network"), _("Power") };
     const char *glyphs[3] = { "clock", sys.net == 2 ? "wifi" : sys.net == 1 ? "ethernet" : "wifi-off", "power" };
-    const char *values[3] = { up, sys.net ? sys.net_name : "Offline", power };
+    const char *values[3] = { up, sys.net ? sys.net_name : _("Offline"), power };
 
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(122) }, .padding = { 16, 16, 14, 0 },
                                .childGap = 14 },

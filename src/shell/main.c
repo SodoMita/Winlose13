@@ -243,8 +243,8 @@ void shell_power(const char *a)
 {
     popup_close();
     if (!shell_power_available(a)) {
-        note_add(0, "System", "info", "Not available on this system",
-                 !strcmp(a, "lock") ? "Install swaylock to lock the screen." : "This session has no system service for that.",
+        note_add(0, _("System"), "info", _("Not available on this system"),
+                 !strcmp(a, "lock") ? _("Install swaylock to lock the screen.") : _("This session has no system service for that."),
                  6000, false, false);
         return;
     }
@@ -366,8 +366,14 @@ void shell_command(const char *line)
         shell_power(cmd);
     else if (!strcmp(cmd, "reload")) {
         bool night = cfg.night_light;
+        char language[16];
+        str_copy(language, sizeof language, i18n_language());
         config_load();
         i18n_init();
+        if (strcmp(language, i18n_language())) { // app names are localized too
+            apps_scan();
+            desktop_refresh();
+        }
         font_reload();
         icons_reload();
         if (night != cfg.night_light) sys_set_night_light(cfg.night_light);
@@ -479,8 +485,8 @@ int main(int argc, char **argv)
 
     if (first_run) {
         config_save();
-        note_add(0, "Winlose13", "winlose", "Welcome to Winlose13",
-                 "Press Super for Start, Super+E for Files and Super+Z for snap layouts.", 9000, false, false);
+        note_add(0, "Winlose13", "winlose", _("Welcome to Winlose13"),
+                 _("Press Super for Start, Super+E for Files and Super+Z for snap layouts."), 9000, false, false);
     }
 
     double sampled = now_s(), refreshed = now_s();

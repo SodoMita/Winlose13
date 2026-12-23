@@ -5,6 +5,7 @@
 
 #include "config.h"
 #include "gfx.h"
+#include "i18n.h"
 #include "util.h"
 
 Config cfg;
@@ -268,15 +269,15 @@ void config_wallpaper_path_for(const char *output_name, char *out, size_t n)
 }
 
 const StartPlace start_places[NPLACES] = {
-    { "settings", "Settings", "gear", NULL },
-    { "files", "File Explorer", "folder", NULL },
-    { "documents", "Documents", "document", "DOCUMENTS" },
-    { "downloads", "Downloads", "download", "DOWNLOAD" },
-    { "music", "Music", "music", "MUSIC" },
-    { "pictures", "Pictures", "image", "PICTURES" },
-    { "videos", "Videos", "video", "VIDEOS" },
-    { "network", "Network", "ethernet", NULL },
-    { "home", "Personal folder", "home", NULL },
+    { "settings", N_("Settings"), "gear", NULL },
+    { "files", N_("File Explorer"), "folder", NULL },
+    { "documents", N_("Documents"), "document", "DOCUMENTS" },
+    { "downloads", N_("Downloads"), "download", "DOWNLOAD" },
+    { "music", N_("Music"), "music", "MUSIC" },
+    { "pictures", N_("Pictures"), "image", "PICTURES" },
+    { "videos", N_("Videos"), "video", "VIDEOS" },
+    { "network", N_("Network"), "ethernet", NULL },
+    { "home", N_("Personal folder"), "home", NULL },
 };
 
 bool config_has_place(const char *key)

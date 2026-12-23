@@ -4,6 +4,7 @@
 
 #include "apps.h"
 #include "config.h"
+#include "i18n.h"
 #include "pins.h"
 #include "util.h"
 
@@ -154,11 +155,12 @@ const char *pins_name(const PinItem *it)
     }
     if (it->kind == 'p') {
         if (!strcmp(it->value, home_dir())) return user_name();
-        if (!strcmp(it->value, "/")) return "Computer";
+        if (!strcmp(it->value, "/")) return _("Computer");
         const char *s = strrchr(it->value, '/');
         return s && s[1] ? s + 1 : it->value;
     }
     if (it->kind == 'u') return it->label[0] ? it->label : it->value;
+    if (it->kind == 's') return _(it->value); // a command, stored by its English name
     return it->value;
 }
 
@@ -248,7 +250,7 @@ static void to_folder(int at)
     Pin *p = &pins[at];
     if (p->item.kind == 'f') return;
     PinItem first = p->item;
-    p->item = make('f', "Folder", NULL);
+    p->item = make('f', _("Folder"), NULL);
     p->nkids = 0;
     p->kids = NULL;
     add_kid(p, &first);
@@ -294,5 +296,5 @@ void pins_ungroup(int at)
 void pins_rename(int at, const char *name)
 {
     if (at < 0 || at >= npins || pins[at].item.kind != 'f') return;
-    str_copy(pins[at].item.value, sizeof pins[at].item.value, name[0] ? name : "Folder");
+    str_copy(pins[at].item.value, sizeof pins[at].item.value, name[0] ? name : _("Folder"));
 }

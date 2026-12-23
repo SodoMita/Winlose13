@@ -8,6 +8,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
+#: src/apps/app.c:154 src/shell/dialogs.c:194
+msgid "OK"
+msgstr "ОК"
+
 #: src/apps/files.c:627 src/apps/files.c:979
 msgctxt "file time"
 msgid "%d.%m.%Y %H:%M"
@@ -35,6 +39,71 @@ msgstr "Как в системе"
 #: src/apps/settings.c:1079 src/apps/settings.c:1080
 msgid "Other apps started from the desktop use this language too."
 msgstr "Другие приложения, запущенные с рабочего стола, тоже будут на этом языке."
+
+#: src/audio.c:538 src/audio.c:678
+msgid "Stream %u"
+msgstr "Поток %u"
+
+#: src/audio.c:568
+msgid "Recording %u"
+msgstr "Запись %u"
+
+#: src/audio.c:746
+msgid "ALSA output"
+msgstr "Выход ALSA"
+
+#: src/audio.c:770
+msgid "JACK, on a device without a mixer"
+msgstr "JACK, на устройстве без микшера"
+
+#: src/audio.c:781
+msgid "Default output"
+msgstr "Выход по умолчанию"
+
+#: src/audio.c:786
+msgid "Install alsa-utils to control ALSA and JACK volume"
+msgstr "Установите alsa-utils, чтобы управлять громкостью ALSA и JACK"
+
+#: src/config.c:272 src/shell/start.c:67 src/shell/start.c:71
+msgid "Settings"
+msgstr "Параметры"
+
+#: src/config.c:273
+msgid "File Explorer"
+msgstr "Проводник"
+
+#: src/config.c:274 src/shell/start.c:67 src/shell/start.c:71
+msgid "Documents"
+msgstr "Документы"
+
+#: src/config.c:275
+msgid "Downloads"
+msgstr "Загрузки"
+
+#: src/config.c:276 src/shell/start.c:74
+msgid "Music"
+msgstr "Музыка"
+
+#: src/config.c:277
+msgid "Pictures"
+msgstr "Изображения"
+
+#: src/config.c:278 src/shell/start.c:74
+msgid "Videos"
+msgstr "Видео"
+
+#: src/config.c:279 src/shell/widgets.c:120
+msgid "Network"
+msgstr "Сеть"
+
+#: src/config.c:280
+msgid "Personal folder"
+msgstr "Личная папка"
+
+#: src/fileclip.c:235
+msgctxt "file name suffix"
+msgid "Copy"
+msgstr "копия"
 
 #: src/format.c:11
 msgctxt "month"
@@ -339,6 +408,65 @@ msgctxt "size"
 msgid "TB"
 msgstr "ТБ"
 
+#: src/icons.c:1487
+msgid "There is no file %s."
+msgstr "Файл %s не найден."
+
+#: src/icons.c:1491
+msgid "Cannot write to %s."
+msgstr "Не удаётся записать в %s."
+
+#: src/icons.c:1519
+msgid "Installed %s."
+msgstr "Тема %s установлена."
+
+#: src/icons.c:1520
+msgid "Installed %s and %d more."
+msgid_plural "Installed %s and %d more."
+msgstr[0] "Установлено: %s и ещё %d тема."
+msgstr[1] "Установлено: %s и ещё %d темы."
+msgstr[2] "Установлено: %s и ещё %d тем."
+
+#: src/icons.c:1523
+msgid "That theme is already installed."
+msgstr "Эта тема уже установлена."
+
+#: src/icons.c:1524
+msgid "tar or unzip could not open this file."
+msgstr "tar или unzip не смогли открыть этот файл."
+
+#: src/icons.c:1525
+msgid "There is no icon theme (a folder with index.theme) in this archive."
+msgstr "В этом архиве нет темы значков (папки с index.theme)."
+
+#: src/pins.c:158 src/shell/desktop.c:270
+msgid "Computer"
+msgstr "Этот компьютер"
+
+#: src/pins.c:253 src/pins.c:299
+msgid "Folder"
+msgstr "Папка"
+
+#: src/shell/center.c:82 src/shell/toast.c:171
+msgid "Notification"
+msgstr "Уведомление"
+
+#: src/shell/center.c:115 src/shell/start.c:2355
+msgid "Notifications"
+msgstr "Уведомления"
+
+#: src/shell/center.c:122 src/shell/clipboard.c:420 src/shell/clipboard_x11.c:88
+msgid "Clear all"
+msgstr "Очистить все"
+
+#: src/shell/center.c:131
+msgid "Do not disturb is on"
+msgstr "Режим «Не беспокоить» включён"
+
+#: src/shell/center.c:131
+msgid "No new notifications"
+msgstr "Новых уведомлений нет"
+
 #: src/shell/center.c:207
 msgctxt "calendar heading"
 msgid "%A, %B %d"
@@ -349,56 +477,1232 @@ msgctxt "calendar month"
 msgid "%1$s %2$d"
 msgstr "%1$s %2$d"
 
-#: src/shell/start.c:605 src/util.c:459
+#: src/shell/clipboard.c:366 src/shell/clipboard_x11.c:80
+msgid "Picture"
+msgstr "Рисунок"
+
+#: src/shell/clipboard.c:414 src/shell/clipboard_x11.c:76
+msgid "Clipboard"
+msgstr "Буфер обмена"
+
+#: src/shell/clipboard.c:431
+msgid "Nothing here yet"
+msgstr "Пока пусто"
+
+#: src/shell/clipboard.c:432
+msgid "What you copy appears here to paste again."
+msgstr "Здесь появится то, что вы копируете, чтобы вставить снова."
+
+#: src/shell/clipboard_x11.c:77
+msgid "Copy something to see it here."
+msgstr "Скопируйте что-нибудь, и оно появится здесь."
+
+#: src/shell/clipboard_x11.c:84
+msgid "(empty)"
+msgstr "(пусто)"
+
+#: src/shell/desktop.c:272
+msgid "Trash"
+msgstr "Корзина"
+
+#. what dropping the dragged icons on a folder would do
+#: src/shell/desktop.c:436
+msgid "+ Copy to %s"
+msgstr "+ Копировать в «%s»"
+
+#. what dropping the dragged icons on a folder would do
+#: src/shell/desktop.c:436
+msgid "→ Move to %s"
+msgstr "→ Переместить в «%s»"
+
+#: src/shell/desktop.c:563 src/shell/desktop.c:676 src/shell/desktop.c:708
+msgid "Desktop"
+msgstr "Рабочий стол"
+
+#: src/shell/desktop.c:563
+msgid "Couldn't rename"
+msgstr "Не удалось переименовать"
+
+#: src/shell/desktop.c:580
+msgid "Names can't be empty or contain \"/\"."
+msgstr "Имя не может быть пустым или содержать «/»."
+
+#: src/shell/desktop.c:581
+msgid "An item with that name already exists."
+msgstr "Объект с таким именем уже существует."
+
+#: src/shell/desktop.c:661 src/shell/desktop.c:661 src/shell/desktop.c:662
+msgid "Pasted image"
+msgstr "Вставленный рисунок"
+
+#: src/shell/desktop.c:663 src/shell/desktop.c:664 src/shell/desktop.c:664
+msgid "Pasted text"
+msgstr "Вставленный текст"
+
+#: src/shell/desktop.c:676 src/shell/desktop.c:710
+msgid "Couldn't paste"
+msgstr "Не удалось вставить"
+
+#: src/shell/desktop.c:676
+msgid "The clipboard contents couldn't be saved."
+msgstr "Не удалось сохранить содержимое буфера обмена."
+
+#: src/shell/desktop.c:708
+msgid "Can't paste here"
+msgstr "Сюда нельзя вставить"
+
+#: src/shell/desktop.c:708
+msgid "A folder can't be pasted into itself."
+msgstr "Папку нельзя вставить в саму себя."
+
+#: src/shell/desktop.c:710
+msgid "The copied files are no longer there."
+msgstr "Скопированных файлов больше нет."
+
+#: src/shell/desktop.c:749 src/shell/desktop.c:854
+msgid "New folder"
+msgstr "Новая папка"
+
+#: src/shell/desktop.c:752 src/shell/desktop.c:855
+msgid "New text document"
+msgstr "Новый текстовый документ"
+
+#: src/shell/desktop.c:801
+msgid "Size: %s"
+msgstr "Размер: %s"
+
+#: src/shell/desktop.c:803 src/shell/desktop.c:841
+msgid "Properties"
+msgstr "Свойства"
+
+#: src/shell/desktop.c:817 src/shell/start.c:1458 src/shell/start.c:1469
+msgid "Open"
+msgstr "Открыть"
+
+#: src/shell/desktop.c:818 src/shell/desktop.c:856
+msgid "Open in Terminal"
+msgstr "Открыть в терминале"
+
+#: src/shell/desktop.c:821
+msgid "Cut"
+msgstr "Вырезать"
+
+#: src/shell/desktop.c:822
+msgid "Copy"
+msgstr "Копировать"
+
+#: src/shell/desktop.c:824 src/shell/start.c:1459
+msgid "Rename"
+msgstr "Переименовать"
+
+#: src/shell/desktop.c:825
+msgid "Move to Trash"
+msgstr "Переместить в корзину"
+
+#: src/shell/desktop.c:829
+msgid "Empty Trash"
+msgstr "Очистить корзину"
+
+#: src/shell/desktop.c:837 src/shell/start.c:1473 src/shell/start.c:1477
+msgid "Unpin from Start"
+msgstr "Открепить от меню «Пуск»"
+
+#: src/shell/desktop.c:838 src/shell/start.c:1474 src/shell/start.c:1542
+msgid "Pin to Start"
+msgstr "Закрепить на начальном экране"
+
+#: src/shell/desktop.c:840 src/shell/start.c:1491 src/shell/taskbar.c:1040
+msgid "Change icon…"
+msgstr "Сменить значок…"
+
+#: src/shell/desktop.c:846
+msgid "Large icons"
+msgstr "Крупные значки"
+
+#: src/shell/desktop.c:847
+msgid "Medium icons"
+msgstr "Обычные значки"
+
+#: src/shell/desktop.c:848
+msgid "Small icons"
+msgstr "Мелкие значки"
+
+#: src/shell/desktop.c:850
+msgid "Sort by name"
+msgstr "Сортировать по имени"
+
+#: src/shell/desktop.c:851
+msgid "Refresh"
+msgstr "Обновить"
+
+#: src/shell/desktop.c:853
+msgid "Paste"
+msgstr "Вставить"
+
+#: src/shell/desktop.c:858
+msgid "Next wallpaper"
+msgstr "Следующие обои"
+
+#: src/shell/desktop.c:859 src/shell/start.c:84
+msgid "Display settings"
+msgstr "Параметры экрана"
+
+#: src/shell/desktop.c:860
+msgid "Personalize"
+msgstr "Персонализация"
+
+#: src/shell/dialogs.c:115
+msgid "Cannot find \"%.80s\". Check the name and try again."
+msgstr "Не удаётся найти «%.80s». Проверьте имя и повторите попытку."
+
+#: src/shell/dialogs.c:152
+msgid "Type the name of a program, folder, document or web address, and it will be opened for you."
+msgstr "Введите имя программы, папки, документа или веб-адрес, и это будет открыто."
+
+#: src/shell/dialogs.c:171 src/shell/start.c:96 src/shell/taskbar.c:1111
+msgid "Run"
+msgstr "Выполнить"
+
+#: src/shell/dialogs.c:180 src/shell/dialogs.c:181
+msgid "Open:"
+msgstr "Открыть:"
+
+#: src/shell/dialogs.c:195 src/shell/dialogs.c:265 src/shell/start.c:1375
+msgid "Cancel"
+msgstr "Отмена"
+
+#: src/shell/dialogs.c:239 src/shell/start.c:102 src/shell/start.c:2779
+msgid "Lock"
+msgstr "Заблокировать"
+
+#: src/shell/dialogs.c:239 src/shell/start.c:107 src/shell/start.c:2780
+msgid "Sign out"
+msgstr "Выйти"
+
+#: src/shell/dialogs.c:239 src/shell/taskbar.c:1107 src/shell/taskbar.c:1220
+msgid "Task Manager"
+msgstr "Диспетчер задач"
+
+#: src/shell/dialogs.c:295 src/shell/start.c:103 src/shell/start.c:2798
+msgid "Sleep"
+msgstr "Спящий режим"
+
+#: src/shell/dialogs.c:296 src/shell/start.c:106 src/shell/start.c:2799
+msgid "Shut down"
+msgstr "Завершение работы"
+
+#: src/shell/dialogs.c:297 src/shell/start.c:104 src/shell/start.c:2800
+msgid "Restart"
+msgstr "Перезагрузка"
+
+#: src/shell/main.c:246 src/shell/taskbar.c:1105
+msgid "System"
+msgstr "Система"
+
+#: src/shell/main.c:246
+msgid "Not available on this system"
+msgstr "Недоступно в этой системе"
+
+#: src/shell/main.c:247
+msgid "Install swaylock to lock the screen."
+msgstr "Установите swaylock, чтобы блокировать экран."
+
+#: src/shell/main.c:247
+msgid "This session has no system service for that."
+msgstr "В этом сеансе нет системной службы для этого."
+
+#: src/shell/main.c:488
+msgid "Welcome to Winlose13"
+msgstr "Добро пожаловать в Winlose13"
+
+#: src/shell/main.c:489
+msgid "Press Super for Start, Super+E for Files and Super+Z for snap layouts."
+msgstr "Super открывает «Пуск», Super+E — Проводник, Super+Z — макеты прикрепления."
+
+#: src/shell/quick.c:105 src/sys.c:120
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: src/shell/quick.c:105
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+#: src/shell/quick.c:105
+msgid "Airplane mode"
+msgstr "Авиарежим"
+
+#: src/shell/quick.c:105
+msgid "Night light"
+msgstr "Ночной свет"
+
+#: src/shell/quick.c:106 src/shell/start.c:95
+msgid "Dark mode"
+msgstr "Темный режим"
+
+#: src/shell/quick.c:106
+msgid "Focus"
+msgstr "Фокусировка"
+
+#: src/shell/quick.c:163
+msgid "Device"
+msgstr "Устройство"
+
+#: src/shell/quick.c:182 src/shell/start.c:2040
+msgctxt "kind"
+msgid "App"
+msgstr "Приложение"
+
+#: src/shell/quick.c:216
+msgid "Volume mixer"
+msgstr "Микшер громкости"
+
+#: src/shell/quick.c:221
+msgid "Allow volume above 100%"
+msgstr "Разрешить громкость выше 100%"
+
+#: src/shell/quick.c:243
+msgid "Output devices"
+msgstr "Устройства вывода"
+
+#: src/shell/quick.c:244
+msgid "No output devices"
+msgstr "Нет устройств вывода"
+
+#: src/shell/quick.c:251
+msgid "Input devices"
+msgstr "Устройства ввода"
+
+#: src/shell/quick.c:252
+msgid "No input devices"
+msgstr "Нет устройств ввода"
+
+#: src/shell/quick.c:259 src/shell/start.c:67 src/shell/start.c:71
+msgid "Apps"
+msgstr "Приложения"
+
+#: src/shell/quick.c:260
+msgid "No apps playing audio"
+msgstr "Нет приложений, воспроизводящих звук"
+
+#: src/shell/quick.c:267
+msgid "Recording apps"
+msgstr "Приложения, записывающие звук"
+
+#: src/shell/quick.c:268
+msgid "No apps recording audio"
+msgstr "Нет приложений, записывающих звук"
+
+#: src/shell/quick.c:318
+msgid "%d%% · Charging"
+msgstr "%d%% · Заряжается"
+
+#: src/shell/quick.c:318
+msgid "%d%% · On battery"
+msgstr "%d%% · От батареи"
+
+#: src/shell/quick.c:320 src/shell/taskbar.c:570 src/shell/widgets.c:122
+msgid "Offline"
+msgstr "Нет подключения"
+
+#: src/shell/snap.c:206 src/shell/snap_x11.c:141 src/shell/start.c:100
+msgid "Snap layouts"
+msgstr "Макеты прикрепления"
+
+#: src/shell/snap.c:223 src/shell/snap_x11.c:153
+msgid "Maximize"
+msgstr "Развернуть"
+
+#: src/shell/snap.c:228 src/shell/snap_x11.c:157
+msgid "Open a window first, then press Super+Z."
+msgstr "Сначала откройте окно, затем нажмите Super+Z."
+
+#: src/shell/start.c:67
+msgid "Best match"
+msgstr "Лучшее соответствие"
+
+#: src/shell/start.c:68
+msgid "Commands"
+msgstr "Команды"
+
+#: src/shell/start.c:68 src/shell/start.c:71
+msgid "Web"
+msgstr "Интернет"
+
+#: src/shell/start.c:71 src/shell/start.c:1927
+msgid "All"
+msgstr "Все"
+
+#: src/shell/start.c:72 src/shell/start.c:1920
+msgid "More"
+msgstr "Ещё"
+
+#: src/shell/start.c:74
+msgid "Folders"
+msgstr "Папки"
+
+#: src/shell/start.c:74
+msgid "Photos"
+msgstr "Фотографии"
+
+#: src/shell/start.c:85
+msgid "screen resolution scale brightness sound volume network wi-fi bluetooth devices"
+msgstr "экран разрешение масштаб яркость звук громкость сеть wi-fi bluetooth устройства"
+
+#: src/shell/start.c:86
+msgid "Personalization"
+msgstr "Персонализация"
+
+#: src/shell/start.c:87
+msgid "theme accent color colour background wallpaper picture"
+msgstr "тема цвет акцент фон обои рисунок"
+
+#: src/shell/start.c:88
+msgid "Icon settings"
+msgstr "Параметры значков"
+
+#: src/shell/start.c:88
+msgid "icon theme change folder trash desktop size symbols"
+msgstr "значки тема изменить папка корзина рабочий стол размер символы"
+
+#: src/shell/start.c:89 src/shell/taskbar.c:1221
+msgid "Taskbar settings"
+msgstr "Параметры панели задач"
+
+#: src/shell/start.c:90
+msgid "alignment search task view widgets clock 24-hour"
+msgstr "выравнивание поиск представление задач виджеты часы 24-часовой"
+
+#: src/shell/start.c:91 src/shell/start.c:1940 src/shell/start.c:2859
+msgid "Start settings"
+msgstr "Параметры «Пуска»"
+
+#: src/shell/start.c:92
+msgid "menu pinned recent recommended all apps size folders phone power"
+msgstr "меню закреплённые недавние рекомендуемые все приложения размер папки телефон питание"
+
+#: src/shell/start.c:93 src/shell/taskbar.c:1095
+msgid "Notification settings"
+msgstr "Параметры уведомлений"
+
+#: src/shell/start.c:93
+msgid "do not disturb focus alerts"
+msgstr "не беспокоить фокусировка оповещения"
+
+#: src/shell/start.c:94
+msgid "About your PC"
+msgstr "О системе"
+
+#: src/shell/start.c:94
+msgid "system information version processor memory"
+msgstr "сведения о системе версия процессор память"
+
+#: src/shell/start.c:95
+msgid "light theme night"
+msgstr "светлая тема ночь"
+
+#: src/shell/start.c:96
+msgid "command execute"
+msgstr "команда выполнить"
+
+#: src/shell/start.c:97
+msgid "Clipboard history"
+msgstr "Журнал буфера обмена"
+
+#: src/shell/start.c:97
+msgid "copy paste"
+msgstr "копировать вставить"
+
+#: src/shell/start.c:98
+msgid "Screenshot"
+msgstr "Снимок экрана"
+
+#: src/shell/start.c:98
+msgid "snipping tool capture print screen"
+msgstr "ножницы захват печать экрана скриншот"
+
+#: src/shell/start.c:99
+msgid "Task view"
+msgstr "Представление задач"
+
+#: src/shell/start.c:99
+msgid "windows overview switch"
+msgstr "окна обзор переключение"
+
+#: src/shell/start.c:100
+msgid "arrange windows"
+msgstr "расположить окна"
+
+#: src/shell/start.c:101 src/shell/taskbar.c:578 src/shell/taskbar.c:1222
+msgid "Show desktop"
+msgstr "Показать рабочий стол"
+
+#: src/shell/start.c:101
+msgid "minimize hide windows"
+msgstr "свернуть скрыть окна"
+
+#: src/shell/start.c:102
+msgid "screen"
+msgstr "экран"
+
+#: src/shell/start.c:103
+msgid "suspend"
+msgstr "сон приостановить"
+
+#: src/shell/start.c:104
+msgid "reboot"
+msgstr "перезапуск"
+
+#: src/shell/start.c:105 src/shell/start.c:2801 src/shell/taskbar.c:865
+msgid "Restart shell"
+msgstr "Перезапустить оболочку"
+
+#: src/shell/start.c:105
+msgid "shell panel"
+msgstr "оболочка панель"
+
+#: src/shell/start.c:106
+msgid "turn off poweroff"
+msgstr "выключить питание"
+
+#: src/shell/start.c:107
+msgid "log off"
+msgstr "выход из системы"
+
+#: src/shell/start.c:486
+msgid "Accessibility"
+msgstr "Специальные возможности"
+
+#: src/shell/start.c:486
+msgid "Creativity"
+msgstr "Творчество"
+
+#: src/shell/start.c:486
+msgid "Developer tools"
+msgstr "Инструменты разработчика"
+
+#: src/shell/start.c:486
+msgid "Entertainment"
+msgstr "Развлечения"
+
+#: src/shell/start.c:486
+msgid "Games"
+msgstr "Игры"
+
+#: src/shell/start.c:487
+msgid "Information & reading"
+msgstr "Информация и чтение"
+
+#: src/shell/start.c:487
+msgid "Productivity"
+msgstr "Работа"
+
+#: src/shell/start.c:487
+msgid "Social"
+msgstr "Общение"
+
+#: src/shell/start.c:487
+msgid "Utilities & tools"
+msgstr "Служебные"
+
+#: src/shell/start.c:487
+msgid "Other"
+msgstr "Другое"
+
+#: src/shell/start.c:607 src/util.c:459
 msgid "Just now"
 msgstr "Только что"
 
-#: src/shell/start.c:609
+#: src/shell/start.c:611
 msgid "%lldm ago"
 msgstr "%lld мин назад"
 
-#: src/shell/start.c:619
+#: src/shell/start.c:621
 msgid "%lldh ago"
 msgstr "%lld ч назад"
 
-#: src/shell/start.c:620
+#: src/shell/start.c:622
 msgid "Yesterday at %s"
 msgstr "Вчера в %s"
 
 #. a weekday and a time, such as "Tuesday at 02:16"
-#: src/shell/start.c:625
+#: src/shell/start.c:627
 msgid "%s at %s"
 msgstr "%s в %s"
 
-#: src/shell/start.c:627
+#: src/shell/start.c:629
 msgctxt "date"
 msgid "%-d %B"
 msgstr "%-d %B"
 
-#: src/shell/start.c:627
+#: src/shell/start.c:629
 msgctxt "date"
 msgid "%-d %B %Y"
 msgstr "%-d %B %Y г."
 
-#: src/shell/taskbar.c:395
+#: src/shell/start.c:705 src/shell/start.c:1361 src/shell/taskbar.c:558
+msgid "Start"
+msgstr "Пуск"
+
+#: src/shell/start.c:705
+msgid "No web browser"
+msgstr "Нет веб-браузера"
+
+#: src/shell/start.c:705
+msgid "Install xdg-utils and a browser to open links."
+msgstr "Установите xdg-utils и браузер, чтобы открывать ссылки."
+
+#: src/shell/start.c:1224 src/shell/taskbar.c:742
+msgid "Press Enter to close."
+msgstr "Нажмите Enter, чтобы закрыть."
+
+#: src/shell/start.c:1359
+msgid "%s is no longer listed. Show it again in Settings > Start."
+msgstr "%s больше не отображается. Вернуть: Параметры > Пуск."
+
+#: src/shell/start.c:1361
+msgid "Hidden from Start"
+msgstr "Скрыто из меню «Пуск»"
+
+#: src/shell/start.c:1370
+msgid "Uninstall %s?"
+msgstr "Удалить %s?"
+
+#: src/shell/start.c:1374 src/shell/start.c:1495 src/shell/start.c:1549
+msgid "Uninstall"
+msgstr "Удалить"
+
+#: src/shell/start.c:1463 src/shell/start.c:1920 src/shell/start.c:1952
+msgid "Recent"
+msgstr "Недавние"
+
+#: src/shell/start.c:1465 src/shell/taskbar.c:1026
+msgid "Tasks"
+msgstr "Задачи"
+
+#: src/shell/start.c:1470 src/shell/start.c:1539 src/shell/taskbar.c:1033
+msgid "Run as administrator"
+msgstr "Запуск от имени администратора"
+
+#: src/shell/start.c:1476
+msgid "Ungroup"
+msgstr "Разгруппировать"
+
+#: src/shell/start.c:1481
+msgid "Move to front"
+msgstr "Переместить в начало"
+
+#: src/shell/start.c:1482
+msgid "Move left"
+msgstr "Переместить влево"
+
+#: src/shell/start.c:1485
+msgid "Move right"
+msgstr "Переместить вправо"
+
+#: src/shell/start.c:1486
+msgid "Remove from folder"
+msgstr "Убрать из папки"
+
+#: src/shell/start.c:1489 src/shell/start.c:1546 src/shell/taskbar.c:1035
+msgid "Unpin from taskbar"
+msgstr "Открепить от панели задач"
+
+#: src/shell/start.c:1490 src/shell/start.c:1547 src/shell/taskbar.c:1036
+msgid "Pin to taskbar"
+msgstr "Закрепить на панели задач"
+
+#: src/shell/start.c:1492 src/shell/start.c:1498 src/shell/start.c:1540
+msgid "Open file location"
+msgstr "Расположение файла"
+
+#: src/shell/start.c:1494
+msgid "Hide from Start"
+msgstr "Скрыть из меню «Пуск»"
+
+#: src/shell/start.c:1499 src/shell/start.c:1543
+msgid "Copy path"
+msgstr "Копировать путь"
+
+#: src/shell/start.c:1501 src/shell/start.c:1544
+msgid "Copy link"
+msgstr "Копировать ссылку"
+
+#: src/shell/start.c:1502
+msgid "Remove from list"
+msgstr "Удалить из списка"
+
+#: src/shell/start.c:1531
+msgid "Copy result"
+msgstr "Копировать результат"
+
+#: src/shell/start.c:1535
+msgctxt "action"
+msgid "Run"
+msgstr "Запустить"
+
+#: src/shell/start.c:1535
+msgid "Search in the browser"
+msgstr "Искать в браузере"
+
+#: src/shell/start.c:1548
+msgid "Change icon"
+msgstr "Сменить значок"
+
+#: src/shell/start.c:1683
+msgid "Recently added"
+msgstr "Недавно добавленные"
+
+#: src/shell/start.c:1800
+msgid "New"
+msgstr "Новое"
+
+#: src/shell/start.c:1814
+msgid "Most used"
+msgstr "Часто используемые"
+
+#: src/shell/start.c:1877
+msgid "Pinned"
+msgstr "Закреплённые"
+
+#: src/shell/start.c:1877
+msgid "Show less"
+msgstr "Свернуть"
+
+#: src/shell/start.c:1877
+msgid "Show all"
+msgstr "Показать все"
+
+#: src/shell/start.c:1883
+msgid "Drop here to pin."
+msgstr "Перетащите сюда, чтобы закрепить."
+
+#: src/shell/start.c:1927
+msgid "View: Grid"
+msgstr "Вид: плитки"
+
+#: src/shell/start.c:1927
+msgid "View: List"
+msgstr "Вид: список"
+
+#: src/shell/start.c:1927
+msgid "View: Category"
+msgstr "Вид: категории"
+
+#: src/shell/start.c:1937
+msgid "Nothing to show yet: pin apps from search, or turn on All."
+msgstr "Пока нечего показать: закрепите приложения из поиска или включите раздел «Все»."
+
+#: src/shell/start.c:1938
+msgid "All of Start's sections are turned off."
+msgstr "Все разделы меню «Пуск» отключены."
+
+#: src/shell/start.c:1952
+msgid "Back"
+msgstr "Назад"
+
+#: src/shell/start.c:1954
+msgid "Nothing here yet."
+msgstr "Пока здесь ничего нет."
+
+#: src/shell/start.c:1976
+msgid "Recent searches"
+msgstr "Недавние поиски"
+
+#: src/shell/start.c:1993
+msgid "Top apps"
+msgstr "Популярные приложения"
+
+#: src/shell/start.c:2041
+msgctxt "kind"
+msgid "System"
+msgstr "Система"
+
+#: src/shell/start.c:2042
+msgctxt "kind"
+msgid "Folder"
+msgstr "Папка"
+
+#: src/shell/start.c:2042
+msgctxt "kind"
+msgid "File"
+msgstr "Файл"
+
+#: src/shell/start.c:2043
+msgid "Calculator"
+msgstr "Калькулятор"
+
+#: src/shell/start.c:2044
+msgid "Website"
+msgstr "Веб-сайт"
+
+#: src/shell/start.c:2045
+msgid "Search the web"
+msgstr "Поиск в Интернете"
+
+#: src/shell/start.c:2046
+msgid "Command line"
+msgstr "Командная строка"
+
+#: src/shell/start.c:2117
+msgid "Location"
+msgstr "Расположение"
+
+#: src/shell/start.c:2118
+msgid "Modified"
+msgstr "Изменён"
+
+#: src/shell/start.c:2119
+msgid "Size"
+msgstr "Размер"
+
+#: src/shell/start.c:2168
+msgid "No results for \"%s\""
+msgstr "Нет результатов по запросу «%s»"
+
+#: src/shell/start.c:2268 src/shell/widgets.c:120
+msgid "Power"
+msgstr "Питание"
+
+#: src/shell/start.c:2269 src/shell/start.c:2326
+msgid "Mobile device"
+msgstr "Мобильное устройство"
+
+#: src/shell/start.c:2270
+msgid "Account"
+msgstr "Учётная запись"
+
+#: src/shell/start.c:2328
+msgid "Looking for your phone…"
+msgstr "Поиск телефона…"
+
+#: src/shell/start.c:2329
+msgid "Not reachable"
+msgstr "Недоступен"
+
+#: src/shell/start.c:2330
+msgid "Connected"
+msgstr "Подключён"
+
+#: src/shell/start.c:2332
+msgid "Connected · %d%%, charging"
+msgstr "Подключён · %d%%, заряжается"
+
+#: src/shell/start.c:2332
+msgid "Connected · %d%%"
+msgstr "Подключён · %d%%"
+
+#: src/shell/start.c:2343
+msgid "No phone is paired yet. Install KDE Connect on your phone and pair it with this PC."
+msgstr "Телефон пока не сопряжён. Установите KDE Connect на телефоне и выполните сопряжение с этим компьютером."
+
+#: src/shell/start.c:2347
+msgid "Ring phone"
+msgstr "Позвонить на телефон"
+
+#: src/shell/start.c:2348
+msgid "Messages"
+msgstr "Сообщения"
+
+#: src/shell/start.c:2349
+msgid "Send clipboard"
+msgstr "Отправить буфер обмена"
+
+#: src/shell/start.c:2351
+msgid "Open KDE Connect"
+msgstr "Открыть KDE Connect"
+
+#: src/shell/start.c:2496
+msgid "Search for apps, settings and documents"
+msgstr "Поиск приложений, параметров и документов"
+
+#: src/shell/start.c:2723
+msgid "Category"
+msgstr "Категории"
+
+#: src/shell/start.c:2724
+msgid "Grid"
+msgstr "Плитки"
+
+#: src/shell/start.c:2725
+msgid "List"
+msgstr "Список"
+
+#: src/shell/start.c:2778
+msgid "Change account settings"
+msgstr "Изменить параметры учётной записи"
+
+#: src/shell/start.c:2781
+msgid "Switch user"
+msgstr "Сменить пользователя"
+
+#: src/shell/taskbar.c:291
+msgid "CPU %d%%"
+msgstr "ЦП %d%%"
+
+#: src/shell/taskbar.c:294
+msgid "%s GB"
+msgstr "%s ГБ"
+
+#: src/shell/taskbar.c:310 src/shell/taskbar.c:559 src/shell/taskbar.c:1110
+msgid "Search"
+msgstr "Поиск"
+
+#: src/shell/taskbar.c:397
 msgctxt "taskbar date"
 msgid "%d.%m.%Y"
 msgstr "%d.%m.%Y"
 
-#: src/shell/taskbar.c:572
+#: src/shell/taskbar.c:536
+msgid "both Shift keys"
+msgstr "обе клавиши Shift"
+
+#: src/shell/taskbar.c:555
+msgid "%s — %d window"
+msgid_plural "%s — %d windows"
+msgstr[0] "%s — %d окно"
+msgstr[1] "%s — %d окна"
+msgstr[2] "%s — %d окон"
+
+#: src/shell/taskbar.c:560
+msgid "More apps"
+msgstr "Другие приложения"
+
+#: src/shell/taskbar.c:561
+msgid "Widgets"
+msgstr "Мини-приложения"
+
+#. a keyboard layout and the keys that change it
+#: src/shell/taskbar.c:566
+msgid "%s · switch with %s"
+msgstr "%s · переключение: %s"
+
+#: src/shell/taskbar.c:571
+msgid "Volume %d%%"
+msgstr "Громкость %d%%"
+
+#: src/shell/taskbar.c:571
+msgid "No audio device"
+msgstr "Нет звуковых устройств"
+
+#: src/shell/taskbar.c:575
 msgctxt "long date"
 msgid "%A, %d %B %Y"
 msgstr "%A, %-d %B %Y г."
 
-#: src/shell/taskbar.c:966
+#: src/shell/taskbar.c:798
+msgid "Anno Domini (AD)"
+msgstr "От Рождества Христова (AD)"
+
+#: src/shell/taskbar.c:799
+msgid "Ab urbe condita (Rome)"
+msgstr "От основания Рима"
+
+#: src/shell/taskbar.c:800
+msgid "Byzantine era"
+msgstr "Византийская эра"
+
+#: src/shell/taskbar.c:801
+msgid "Reiwa era"
+msgstr "Эра Рэйва"
+
+#: src/shell/taskbar.c:802
+msgid "Hebrew calendar"
+msgstr "Еврейский календарь"
+
+#: src/shell/taskbar.c:803
+msgid "Islamic calendar (Hijri)"
+msgstr "Исламский календарь (хиджра)"
+
+#: src/shell/taskbar.c:804
+msgid "Persian calendar (Solar Hijri)"
+msgstr "Персидский календарь (солнечная хиджра)"
+
+#: src/shell/taskbar.c:805
+msgid "Buddhist calendar (Thai)"
+msgstr "Буддийский календарь (тайский)"
+
+#: src/shell/taskbar.c:806
+msgid "Ethiopian calendar"
+msgstr "Эфиопский календарь"
+
+#: src/shell/taskbar.c:807
+msgid "Coptic calendar"
+msgstr "Коптский календарь"
+
+#: src/shell/taskbar.c:808
+msgid "Bahá'í calendar"
+msgstr "Календарь бахаи"
+
+#: src/shell/taskbar.c:809
+msgid "Vikram Samvat"
+msgstr "Викрам-самват"
+
+#: src/shell/taskbar.c:810
+msgid "Saka era"
+msgstr "Эра Сака"
+
+#: src/shell/taskbar.c:811
+msgid "Kali Yuga"
+msgstr "Кали-юга"
+
+#: src/shell/taskbar.c:812
+msgid "Nanakshahi calendar"
+msgstr "Календарь нанакшахи"
+
+#: src/shell/taskbar.c:813
+msgid "Seleucid era"
+msgstr "Эра Селевкидов"
+
+#: src/shell/taskbar.c:814
+msgid "Armenian calendar"
+msgstr "Армянский календарь"
+
+#: src/shell/taskbar.c:815
+msgid "French Republican calendar"
+msgstr "Французский республиканский календарь"
+
+#: src/shell/taskbar.c:816
+msgid "Masonic era (Anno Lucis)"
+msgstr "Масонское летосчисление (Anno Lucis)"
+
+#: src/shell/taskbar.c:817
+msgid "Dangi calendar"
+msgstr "Календарь Тангун"
+
+#: src/shell/taskbar.c:818
+msgid "Minguo calendar"
+msgstr "Календарь Миньго"
+
+#: src/shell/taskbar.c:819
+msgid "Juche era"
+msgstr "Эра чучхе"
+
+#: src/shell/taskbar.c:820
+msgid "Bengali calendar"
+msgstr "Бенгальский календарь"
+
+#: src/shell/taskbar.c:821
+msgid "Malayalam calendar (Kollam)"
+msgstr "Малаяльский календарь (Коллам)"
+
+#: src/shell/taskbar.c:822
+msgid "Burmese calendar"
+msgstr "Бирманский календарь"
+
+#: src/shell/taskbar.c:823
+msgid "Holocene calendar"
+msgstr "Голоценовый календарь"
+
+#: src/shell/taskbar.c:824
+msgid "Unix epoch"
+msgstr "Эпоха Unix"
+
+#: src/shell/taskbar.c:825
+msgid "Discordian calendar (YOLD)"
+msgstr "Дискордианский календарь (YOLD)"
+
+#: src/shell/taskbar.c:826
+msgid "Assyrian calendar"
+msgstr "Ассирийский календарь"
+
+#: src/shell/taskbar.c:827
+msgid "First Olympiad (776 BC)"
+msgstr "Первая Олимпиада (776 г. до н. э.)"
+
+#: src/shell/taskbar.c:828
+msgid "Roman Republic (509 BC)"
+msgstr "Римская республика (509 г. до н. э.)"
+
+#: src/shell/taskbar.c:829
+msgid "Fall of the Western Roman Empire"
+msgstr "Падение Западной Римской империи"
+
+#: src/shell/taskbar.c:830
+msgid "Big Bang"
+msgstr "Большой взрыв"
+
+#: src/shell/taskbar.c:831
+msgid "Formation of the Solar System"
+msgstr "Образование Солнечной системы"
+
+#: src/shell/taskbar.c:832
+msgid "Formation of Earth"
+msgstr "Образование Земли"
+
+#: src/shell/taskbar.c:833
+msgid "Formation of the Moon"
+msgstr "Образование Луны"
+
+#: src/shell/taskbar.c:834
+msgid "Cambrian explosion"
+msgstr "Кембрийский взрыв"
+
+#: src/shell/taskbar.c:835
+msgid "Permian–Triassic extinction"
+msgstr "Пермско-триасовое вымирание"
+
+#: src/shell/taskbar.c:836
+msgid "Chicxulub impact (K-Pg)"
+msgstr "Удар астероида Чиксулуб (K-Pg)"
+
+#: src/shell/taskbar.c:837
+msgid "Tunguska event"
+msgstr "Тунгусское событие"
+
+#: src/shell/taskbar.c:838
+msgid "Supernova 1054 (Crab Nebula)"
+msgstr "Сверхновая 1054 (Крабовидная туманность)"
+
+#: src/shell/taskbar.c:839
+msgid "Supernova 1572 (Tycho)"
+msgstr "Сверхновая 1572 (Тихо Браге)"
+
+#: src/shell/taskbar.c:840
+msgid "Supernova 1604 (Kepler)"
+msgstr "Сверхновая 1604 (Кеплера)"
+
+#: src/shell/taskbar.c:847
+msgctxt "era"
+msgid "None"
+msgstr "Не показывать"
+
+#: src/shell/taskbar.c:970
 msgctxt "short date"
 msgid "%Y-%m-%d"
 msgstr "%d.%m.%Y"
+
+#: src/shell/taskbar.c:1047
+msgid "Close all windows"
+msgstr "Закрыть все окна"
+
+#: src/shell/taskbar.c:1047
+msgid "Close window"
+msgstr "Закрыть окно"
+
+#: src/shell/taskbar.c:1075
+msgid "Adjust date and time"
+msgstr "Настройка даты и времени"
+
+#: src/shell/taskbar.c:1076
+msgid "Copy date and time"
+msgstr "Копировать дату и время"
+
+#: src/shell/taskbar.c:1077
+msgid "Copy date"
+msgstr "Копировать дату"
+
+#: src/shell/taskbar.c:1078
+msgid "Copy time"
+msgstr "Копировать время"
+
+#: src/shell/taskbar.c:1080
+msgid "24-hour clock"
+msgstr "24-часовой формат"
+
+#: src/shell/taskbar.c:1081
+msgid "Show seconds"
+msgstr "Показывать секунды"
+
+#: src/shell/taskbar.c:1082
+msgid "Show date"
+msgstr "Показывать дату"
+
+#: src/shell/taskbar.c:1084
+msgid "Era"
+msgstr "Летосчисление"
+
+#: src/shell/taskbar.c:1092
+msgid "Turn off do not disturb"
+msgstr "Выключить «Не беспокоить»"
+
+#: src/shell/taskbar.c:1092
+msgid "Turn on do not disturb"
+msgstr "Включить «Не беспокоить»"
+
+#: src/shell/taskbar.c:1093
+msgid "Clear all notifications"
+msgstr "Очистить все уведомления"
+
+#: src/shell/taskbar.c:1106
+msgid "Terminal"
+msgstr "Терминал"
+
+#: src/shell/taskbar.c:1109
+msgid "Files"
+msgstr "Проводник"
+
+#: src/shell/taskbar.c:1113
+msgid "Shut down or sign out"
+msgstr "Завершение работы или выход из системы"
+
+#: src/shell/taskview.c:47
+msgid "Minimized"
+msgstr "Свернуто"
+
+#: src/shell/taskview.c:47
+msgid "Full screen"
+msgstr "Во весь экран"
+
+#: src/shell/taskview.c:47
+msgid "Maximized"
+msgstr "Развернуто"
+
+#: src/shell/taskview.c:135
+msgid "No open windows"
+msgstr "Нет открытых окон"
+
+#: src/shell/taskview.c:140
+msgid "Open an app from Start and it will show up here."
+msgstr "Откройте приложение из меню «Пуск», и оно появится здесь."
 
 #: src/shell/widgets.c:69
 msgctxt "date"
 msgid "%A, %d %B"
 msgstr "%A, %-d %B"
+
+#: src/shell/widgets.c:84
+msgid "CPU"
+msgstr "ЦП"
+
+#: src/shell/widgets.c:89
+msgid "Memory"
+msgstr "Память"
+
+#: src/shell/widgets.c:89
+msgid "%s / %s GB"
+msgstr "%s / %s ГБ"
+
+#: src/shell/widgets.c:100
+msgid "Storage"
+msgstr "Хранилище"
+
+#: src/shell/widgets.c:105
+msgid "%s GB free of %s GB"
+msgstr "Свободно %s ГБ из %s ГБ"
+
+#: src/shell/widgets.c:116
+msgid "%ld d %ld h"
+msgstr "%ld д %ld ч"
+
+#: src/shell/widgets.c:117
+msgid "%ld h %ld min"
+msgstr "%ld ч %ld мин"
+
+#: src/shell/widgets.c:118
+msgid "%d%%, charging"
+msgstr "%d%%, заряжается"
+
+#: src/shell/widgets.c:119
+msgid "Plugged in"
+msgstr "От сети"
+
+#: src/shell/widgets.c:120
+msgid "Up time"
+msgstr "Время работы"
+
+#: src/sys.c:111
+msgid "Ethernet"
+msgstr "Ethernet"
 
 #: src/util.c:460
 msgid "%lld min ago"

@@ -7,6 +7,7 @@
 #include <sys/statvfs.h>
 
 #include "audio.h"
+#include "i18n.h"
 #include "sys.h"
 #include "util.h"
 
@@ -107,7 +108,7 @@ static void read_network(void)
             str_copy(wifi_if, sizeof wifi_if, e->d_name);
         } else if (!sys.net) {
             sys.net = 1;
-            str_copy(sys.net_name, sizeof sys.net_name, "Ethernet");
+            str_copy(sys.net_name, sizeof sys.net_name, _("Ethernet"));
         }
     }
     closedir(d);
@@ -116,7 +117,7 @@ static void read_network(void)
             !(have_cmd("nmcli") &&
               run_capture("nmcli -t -f NAME connection show --active 2>/dev/null | head -n1", sys.net_name,
                           sizeof sys.net_name)))
-            str_copy(sys.net_name, sizeof sys.net_name, "Wi-Fi");
+            str_copy(sys.net_name, sizeof sys.net_name, _("Wi-Fi"));
     }
     char out[64];
     sys.wifi_on = sys.net == 2;

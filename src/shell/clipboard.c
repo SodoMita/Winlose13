@@ -363,7 +363,7 @@ static void paint_image_body(Rectangle r, const void *data)
         }
     }
     if (!c->thumb.id) {
-        gfx_text(FW_REGULAR, 13, r.x, r.y, T.text2, "Picture");
+        gfx_text(FW_REGULAR, 13, r.x, r.y, T.text2, _("Picture"));
         return;
     }
     float k = fminf(r.width / c->thumb.width, r.height / c->thumb.height);
@@ -411,13 +411,13 @@ static void draw_clipboard(Win *w, Ui *u, float t) {
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(pw), FIXED(ph) }, .padding = { 16, 16, 14, 8 } },
                    .floating = AT(x, y), .custom = lay_decor(panel_decor(8)) }) {
         CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(32) }, .childAlignment.y = CENTER_Y } }) {
-            lay_label(FW_SEMIBOLD, 14, T.text, "Clipboard");
+            lay_label(FW_SEMIBOLD, 14, T.text, _("Clipboard"));
             if (nclips) {
                 Decor d = { .radius = 4, .hit = ID_CLIP_CLEAR, .border = 1, .line = T.stroke,
                             .fill = ui_hot(u, ID_CLIP_CLEAR, 0) ? T.card_hover : T.card };
                 CLAY_AUTO_ID({ .layout = { .sizing = { FIT, FIXED(28) }, .padding = { 10, 10, 8, 0 } },
                                .custom = lay_decor(d) }) {
-                    lay_text(FW_REGULAR, 12, T.text, "Clear all");
+                    lay_text(FW_REGULAR, 12, T.text, _("Clear all"));
                 }
             }
         }
@@ -428,8 +428,8 @@ static void draw_clipboard(Win *w, Ui *u, float t) {
                 CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, GROW }, .childGap = 10,
                                            .childAlignment = { CENTER_X, CENTER_Y } } }) {
                     lay_glyph("paste", 32, T.text3);
-                    lay_text(FW_SEMIBOLD, 13, T.text, "Nothing here yet");
-                    lay_text(FW_REGULAR, 12, T.text2, "What you copy appears here to paste again.");
+                    lay_text(FW_SEMIBOLD, 13, T.text, _("Nothing here yet"));
+                    lay_text(FW_REGULAR, 12, T.text2, _("What you copy appears here to paste again."));
                 }
             }
             for (int i = 0; i < nclips; i++) clip_card(u, i, cards);

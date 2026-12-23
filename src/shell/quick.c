@@ -102,7 +102,8 @@ static const char *dev_glyph(bool is_input, bool muted, float vol)
 
 static void tile(Ui *u, int i)
 {
-    static const char *names[Q_COUNT] = { "Wi-Fi", "Bluetooth", "Airplane mode", "Night light", "Dark mode", "Focus" };
+    static const char *names[Q_COUNT] = { N_("Wi-Fi"), N_("Bluetooth"), N_("Airplane mode"), N_("Night light"),
+                                         N_("Dark mode"), N_("Focus") };
     static const char *glyphs[Q_COUNT] = { "wifi", "bluetooth", "airplane", "night", "moon", "focus" };
     bool on = tile_on(i), enabled = tile_available(i);
     bool hot = enabled && ui_hot(u, ID_TILE, i), held = enabled && ui_held(u, ID_TILE, i);
@@ -119,7 +120,7 @@ static void tile(Ui *u, int i)
             lay_glyph(glyphs[i], 20, fg);
         }
         CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(104), FIXED(16) }, .childAlignment.y = CENTER_Y } }) {
-            lay_label_center(FW_REGULAR, 11.5f, enabled ? T.text : T.text3, names[i]);
+            lay_label_center(FW_REGULAR, 11.5f, enabled ? T.text : T.text3, _(names[i]));
         }
     }
 }
@@ -159,7 +160,7 @@ static void device_row(Ui *u, int idx, AudioDevice *d, bool is_input, Rectangle 
         lay_icon_button(32, 32, ID_OUT_MUTE + (is_input ? 3 : 0), idx, dev_glyph(is_input, d->muted, d->volume), 16, true);
         CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT }, .childGap = 2 } }) {
             CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(18) }, .childAlignment.y = CENTER_Y } }) {
-                lay_label(d->def ? FW_SEMIBOLD : FW_REGULAR, 12.0f, T.text, d->name[0] ? d->name : "Device");
+                lay_label(d->def ? FW_SEMIBOLD : FW_REGULAR, 12.0f, T.text, d->name[0] ? d->name : _("Device"));
             }
             CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(30) }, .childGap = 8, .childAlignment.y = CENTER_Y } }) {
                 lay_slider(200, 28, ID_OUT_VOL + (is_input ? 3 : 0), idx, d->muted ? 0 : vol_to_slider(d->volume), true, &rects[idx]);
@@ -178,7 +179,7 @@ static void stream_row(Ui *u, int idx, WlAudioStream *s, bool is_input, Rectangl
         lay_icon_button(32, 32, ID_APP_OUT_MUTE + (is_input ? 2 : 0), idx, dev_glyph(is_input, s->muted, s->volume), 16, true);
         CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT }, .childGap = 2 } }) {
             CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(18) }, .childAlignment.y = CENTER_Y } }) {
-                lay_label(FW_REGULAR, 12.0f, T.text, s->name[0] ? s->name : "App");
+                lay_label(FW_REGULAR, 12.0f, T.text, s->name[0] ? s->name : tr_c("kind", "App"));
             }
             if (s->title[0]) {
                 CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(14) }, .childAlignment.y = CENTER_Y } }) {
@@ -212,12 +213,12 @@ static void draw_mixer(Win *w, Ui *u, float t)
         // header
         CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(48) }, .padding = { 12, 12, 0, 0 }, .childGap = 8, .childAlignment.y = CENTER_Y } }) {
             lay_icon_button(32, 32, ID_BACK, 0, "chevron-left", 16, true);
-            lay_label(FW_SEMIBOLD, 14, T.text, "Volume mixer");
+            lay_label(FW_SEMIBOLD, 14, T.text, _("Volume mixer"));
         }
         // boost toggle
         CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(36) }, .padding = { 22, 18, 0, 0 }, .childGap = 8, .childAlignment.y = CENTER_Y } }) {
             CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT } } }) {
-                lay_label(FW_REGULAR, 11.5f, T.text2, "Allow volume above 100%");
+                lay_label(FW_REGULAR, 11.5f, T.text2, _("Allow volume above 100%"));
             }
             lay_switch(ID_BOOST, 0, cfg.volume_boost);
         }
@@ -239,32 +240,32 @@ static void draw_mixer(Win *w, Ui *u, float t)
         CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(view_h) }, .layoutDirection = TTB },
                        .clip = { .vertical = true, .childOffset = { 0, -mixer_scroll.seen } } }) {
             // Output devices
-            section_label("Output devices");
-            if (audio_state.noutputs == 0) empty_note(sys.audio[0] ? sys.audio : "No output devices");
+            section_label(_("Output devices"));
+            if (audio_state.noutputs == 0) empty_note(sys.audio[0] ? sys.audio : _("No output devices"));
             for (int i = 0; i < audio_state.noutputs; i++) device_row(u, i, &audio_state.outputs[i], false, out_dev_rect);
 
             lay_space(FIXED(0), FIXED(6));
             CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 18, 18, 0, 0 } } }) { lay_line(); }
 
             // Input devices
-            section_label("Input devices");
-            if (audio_state.ninputs == 0) empty_note("No input devices");
+            section_label(_("Input devices"));
+            if (audio_state.ninputs == 0) empty_note(_("No input devices"));
             for (int i = 0; i < audio_state.ninputs; i++) device_row(u, i, &audio_state.inputs[i], true, in_dev_rect);
 
             lay_space(FIXED(0), FIXED(6));
             CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 18, 18, 0, 0 } } }) { lay_line(); }
 
             // Output apps
-            section_label("Apps");
-            if (audio_state.nplayback == 0) empty_note("No apps playing audio");
+            section_label(_("Apps"));
+            if (audio_state.nplayback == 0) empty_note(_("No apps playing audio"));
             for (int i = 0; i < audio_state.nplayback; i++) stream_row(u, i, &audio_state.playback[i], false, app_out_rect);
 
             lay_space(FIXED(0), FIXED(6));
             CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 18, 18, 0, 0 } } }) { lay_line(); }
 
             // Input apps
-            section_label("Recording apps");
-            if (audio_state.nrecording == 0) empty_note("No apps recording audio");
+            section_label(_("Recording apps"));
+            if (audio_state.nrecording == 0) empty_note(_("No apps recording audio"));
             for (int i = 0; i < audio_state.nrecording; i++) stream_row(u, i, &audio_state.recording[i], true, app_in_rect);
             lay_space(FIXED(0), FIXED(10));
         }
@@ -314,9 +315,9 @@ static void draw_quick(Win *w, Ui *u, float t)
 
         char status[128];
         if (sys.battery >= 0)
-            snprintf(status, sizeof status, "%d%%%s", sys.battery, sys.charging ? " · Charging" : " · On battery");
+            snprintf(status, sizeof status, sys.charging ? _("%d%% · Charging") : _("%d%% · On battery"), sys.battery);
         else
-            snprintf(status, sizeof status, "%s", sys.net ? sys.net_name : "Offline");
+            snprintf(status, sizeof status, "%s", sys.net ? sys.net_name : _("Offline"));
         CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(54) }, .padding = { 24, 18, 0, 0 }, .childGap = 10,
                                    .childAlignment.y = CENTER_Y },
                        .custom = lay_decor((Decor){ .paint = paint_footer }) }) {

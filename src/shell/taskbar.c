@@ -288,8 +288,10 @@ static void widgets_island(const BarLayout *l, float height)
             if (l->widgets == 2)
                 CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(40) },
                                            .padding = { 0, 0, 6, 0 }, .childGap = 4 } }) {
-                    lay_label(FW_MEDIUM, 12, T.text, TextFormat("CPU %d%%", (int)lroundf(sys.cpu * 100)));
-                    lay_label(FW_REGULAR, 11.5f, T.text2, TextFormat("%.1f GB", sys.mem_used_gb));
+                    lay_label(FW_MEDIUM, 12, T.text, TextFormat(_("CPU %d%%"), (int)lroundf(sys.cpu * 100)));
+                    char used[16];
+                    fmt_number(used, sizeof used, 1, sys.mem_used_gb);
+                    lay_label(FW_REGULAR, 11.5f, T.text2, TextFormat(_("%s GB"), used));
                 }
         }
     }
@@ -305,7 +307,7 @@ static void search_box(void)
                        .custom = lay_decor((Decor){ .radius = 16, .fill = hot ? T.card_hover : T.field,
                                                     .border = 1, .line = T.stroke, .hit = TB_SEARCH }) }) {
             lay_glyph("search", 16, T.text);
-            lay_text(FW_REGULAR, 14, T.text2, "Search");
+            lay_text(FW_REGULAR, 14, T.text2, _("Search"));
         }
     }
 }
@@ -531,7 +533,7 @@ static const char *layout_shortcut(void)
         { "grp:alt_shift_toggle", "Alt+Shift" },   { "grp:ctrl_shift_toggle", "Ctrl+Shift" },
         { "grp:win_space_toggle", "Super+Space" }, { "grp:alt_space_toggle", "Alt+Space" },
         { "grp:ctrl_alt_toggle", "Ctrl+Alt" },     { "grp:caps_toggle", "Caps Lock" },
-        { "grp:shifts_toggle", "both Shift keys" },
+        { "grp:shifts_toggle", N_("both Shift keys") },
     };
     const char *o = getenv("XKB_DEFAULT_OPTIONS");
     for (size_t i = 0; o && i < sizeof known / sizeof *known; i++)
@@ -550,29 +552,30 @@ static const char *tooltip_text(const BarLayout *l)
         const char *name = en->app ? en->app->name : en->key;
         if (t && t->title[0]) return t->title;
         if (en->nwin <= 1) return name;
-        snprintf(buf, sizeof buf, "%s — %d windows", name, en->nwin);
+        snprintf(buf, sizeof buf, tr_n("%s — %d window", "%s — %d windows", en->nwin), name, en->nwin);
         return buf;
     }
-    case TB_START: return "Start";
-    case TB_SEARCH: return l->search == 1 ? "Search" : NULL;
-    case TB_MORE: return "More apps";
-    case TB_WIDGETS: return l->widgets == 1 ? "Widgets" : NULL;
+    case TB_START: return _("Start");
+    case TB_SEARCH: return l->search == 1 ? _("Search") : NULL;
+    case TB_MORE: return _("More apps");
+    case TB_WIDGETS: return l->widgets == 1 ? _("Widgets") : NULL;
     case TB_LAYOUT: {
         const char *keys = layout_shortcut();
         if (!keys) return wl_layout_name();
-        snprintf(buf, sizeof buf, "%s · switch with %s", wl_layout_name(), keys);
+        // i18n: a keyboard layout and the keys that change it
+        snprintf(buf, sizeof buf, _("%s · switch with %s"), wl_layout_name(), _(keys));
         return buf;
     }
     case TB_TRAY:
-        snprintf(buf, sizeof buf, "%s · %s", sys.net ? sys.net_name : "Offline",
-                 sys.has_volume ? TextFormat("Volume %d%%", (int)lroundf(sys.volume * 100)) : "No audio device");
+        snprintf(buf, sizeof buf, "%s · %s", sys.net ? sys.net_name : _("Offline"),
+                 sys.has_volume ? TextFormat(_("Volume %d%%"), (int)lroundf(sys.volume * 100)) : _("No audio device"));
         return buf;
     case TB_CLOCK: {
         time_t now = time(NULL);
         fmt_date(buf, sizeof buf, tr_c("long date", "%A, %d %B %Y"), localtime(&now));
         return buf;
     }
-    case TB_DESKTOP: return "Show desktop";
+    case TB_DESKTOP: return _("Show desktop");
     default: return NULL;
     }
 }
@@ -735,9 +738,10 @@ static void run_as_admin_app(const App *a)
         "sudo --preserve-env=WAYLAND_DISPLAY,XDG_RUNTIME_DIR,DISPLAY,XAUTHORITY sh -c \"$0\"";
     if (!strcmp(a->id, "winlose-terminal") || strstr(a->categories, "TerminalEmulator")) sudo = "sudo -i";
     else if (a->terminal) sudo = "sudo sh -c \"$0\"";
-    snprintf(cmd, sizeof cmd,
-             "exec winlose-terminal -e sh -c '%s || { printf \"\\nPress Enter to close.\"; read -r _; }' %s",
-             sudo, q);
+    char msg[200];
+    shell_quote(msg, sizeof msg, _("Press Enter to close."));
+    snprintf(cmd, sizeof cmd, "exec winlose-terminal -e sh -c '%s || { printf \"\\n%%s\" \"$1\"; read -r _; }' %s %s",
+             sudo, q, msg);
     spawn(cmd);
 }
 
@@ -791,61 +795,61 @@ static float quick_x; // where the Win+X menu opens
 static void menu_action(int id);
 
 static const struct { const char *name; long long offset; const char *label; } era_presets[] = {
-    { "Anno Domini (AD)", 0, "AD" },
-    { "Ab urbe condita (Rome)", 753, "AUC" },
-    { "Byzantine era", 5508, "AM" },
-    { "Reiwa era", -2018, "R" },
-    { "Hebrew calendar", 3760, "HE" },
-    { "Islamic calendar (Hijri)", -579, "AH" },
-    { "Persian calendar (Solar Hijri)", -622, "SH" },
-    { "Buddhist calendar (Thai)", 543, "BE" },
-    { "Ethiopian calendar", -8, "EC" },
-    { "Coptic calendar", -284, "Coptic" },
-    { "Bahá'í calendar", -1844, "B.E." },
-    { "Vikram Samvat", 57, "VS" },
-    { "Saka era", -78, "Saka" },
-    { "Kali Yuga", 3102, "KY" },
-    { "Nanakshahi calendar", -1468, "NS" },
-    { "Seleucid era", 311, "SE" },
-    { "Armenian calendar", -551, "AMT" },
-    { "French Republican calendar", -1792, "An" },
-    { "Masonic era (Anno Lucis)", 4000, "AL" },
-    { "Dangi calendar", 2333, "Dangi" },
-    { "Minguo calendar", -1911, "Minguo" },
-    { "Juche era", -1911, "Juche" },
-    { "Bengali calendar", -594, "BS" },
-    { "Malayalam calendar (Kollam)", -825, "KE" },
-    { "Burmese calendar", -638, "ME" },
-    { "Holocene calendar", 10000, "Holo" },
-    { "Unix epoch", -1970, "Unix" },
-    { "Discordian calendar (YOLD)", 1166, "YOLD" },
-    { "Assyrian calendar", 4750, "AE" },
-    { "First Olympiad (776 BC)", 776, "Olympiad" },
-    { "Roman Republic (509 BC)", 509, "Republic" },
-    { "Fall of the Western Roman Empire", -476, "Rome" },
-    { "Big Bang", 13787000000LL, "BB" },
-    { "Formation of the Solar System", 4567000000LL, "SS" },
-    { "Formation of Earth", 4540000000LL, "Earth" },
-    { "Formation of the Moon", 4510000000LL, "Moon" },
-    { "Cambrian explosion", 538800000LL, "Cambrian" },
-    { "Permian–Triassic extinction", 251900000LL, "P-T" },
-    { "Chicxulub impact (K-Pg)", 66043000LL, "K-Pg" },
-    { "Tunguska event", -1908, "Tunguska" },
-    { "Supernova 1054 (Crab Nebula)", -1054, "SN1054" },
-    { "Supernova 1572 (Tycho)", -1572, "SN1572" },
-    { "Supernova 1604 (Kepler)", -1604, "SN1604" },
+    { N_("Anno Domini (AD)"), 0, "AD" },
+    { N_("Ab urbe condita (Rome)"), 753, "AUC" },
+    { N_("Byzantine era"), 5508, "AM" },
+    { N_("Reiwa era"), -2018, "R" },
+    { N_("Hebrew calendar"), 3760, "HE" },
+    { N_("Islamic calendar (Hijri)"), -579, "AH" },
+    { N_("Persian calendar (Solar Hijri)"), -622, "SH" },
+    { N_("Buddhist calendar (Thai)"), 543, "BE" },
+    { N_("Ethiopian calendar"), -8, "EC" },
+    { N_("Coptic calendar"), -284, "Coptic" },
+    { N_("Bahá'í calendar"), -1844, "B.E." },
+    { N_("Vikram Samvat"), 57, "VS" },
+    { N_("Saka era"), -78, "Saka" },
+    { N_("Kali Yuga"), 3102, "KY" },
+    { N_("Nanakshahi calendar"), -1468, "NS" },
+    { N_("Seleucid era"), 311, "SE" },
+    { N_("Armenian calendar"), -551, "AMT" },
+    { N_("French Republican calendar"), -1792, "An" },
+    { N_("Masonic era (Anno Lucis)"), 4000, "AL" },
+    { N_("Dangi calendar"), 2333, "Dangi" },
+    { N_("Minguo calendar"), -1911, "Minguo" },
+    { N_("Juche era"), -1911, "Juche" },
+    { N_("Bengali calendar"), -594, "BS" },
+    { N_("Malayalam calendar (Kollam)"), -825, "KE" },
+    { N_("Burmese calendar"), -638, "ME" },
+    { N_("Holocene calendar"), 10000, "Holo" },
+    { N_("Unix epoch"), -1970, "Unix" },
+    { N_("Discordian calendar (YOLD)"), 1166, "YOLD" },
+    { N_("Assyrian calendar"), 4750, "AE" },
+    { N_("First Olympiad (776 BC)"), 776, "Olympiad" },
+    { N_("Roman Republic (509 BC)"), 509, "Republic" },
+    { N_("Fall of the Western Roman Empire"), -476, "Rome" },
+    { N_("Big Bang"), 13787000000LL, "BB" },
+    { N_("Formation of the Solar System"), 4567000000LL, "SS" },
+    { N_("Formation of Earth"), 4540000000LL, "Earth" },
+    { N_("Formation of the Moon"), 4510000000LL, "Moon" },
+    { N_("Cambrian explosion"), 538800000LL, "Cambrian" },
+    { N_("Permian–Triassic extinction"), 251900000LL, "P-T" },
+    { N_("Chicxulub impact (K-Pg)"), 66043000LL, "K-Pg" },
+    { N_("Tunguska event"), -1908, "Tunguska" },
+    { N_("Supernova 1054 (Crab Nebula)"), -1054, "SN1054" },
+    { N_("Supernova 1572 (Tycho)"), -1572, "SN1572" },
+    { N_("Supernova 1604 (Kepler)"), -1604, "SN1604" },
 };
 
 static void clock_era_menu(void)
 {
     MenuItem m[64];
     int n = 0;
-    m[n++] = (MenuItem){ "None", !cfg.clock_show_era ? "check" : NULL, NULL, M_CLOCK_ERA_OFF };
+    m[n++] = (MenuItem){ tr_c("era", "None"), !cfg.clock_show_era ? "check" : NULL, NULL, M_CLOCK_ERA_OFF };
     m[n++] = (MenuItem){ .separator = true };
     for (int i = 0; i < (int)(sizeof era_presets / sizeof era_presets[0]) && n < 63; i++) {
         bool on = cfg.clock_show_era && cfg.clock_year_offset == era_presets[i].offset &&
                   !strcmp(cfg.clock_era, era_presets[i].label);
-        m[n++] = (MenuItem){ era_presets[i].name, on ? "check" : NULL, NULL, M_ERA + i };
+        m[n++] = (MenuItem){ _(era_presets[i].name), on ? "check" : NULL, NULL, M_ERA + i };
     }
     menu_show(quick_x, 100000, m, n, menu_action);
 }
@@ -854,11 +858,11 @@ static void clock_era_menu(void)
 static void power_submenu(void)
 {
     MenuItem m[] = {
-        { "Sign out", "logout", NULL, M_SIGNOUT, 'i', .disabled = !shell_power_available("signout") },
-        { "Sleep", "sleep", NULL, M_SLEEP, 's', .disabled = !shell_power_available("sleep") },
-        { "Shut down", "power", NULL, M_SHUTDOWN, 'u', .disabled = !shell_power_available("shutdown") },
-        { "Restart", "restart", NULL, M_RESTART, 'r', .disabled = !shell_power_available("restart") },
-        { "Restart shell", "refresh", NULL, M_RESTART_SHELL, 'e' },
+        { _("Sign out"), "logout", NULL, M_SIGNOUT, 'i', .disabled = !shell_power_available("signout") },
+        { _("Sleep"), "sleep", NULL, M_SLEEP, 's', .disabled = !shell_power_available("sleep") },
+        { _("Shut down"), "power", NULL, M_SHUTDOWN, 'u', .disabled = !shell_power_available("shutdown") },
+        { _("Restart"), "restart", NULL, M_RESTART, 'r', .disabled = !shell_power_available("restart") },
+        { _("Restart shell"), "refresh", NULL, M_RESTART_SHELL, 'e' },
     };
     menu_show(quick_x, 100000, m, sizeof m / sizeof m[0], menu_action);
 }
@@ -1013,34 +1017,34 @@ static void app_menu(int i, float x)
     if (en->app && (njumps || ntasks)) {
         if (njumps) {
             m[n++] = (MenuItem){ .separator = true };
-            m[n++] = (MenuItem){ "Recent", NULL, NULL, 0, .disabled = true };
+            m[n++] = (MenuItem){ _("Recent"), NULL, NULL, 0, .disabled = true };
             for (int k = 0; k < njumps && n < 30; k++)
                 m[n++] = (MenuItem){ base_name(jumps[k]), "document", NULL, M_JUMP + k };
         }
         if (ntasks) {
             m[n++] = (MenuItem){ .separator = true };
-            m[n++] = (MenuItem){ "Tasks", NULL, NULL, 0, .disabled = true };
+            m[n++] = (MenuItem){ _("Tasks"), NULL, NULL, 0, .disabled = true };
             for (int k = 0; k < ntasks && n < 30; k++)
                 m[n++] = (MenuItem){ tasks[k].name, "external", NULL, M_TASK + k };
         }
     }
     m[n++] = (MenuItem){ .separator = true };
     if (en->app) {
-        m[n++] = (MenuItem){ "Run as administrator", "shield", NULL, M_ADMIN };
+        m[n++] = (MenuItem){ _("Run as administrator"), "shield", NULL, M_ADMIN };
         bool pinned = en->pinned;
-        m[n++] = pinned ? (MenuItem){ "Unpin from taskbar", "unpin", NULL, M_UNPIN }
-                        : (MenuItem){ "Pin to taskbar", "pin", NULL, M_PIN };
+        m[n++] = pinned ? (MenuItem){ _("Unpin from taskbar"), "unpin", NULL, M_UNPIN }
+                        : (MenuItem){ _("Pin to taskbar"), "pin", NULL, M_PIN };
         bool start_pinned = pins_find('a', en->app->id, NULL) >= 0;
-        m[n++] = start_pinned ? (MenuItem){ "Unpin from Start", "unpin", NULL, M_UNPIN_START }
-                              : (MenuItem){ "Pin to Start", "pin", NULL, M_PIN_START };
-        m[n++] = (MenuItem){ "Change icon…", "image", NULL, M_ICON };
-        m[n++] = (MenuItem){ "Open file location", "folder", NULL, M_LOCATION };
+        m[n++] = start_pinned ? (MenuItem){ _("Unpin from Start"), "unpin", NULL, M_UNPIN_START }
+                              : (MenuItem){ _("Pin to Start"), "pin", NULL, M_PIN_START };
+        m[n++] = (MenuItem){ _("Change icon…"), "image", NULL, M_ICON };
+        m[n++] = (MenuItem){ _("Open file location"), "folder", NULL, M_LOCATION };
         if (strncmp(en->app->id, "winlose-", 8) != 0)
-            m[n++] = (MenuItem){ "Uninstall", "trash", NULL, M_UNINSTALL, .danger = true };
+            m[n++] = (MenuItem){ _("Uninstall"), "trash", NULL, M_UNINSTALL, .danger = true };
     }
     if (en->nwin) {
         m[n++] = (MenuItem){ .separator = true };
-        m[n++] = (MenuItem){ en->nwin > 1 ? "Close all windows" : "Close window", "close", NULL, M_CLOSE,
+        m[n++] = (MenuItem){ en->nwin > 1 ? _("Close all windows") : _("Close window"), "close", NULL, M_CLOSE,
                              .danger = true };
     }
     menu_show(x - 110, 100000, m, n, menu_action);
@@ -1059,7 +1063,7 @@ static void overflow_menu(float x)
     for (int i = nshown; i < nentries && n < 16; i++, n++) {
         Entry *en = &entries[i];
         str_copy(hidden_keys[n], sizeof hidden_keys[n], en->key);
-        m[n] = (MenuItem){ en->app ? en->app->name : en->key, NULL, en->nwin ? "Open" : NULL, M_OVERFLOW + n, .icon = overflow_icon };
+        m[n] = (MenuItem){ en->app ? en->app->name : en->key, NULL, en->nwin ? _("Open") : NULL, M_OVERFLOW + n, .icon = overflow_icon };
     }
     menu_show(x - 100, 100000, m, n, menu_action);
 }
@@ -1068,16 +1072,16 @@ static void clock_menu(float x)
 {
     quick_x = x;
     MenuItem m[] = {
-        { "Adjust date and time", "clock", NULL, M_CLOCK_SETTINGS },
-        { "Copy date and time", "copy", NULL, M_CLOCK_COPY },
-        { "Copy date", "copy", NULL, M_CLOCK_COPY_DATE },
-        { "Copy time", "copy", NULL, M_CLOCK_COPY_TIME },
+        { _("Adjust date and time"), "clock", NULL, M_CLOCK_SETTINGS },
+        { _("Copy date and time"), "copy", NULL, M_CLOCK_COPY },
+        { _("Copy date"), "copy", NULL, M_CLOCK_COPY_DATE },
+        { _("Copy time"), "copy", NULL, M_CLOCK_COPY_TIME },
         { .separator = true },
-        { "24-hour clock", cfg.clock24 ? "check" : NULL, NULL, M_CLOCK_24H },
-        { "Show seconds", cfg.clock_seconds ? "check" : NULL, NULL, M_CLOCK_SECONDS },
-        { "Show date", cfg.clock_date ? "check" : NULL, NULL, M_CLOCK_DATE },
+        { _("24-hour clock"), cfg.clock24 ? "check" : NULL, NULL, M_CLOCK_24H },
+        { _("Show seconds"), cfg.clock_seconds ? "check" : NULL, NULL, M_CLOCK_SECONDS },
+        { _("Show date"), cfg.clock_date ? "check" : NULL, NULL, M_CLOCK_DATE },
         { .separator = true },
-        { "Era", "calendar", "›", M_CLOCK_ERA },
+        { _("Era"), "calendar", "›", M_CLOCK_ERA },
     };
     menu_show(x - 110, 100000, m, (int)(sizeof m / sizeof m[0]), menu_action);
 }
@@ -1085,10 +1089,10 @@ static void clock_menu(float x)
 static void bell_menu(float x)
 {
     MenuItem m[] = {
-        { cfg.dnd ? "Turn off do not disturb" : "Turn on do not disturb", cfg.dnd ? "bell" : "bell-off", NULL, M_NOTIF_DND },
-        { "Clear all notifications", "trash", NULL, M_NOTIF_CLEAR, .disabled = nnotes == 0 },
+        { cfg.dnd ? _("Turn off do not disturb") : _("Turn on do not disturb"), cfg.dnd ? "bell" : "bell-off", NULL, M_NOTIF_DND },
+        { _("Clear all notifications"), "trash", NULL, M_NOTIF_CLEAR, .disabled = nnotes == 0 },
         { .separator = true },
-        { "Notification settings", "gear", NULL, M_NOTIF_SETTINGS },
+        { _("Notification settings"), "gear", NULL, M_NOTIF_SETTINGS },
     };
     menu_show(x - 110, 100000, m, (int)(sizeof m / sizeof m[0]), menu_action);
 }
@@ -1098,16 +1102,16 @@ static void quicklink_at(float x)
 {
     quick_x = x;
     MenuItem m[] = {
-        { "System", "info", NULL, M_SYSTEM, 'y' },
-        { "Terminal", "terminal", NULL, M_TERMINAL, 'i' },
-        { "Task Manager", "cpu", NULL, M_TASKMGR, 't' },
-        { "Settings", "gear", NULL, M_SETTINGS, 'n' },
-        { "Files", "folder", NULL, M_FILES, 'e' },
-        { "Search", "search", NULL, M_SEARCH, 's' },
-        { "Run", "external", NULL, M_RUN, 'r' },
+        { _("System"), "info", NULL, M_SYSTEM, 'y' },
+        { _("Terminal"), "terminal", NULL, M_TERMINAL, 'i' },
+        { _("Task Manager"), "cpu", NULL, M_TASKMGR, 't' },
+        { _("Settings"), "gear", NULL, M_SETTINGS, 'n' },
+        { _("Files"), "folder", NULL, M_FILES, 'e' },
+        { _("Search"), "search", NULL, M_SEARCH, 's' },
+        { _("Run"), "external", NULL, M_RUN, 'r' },
         { .separator = true },
-        { "Shut down or sign out", "power", "›", M_POWER, 'u' },
-        { "Desktop", "monitor", NULL, M_SHOWDESK, 'd' },
+        { _("Shut down or sign out"), "power", "›", M_POWER, 'u' },
+        { _("Desktop"), "monitor", NULL, M_SHOWDESK, 'd' },
     };
     menu_show(x, 100000, m, sizeof m / sizeof m[0], menu_action);
 }
@@ -1213,9 +1217,9 @@ static void bar_event(Win *w, const Event *e)
         else if (h.id == TB_BELL) bell_menu(e->x);
         else if (h.id == TB_PANEL) {
             MenuItem m[] = {
-                { "Task Manager", "cpu", NULL, M_TASKMGR },
-                { "Taskbar settings", "gear", NULL, M_SETTINGS },
-                { "Show desktop", "monitor", NULL, M_SHOWDESK },
+                { _("Task Manager"), "cpu", NULL, M_TASKMGR },
+                { _("Taskbar settings"), "gear", NULL, M_SETTINGS },
+                { _("Show desktop"), "monitor", NULL, M_SHOWDESK },
             };
             menu_show(e->x - 100, 100000, m, 3, menu_action);
         }

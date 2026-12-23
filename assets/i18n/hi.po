@@ -8,6 +8,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: src/apps/app.c:154 src/shell/dialogs.c:194
+msgid "OK"
+msgstr "ठीक"
+
 #: src/apps/files.c:627 src/apps/files.c:979
 msgctxt "file time"
 msgid "%d.%m.%Y %H:%M"
@@ -35,6 +39,71 @@ msgstr "सिस्टम की भाषा का उपयोग करे�
 #: src/apps/settings.c:1079 src/apps/settings.c:1080
 msgid "Other apps started from the desktop use this language too."
 msgstr "डेस्कटॉप से शुरू किए गए अन्य ऐप भी इसी भाषा का उपयोग करते हैं।"
+
+#: src/audio.c:538 src/audio.c:678
+msgid "Stream %u"
+msgstr "स्ट्रीम %u"
+
+#: src/audio.c:568
+msgid "Recording %u"
+msgstr "रिकॉर्डिंग %u"
+
+#: src/audio.c:746
+msgid "ALSA output"
+msgstr "ALSA आउटपुट"
+
+#: src/audio.c:770
+msgid "JACK, on a device without a mixer"
+msgstr "JACK, बिना मिक्सर वाले डिवाइस पर"
+
+#: src/audio.c:781
+msgid "Default output"
+msgstr "डिफ़ॉल्ट आउटपुट"
+
+#: src/audio.c:786
+msgid "Install alsa-utils to control ALSA and JACK volume"
+msgstr "ALSA और JACK का वॉल्यूम नियंत्रित करने के लिए alsa-utils इंस्टॉल करें"
+
+#: src/config.c:272 src/shell/start.c:67 src/shell/start.c:71
+msgid "Settings"
+msgstr "सेटिंग्स"
+
+#: src/config.c:273
+msgid "File Explorer"
+msgstr "फ़ाइल एक्सप्लोरर"
+
+#: src/config.c:274 src/shell/start.c:67 src/shell/start.c:71
+msgid "Documents"
+msgstr "दस्तावेज़"
+
+#: src/config.c:275
+msgid "Downloads"
+msgstr "डाउनलोड"
+
+#: src/config.c:276 src/shell/start.c:74
+msgid "Music"
+msgstr "संगीत"
+
+#: src/config.c:277
+msgid "Pictures"
+msgstr "चित्र"
+
+#: src/config.c:278 src/shell/start.c:74
+msgid "Videos"
+msgstr "वीडियो"
+
+#: src/config.c:279 src/shell/widgets.c:120
+msgid "Network"
+msgstr "नेटवर्क"
+
+#: src/config.c:280
+msgid "Personal folder"
+msgstr "निजी फ़ोल्डर"
+
+#: src/fileclip.c:235
+msgctxt "file name suffix"
+msgid "Copy"
+msgstr "प्रतिलिपि"
 
 #: src/format.c:11
 msgctxt "month"
@@ -339,6 +408,64 @@ msgctxt "size"
 msgid "TB"
 msgstr "TB"
 
+#: src/icons.c:1487
+msgid "There is no file %s."
+msgstr "%s नाम की कोई फ़ाइल नहीं है।"
+
+#: src/icons.c:1491
+msgid "Cannot write to %s."
+msgstr "%s में लिखा नहीं जा सकता।"
+
+#: src/icons.c:1519
+msgid "Installed %s."
+msgstr "%s इंस्टॉल हो गई।"
+
+#: src/icons.c:1520
+msgid "Installed %s and %d more."
+msgid_plural "Installed %s and %d more."
+msgstr[0] "%s और %d अन्य थीम इंस्टॉल हुई।"
+msgstr[1] "%s और %d अन्य थीम इंस्टॉल हुईं।"
+
+#: src/icons.c:1523
+msgid "That theme is already installed."
+msgstr "वह थीम पहले से इंस्टॉल है।"
+
+#: src/icons.c:1524
+msgid "tar or unzip could not open this file."
+msgstr "tar या unzip इस फ़ाइल को खोल नहीं सके।"
+
+#: src/icons.c:1525
+msgid "There is no icon theme (a folder with index.theme) in this archive."
+msgstr "इस आर्काइव में कोई आइकन थीम (index.theme वाला फ़ोल्डर) नहीं है।"
+
+#: src/pins.c:158 src/shell/desktop.c:270
+msgid "Computer"
+msgstr "यह पीसी"
+
+#: src/pins.c:253 src/pins.c:299
+msgid "Folder"
+msgstr "फ़ोल्डर"
+
+#: src/shell/center.c:82 src/shell/toast.c:171
+msgid "Notification"
+msgstr "सूचना"
+
+#: src/shell/center.c:115 src/shell/start.c:2355
+msgid "Notifications"
+msgstr "सूचनाएँ"
+
+#: src/shell/center.c:122 src/shell/clipboard.c:420 src/shell/clipboard_x11.c:88
+msgid "Clear all"
+msgstr "सभी साफ़ करें"
+
+#: src/shell/center.c:131
+msgid "Do not disturb is on"
+msgstr "परेशान न करें चालू है"
+
+#: src/shell/center.c:131
+msgid "No new notifications"
+msgstr "कोई नई सूचना नहीं"
+
 #: src/shell/center.c:207
 msgctxt "calendar heading"
 msgid "%A, %B %d"
@@ -349,56 +476,1231 @@ msgctxt "calendar month"
 msgid "%1$s %2$d"
 msgstr "%1$s %2$d"
 
-#: src/shell/start.c:605 src/util.c:459
+#: src/shell/clipboard.c:366 src/shell/clipboard_x11.c:80
+msgid "Picture"
+msgstr "चित्र"
+
+#: src/shell/clipboard.c:414 src/shell/clipboard_x11.c:76
+msgid "Clipboard"
+msgstr "क्लिपबोर्ड"
+
+#: src/shell/clipboard.c:431
+msgid "Nothing here yet"
+msgstr "अभी यहाँ कुछ नहीं है"
+
+#: src/shell/clipboard.c:432
+msgid "What you copy appears here to paste again."
+msgstr "आप जो कॉपी करते हैं वह दोबारा पेस्ट करने के लिए यहाँ दिखता है।"
+
+#: src/shell/clipboard_x11.c:77
+msgid "Copy something to see it here."
+msgstr "यहाँ देखने के लिए कुछ कॉपी करें।"
+
+#: src/shell/clipboard_x11.c:84
+msgid "(empty)"
+msgstr "(खाली)"
+
+#: src/shell/desktop.c:272
+msgid "Trash"
+msgstr "रीसायकल बिन"
+
+#. what dropping the dragged icons on a folder would do
+#: src/shell/desktop.c:436
+msgid "+ Copy to %s"
+msgstr "+ %s में कॉपी करें"
+
+#. what dropping the dragged icons on a folder would do
+#: src/shell/desktop.c:436
+msgid "→ Move to %s"
+msgstr "→ %s में ले जाएँ"
+
+#: src/shell/desktop.c:563 src/shell/desktop.c:676 src/shell/desktop.c:708
+msgid "Desktop"
+msgstr "डेस्कटॉप"
+
+#: src/shell/desktop.c:563
+msgid "Couldn't rename"
+msgstr "नाम नहीं बदला जा सका"
+
+#: src/shell/desktop.c:580
+msgid "Names can't be empty or contain \"/\"."
+msgstr "नाम खाली नहीं हो सकता और उसमें \"/\" नहीं हो सकता।"
+
+#: src/shell/desktop.c:581
+msgid "An item with that name already exists."
+msgstr "इस नाम का आइटम पहले से मौजूद है।"
+
+#: src/shell/desktop.c:661 src/shell/desktop.c:661 src/shell/desktop.c:662
+msgid "Pasted image"
+msgstr "पेस्ट किया गया चित्र"
+
+#: src/shell/desktop.c:663 src/shell/desktop.c:664 src/shell/desktop.c:664
+msgid "Pasted text"
+msgstr "पेस्ट किया गया टेक्स्ट"
+
+#: src/shell/desktop.c:676 src/shell/desktop.c:710
+msgid "Couldn't paste"
+msgstr "पेस्ट नहीं हो सका"
+
+#: src/shell/desktop.c:676
+msgid "The clipboard contents couldn't be saved."
+msgstr "क्लिपबोर्ड की सामग्री सहेजी नहीं जा सकी।"
+
+#: src/shell/desktop.c:708
+msgid "Can't paste here"
+msgstr "यहाँ पेस्ट नहीं किया जा सकता"
+
+#: src/shell/desktop.c:708
+msgid "A folder can't be pasted into itself."
+msgstr "किसी फ़ोल्डर को उसी के अंदर पेस्ट नहीं किया जा सकता।"
+
+#: src/shell/desktop.c:710
+msgid "The copied files are no longer there."
+msgstr "कॉपी की गई फ़ाइलें अब वहाँ नहीं हैं।"
+
+#: src/shell/desktop.c:749 src/shell/desktop.c:854
+msgid "New folder"
+msgstr "नया फ़ोल्डर"
+
+#: src/shell/desktop.c:752 src/shell/desktop.c:855
+msgid "New text document"
+msgstr "नया टेक्स्ट दस्तावेज़"
+
+#: src/shell/desktop.c:801
+msgid "Size: %s"
+msgstr "आकार: %s"
+
+#: src/shell/desktop.c:803 src/shell/desktop.c:841
+msgid "Properties"
+msgstr "गुण"
+
+#: src/shell/desktop.c:817 src/shell/start.c:1458 src/shell/start.c:1469
+msgid "Open"
+msgstr "खोलें"
+
+#: src/shell/desktop.c:818 src/shell/desktop.c:856
+msgid "Open in Terminal"
+msgstr "टर्मिनल में खोलें"
+
+#: src/shell/desktop.c:821
+msgid "Cut"
+msgstr "काटें"
+
+#: src/shell/desktop.c:822
+msgid "Copy"
+msgstr "कॉपी करें"
+
+#: src/shell/desktop.c:824 src/shell/start.c:1459
+msgid "Rename"
+msgstr "नाम बदलें"
+
+#: src/shell/desktop.c:825
+msgid "Move to Trash"
+msgstr "रीसायकल बिन में ले जाएँ"
+
+#: src/shell/desktop.c:829
+msgid "Empty Trash"
+msgstr "रीसायकल बिन खाली करें"
+
+#: src/shell/desktop.c:837 src/shell/start.c:1473 src/shell/start.c:1477
+msgid "Unpin from Start"
+msgstr "प्रारंभ से अनपिन करें"
+
+#: src/shell/desktop.c:838 src/shell/start.c:1474 src/shell/start.c:1542
+msgid "Pin to Start"
+msgstr "प्रारंभ में पिन करें"
+
+#: src/shell/desktop.c:840 src/shell/start.c:1491 src/shell/taskbar.c:1040
+msgid "Change icon…"
+msgstr "आइकन बदलें…"
+
+#: src/shell/desktop.c:846
+msgid "Large icons"
+msgstr "बड़े आइकन"
+
+#: src/shell/desktop.c:847
+msgid "Medium icons"
+msgstr "मध्यम आइकन"
+
+#: src/shell/desktop.c:848
+msgid "Small icons"
+msgstr "छोटे आइकन"
+
+#: src/shell/desktop.c:850
+msgid "Sort by name"
+msgstr "नाम के अनुसार क्रमबद्ध करें"
+
+#: src/shell/desktop.c:851
+msgid "Refresh"
+msgstr "रीफ़्रेश करें"
+
+#: src/shell/desktop.c:853
+msgid "Paste"
+msgstr "पेस्ट करें"
+
+#: src/shell/desktop.c:858
+msgid "Next wallpaper"
+msgstr "अगला वॉलपेपर"
+
+#: src/shell/desktop.c:859 src/shell/start.c:84
+msgid "Display settings"
+msgstr "प्रदर्शन सेटिंग्स"
+
+#: src/shell/desktop.c:860
+msgid "Personalize"
+msgstr "वैयक्तिकृत करें"
+
+#: src/shell/dialogs.c:115
+msgid "Cannot find \"%.80s\". Check the name and try again."
+msgstr "\"%.80s\" नहीं मिला। नाम जाँचें और फिर से कोशिश करें।"
+
+#: src/shell/dialogs.c:152
+msgid "Type the name of a program, folder, document or web address, and it will be opened for you."
+msgstr "प्रोग्राम, फ़ोल्डर, दस्तावेज़ या वेब पते का नाम लिखें, वह आपके लिए खोल दिया जाएगा।"
+
+#: src/shell/dialogs.c:171 src/shell/start.c:96 src/shell/taskbar.c:1111
+msgid "Run"
+msgstr "चलाएँ"
+
+#: src/shell/dialogs.c:180 src/shell/dialogs.c:181
+msgid "Open:"
+msgstr "खोलें:"
+
+#: src/shell/dialogs.c:195 src/shell/dialogs.c:265 src/shell/start.c:1375
+msgid "Cancel"
+msgstr "रद्द करें"
+
+#: src/shell/dialogs.c:239 src/shell/start.c:102 src/shell/start.c:2779
+msgid "Lock"
+msgstr "लॉक करें"
+
+#: src/shell/dialogs.c:239 src/shell/start.c:107 src/shell/start.c:2780
+msgid "Sign out"
+msgstr "साइन आउट करें"
+
+#: src/shell/dialogs.c:239 src/shell/taskbar.c:1107 src/shell/taskbar.c:1220
+msgid "Task Manager"
+msgstr "कार्य प्रबंधक"
+
+#: src/shell/dialogs.c:295 src/shell/start.c:103 src/shell/start.c:2798
+msgid "Sleep"
+msgstr "स्लीप"
+
+#: src/shell/dialogs.c:296 src/shell/start.c:106 src/shell/start.c:2799
+msgid "Shut down"
+msgstr "शट डाउन"
+
+#: src/shell/dialogs.c:297 src/shell/start.c:104 src/shell/start.c:2800
+msgid "Restart"
+msgstr "पुनः प्रारंभ करें"
+
+#: src/shell/main.c:246 src/shell/taskbar.c:1105
+msgid "System"
+msgstr "सिस्टम"
+
+#: src/shell/main.c:246
+msgid "Not available on this system"
+msgstr "इस सिस्टम पर उपलब्ध नहीं"
+
+#: src/shell/main.c:247
+msgid "Install swaylock to lock the screen."
+msgstr "स्क्रीन लॉक करने के लिए swaylock इंस्टॉल करें।"
+
+#: src/shell/main.c:247
+msgid "This session has no system service for that."
+msgstr "इस सत्र में इसके लिए कोई सिस्टम सेवा नहीं है।"
+
+#: src/shell/main.c:488
+msgid "Welcome to Winlose13"
+msgstr "Winlose13 में आपका स्वागत है"
+
+#: src/shell/main.c:489
+msgid "Press Super for Start, Super+E for Files and Super+Z for snap layouts."
+msgstr "प्रारंभ के लिए Super, फ़ाइलों के लिए Super+E और स्नैप लेआउट के लिए Super+Z दबाएँ।"
+
+#: src/shell/quick.c:105 src/sys.c:120
+msgid "Wi-Fi"
+msgstr "वाई-फ़ाई"
+
+#: src/shell/quick.c:105
+msgid "Bluetooth"
+msgstr "ब्लूटूथ"
+
+#: src/shell/quick.c:105
+msgid "Airplane mode"
+msgstr "हवाई जहाज़ मोड"
+
+#: src/shell/quick.c:105
+msgid "Night light"
+msgstr "नाइट लाइट"
+
+#: src/shell/quick.c:106 src/shell/start.c:95
+msgid "Dark mode"
+msgstr "डार्क मोड"
+
+#: src/shell/quick.c:106
+msgid "Focus"
+msgstr "फ़ोकस"
+
+#: src/shell/quick.c:163
+msgid "Device"
+msgstr "डिवाइस"
+
+#: src/shell/quick.c:182 src/shell/start.c:2040
+msgctxt "kind"
+msgid "App"
+msgstr "ऐप"
+
+#: src/shell/quick.c:216
+msgid "Volume mixer"
+msgstr "वॉल्यूम मिक्सर"
+
+#: src/shell/quick.c:221
+msgid "Allow volume above 100%"
+msgstr "100% से अधिक वॉल्यूम की अनुमति दें"
+
+#: src/shell/quick.c:243
+msgid "Output devices"
+msgstr "आउटपुट डिवाइस"
+
+#: src/shell/quick.c:244
+msgid "No output devices"
+msgstr "कोई आउटपुट डिवाइस नहीं"
+
+#: src/shell/quick.c:251
+msgid "Input devices"
+msgstr "इनपुट डिवाइस"
+
+#: src/shell/quick.c:252
+msgid "No input devices"
+msgstr "कोई इनपुट डिवाइस नहीं"
+
+#: src/shell/quick.c:259 src/shell/start.c:67 src/shell/start.c:71
+msgid "Apps"
+msgstr "ऐप्स"
+
+#: src/shell/quick.c:260
+msgid "No apps playing audio"
+msgstr "कोई ऐप ऑडियो नहीं चला रहा"
+
+#: src/shell/quick.c:267
+msgid "Recording apps"
+msgstr "रिकॉर्ड कर रहे ऐप्स"
+
+#: src/shell/quick.c:268
+msgid "No apps recording audio"
+msgstr "कोई ऐप ऑडियो रिकॉर्ड नहीं कर रहा"
+
+#: src/shell/quick.c:318
+msgid "%d%% · Charging"
+msgstr "%d%% · चार्ज हो रहा है"
+
+#: src/shell/quick.c:318
+msgid "%d%% · On battery"
+msgstr "%d%% · बैटरी पर"
+
+#: src/shell/quick.c:320 src/shell/taskbar.c:570 src/shell/widgets.c:122
+msgid "Offline"
+msgstr "ऑफ़लाइन"
+
+#: src/shell/snap.c:206 src/shell/snap_x11.c:141 src/shell/start.c:100
+msgid "Snap layouts"
+msgstr "स्नैप लेआउट"
+
+#: src/shell/snap.c:223 src/shell/snap_x11.c:153
+msgid "Maximize"
+msgstr "अधिकतम करें"
+
+#: src/shell/snap.c:228 src/shell/snap_x11.c:157
+msgid "Open a window first, then press Super+Z."
+msgstr "पहले कोई विंडो खोलें, फिर Super+Z दबाएँ।"
+
+#: src/shell/start.c:67
+msgid "Best match"
+msgstr "सर्वश्रेष्ठ मिलान"
+
+#: src/shell/start.c:68
+msgid "Commands"
+msgstr "कमांड"
+
+#: src/shell/start.c:68 src/shell/start.c:71
+msgid "Web"
+msgstr "वेब"
+
+#: src/shell/start.c:71 src/shell/start.c:1927
+msgid "All"
+msgstr "सभी"
+
+#: src/shell/start.c:72 src/shell/start.c:1920
+msgid "More"
+msgstr "अधिक"
+
+#: src/shell/start.c:74
+msgid "Folders"
+msgstr "फ़ोल्डर"
+
+#: src/shell/start.c:74
+msgid "Photos"
+msgstr "फ़ोटो"
+
+#: src/shell/start.c:85
+msgid "screen resolution scale brightness sound volume network wi-fi bluetooth devices"
+msgstr "स्क्रीन रिज़ॉल्यूशन स्केल चमक ध्वनि वॉल्यूम नेटवर्क वाई-फ़ाई ब्लूटूथ डिवाइस"
+
+#: src/shell/start.c:86
+msgid "Personalization"
+msgstr "वैयक्तिकरण"
+
+#: src/shell/start.c:87
+msgid "theme accent color colour background wallpaper picture"
+msgstr "थीम एक्सेंट रंग पृष्ठभूमि वॉलपेपर चित्र"
+
+#: src/shell/start.c:88
+msgid "Icon settings"
+msgstr "आइकन सेटिंग्स"
+
+#: src/shell/start.c:88
+msgid "icon theme change folder trash desktop size symbols"
+msgstr "आइकन थीम बदलें फ़ोल्डर रीसायकल बिन डेस्कटॉप आकार प्रतीक"
+
+#: src/shell/start.c:89 src/shell/taskbar.c:1221
+msgid "Taskbar settings"
+msgstr "टास्कबार सेटिंग्स"
+
+#: src/shell/start.c:90
+msgid "alignment search task view widgets clock 24-hour"
+msgstr "संरेखण खोज कार्य दृश्य विजेट घड़ी 24-घंटे"
+
+#: src/shell/start.c:91 src/shell/start.c:1940 src/shell/start.c:2859
+msgid "Start settings"
+msgstr "प्रारंभ सेटिंग्स"
+
+#: src/shell/start.c:92
+msgid "menu pinned recent recommended all apps size folders phone power"
+msgstr "मेनू पिन हाल अनुशंसित सभी ऐप आकार फ़ोल्डर फ़ोन पावर"
+
+#: src/shell/start.c:93 src/shell/taskbar.c:1095
+msgid "Notification settings"
+msgstr "सूचना सेटिंग्स"
+
+#: src/shell/start.c:93
+msgid "do not disturb focus alerts"
+msgstr "परेशान न करें फ़ोकस अलर्ट"
+
+#: src/shell/start.c:94
+msgid "About your PC"
+msgstr "आपके पीसी के बारे में"
+
+#: src/shell/start.c:94
+msgid "system information version processor memory"
+msgstr "सिस्टम जानकारी संस्करण प्रोसेसर मेमोरी"
+
+#: src/shell/start.c:95
+msgid "light theme night"
+msgstr "लाइट थीम रात"
+
+#: src/shell/start.c:96
+msgid "command execute"
+msgstr "कमांड चलाएँ"
+
+#: src/shell/start.c:97
+msgid "Clipboard history"
+msgstr "क्लिपबोर्ड इतिहास"
+
+#: src/shell/start.c:97
+msgid "copy paste"
+msgstr "कॉपी पेस्ट"
+
+#: src/shell/start.c:98
+msgid "Screenshot"
+msgstr "स्क्रीनशॉट"
+
+#: src/shell/start.c:98
+msgid "snipping tool capture print screen"
+msgstr "स्निपिंग टूल कैप्चर प्रिंट स्क्रीन"
+
+#: src/shell/start.c:99
+msgid "Task view"
+msgstr "कार्य दृश्य"
+
+#: src/shell/start.c:99
+msgid "windows overview switch"
+msgstr "विंडो अवलोकन स्विच"
+
+#: src/shell/start.c:100
+msgid "arrange windows"
+msgstr "विंडो व्यवस्थित करें"
+
+#: src/shell/start.c:101 src/shell/taskbar.c:578 src/shell/taskbar.c:1222
+msgid "Show desktop"
+msgstr "डेस्कटॉप दिखाएँ"
+
+#: src/shell/start.c:101
+msgid "minimize hide windows"
+msgstr "विंडो छोटा करें छिपाएँ"
+
+#: src/shell/start.c:102
+msgid "screen"
+msgstr "स्क्रीन"
+
+#: src/shell/start.c:103
+msgid "suspend"
+msgstr "निलंबित"
+
+#: src/shell/start.c:104
+msgid "reboot"
+msgstr "रीबूट"
+
+#: src/shell/start.c:105 src/shell/start.c:2801 src/shell/taskbar.c:865
+msgid "Restart shell"
+msgstr "शेल पुनः प्रारंभ करें"
+
+#: src/shell/start.c:105
+msgid "shell panel"
+msgstr "शेल पैनल"
+
+#: src/shell/start.c:106
+msgid "turn off poweroff"
+msgstr "बंद करें पावर ऑफ़"
+
+#: src/shell/start.c:107
+msgid "log off"
+msgstr "लॉग ऑफ़"
+
+#: src/shell/start.c:486
+msgid "Accessibility"
+msgstr "सुलभता"
+
+#: src/shell/start.c:486
+msgid "Creativity"
+msgstr "रचनात्मकता"
+
+#: src/shell/start.c:486
+msgid "Developer tools"
+msgstr "डेवलपर टूल"
+
+#: src/shell/start.c:486
+msgid "Entertainment"
+msgstr "मनोरंजन"
+
+#: src/shell/start.c:486
+msgid "Games"
+msgstr "गेम"
+
+#: src/shell/start.c:487
+msgid "Information & reading"
+msgstr "जानकारी और पठन"
+
+#: src/shell/start.c:487
+msgid "Productivity"
+msgstr "उत्पादकता"
+
+#: src/shell/start.c:487
+msgid "Social"
+msgstr "सामाजिक"
+
+#: src/shell/start.c:487
+msgid "Utilities & tools"
+msgstr "उपयोगिताएँ और टूल"
+
+#: src/shell/start.c:487
+msgid "Other"
+msgstr "अन्य"
+
+#: src/shell/start.c:607 src/util.c:459
 msgid "Just now"
 msgstr "अभी"
 
-#: src/shell/start.c:609
+#: src/shell/start.c:611
 msgid "%lldm ago"
 msgstr "%lld मिनट पहले"
 
-#: src/shell/start.c:619
+#: src/shell/start.c:621
 msgid "%lldh ago"
 msgstr "%lld घंटे पहले"
 
-#: src/shell/start.c:620
+#: src/shell/start.c:622
 msgid "Yesterday at %s"
 msgstr "कल %s बजे"
 
 #. a weekday and a time, such as "Tuesday at 02:16"
-#: src/shell/start.c:625
+#: src/shell/start.c:627
 msgid "%s at %s"
 msgstr "%s %s बजे"
 
-#: src/shell/start.c:627
+#: src/shell/start.c:629
 msgctxt "date"
 msgid "%-d %B"
 msgstr "%-d %B"
 
-#: src/shell/start.c:627
+#: src/shell/start.c:629
 msgctxt "date"
 msgid "%-d %B %Y"
 msgstr "%-d %B %Y"
 
-#: src/shell/taskbar.c:395
+#: src/shell/start.c:705 src/shell/start.c:1361 src/shell/taskbar.c:558
+msgid "Start"
+msgstr "प्रारंभ"
+
+#: src/shell/start.c:705
+msgid "No web browser"
+msgstr "कोई वेब ब्राउज़र नहीं"
+
+#: src/shell/start.c:705
+msgid "Install xdg-utils and a browser to open links."
+msgstr "लिंक खोलने के लिए xdg-utils और एक ब्राउज़र इंस्टॉल करें।"
+
+#: src/shell/start.c:1224 src/shell/taskbar.c:742
+msgid "Press Enter to close."
+msgstr "बंद करने के लिए Enter दबाएँ।"
+
+#: src/shell/start.c:1359
+msgid "%s is no longer listed. Show it again in Settings > Start."
+msgstr "%s अब सूची में नहीं है। इसे सेटिंग्स > प्रारंभ में फिर दिखाएँ।"
+
+#: src/shell/start.c:1361
+msgid "Hidden from Start"
+msgstr "प्रारंभ से छिपाया गया"
+
+#: src/shell/start.c:1370
+msgid "Uninstall %s?"
+msgstr "%s अनइंस्टॉल करें?"
+
+#: src/shell/start.c:1374 src/shell/start.c:1495 src/shell/start.c:1549
+msgid "Uninstall"
+msgstr "अनइंस्टॉल करें"
+
+#: src/shell/start.c:1463 src/shell/start.c:1920 src/shell/start.c:1952
+msgid "Recent"
+msgstr "हाल के"
+
+#: src/shell/start.c:1465 src/shell/taskbar.c:1026
+msgid "Tasks"
+msgstr "कार्य"
+
+#: src/shell/start.c:1470 src/shell/start.c:1539 src/shell/taskbar.c:1033
+msgid "Run as administrator"
+msgstr "व्यवस्थापक के रूप में चलाएँ"
+
+#: src/shell/start.c:1476
+msgid "Ungroup"
+msgstr "अनग्रुप करें"
+
+#: src/shell/start.c:1481
+msgid "Move to front"
+msgstr "सबसे आगे ले जाएँ"
+
+#: src/shell/start.c:1482
+msgid "Move left"
+msgstr "बाएँ ले जाएँ"
+
+#: src/shell/start.c:1485
+msgid "Move right"
+msgstr "दाएँ ले जाएँ"
+
+#: src/shell/start.c:1486
+msgid "Remove from folder"
+msgstr "फ़ोल्डर से निकालें"
+
+#: src/shell/start.c:1489 src/shell/start.c:1546 src/shell/taskbar.c:1035
+msgid "Unpin from taskbar"
+msgstr "टास्कबार से अनपिन करें"
+
+#: src/shell/start.c:1490 src/shell/start.c:1547 src/shell/taskbar.c:1036
+msgid "Pin to taskbar"
+msgstr "टास्कबार में पिन करें"
+
+#: src/shell/start.c:1492 src/shell/start.c:1498 src/shell/start.c:1540
+msgid "Open file location"
+msgstr "फ़ाइल का स्थान खोलें"
+
+#: src/shell/start.c:1494
+msgid "Hide from Start"
+msgstr "प्रारंभ से छिपाएँ"
+
+#: src/shell/start.c:1499 src/shell/start.c:1543
+msgid "Copy path"
+msgstr "पथ कॉपी करें"
+
+#: src/shell/start.c:1501 src/shell/start.c:1544
+msgid "Copy link"
+msgstr "लिंक कॉपी करें"
+
+#: src/shell/start.c:1502
+msgid "Remove from list"
+msgstr "सूची से हटाएँ"
+
+#: src/shell/start.c:1531
+msgid "Copy result"
+msgstr "परिणाम कॉपी करें"
+
+#: src/shell/start.c:1535
+msgctxt "action"
+msgid "Run"
+msgstr "चलाएँ"
+
+#: src/shell/start.c:1535
+msgid "Search in the browser"
+msgstr "ब्राउज़र में खोजें"
+
+#: src/shell/start.c:1548
+msgid "Change icon"
+msgstr "आइकन बदलें"
+
+#: src/shell/start.c:1683
+msgid "Recently added"
+msgstr "हाल ही में जोड़ा गया"
+
+#: src/shell/start.c:1800
+msgid "New"
+msgstr "नया"
+
+#: src/shell/start.c:1814
+msgid "Most used"
+msgstr "सबसे अधिक उपयोग किए गए"
+
+#: src/shell/start.c:1877
+msgid "Pinned"
+msgstr "पिन किए गए"
+
+#: src/shell/start.c:1877
+msgid "Show less"
+msgstr "कम दिखाएँ"
+
+#: src/shell/start.c:1877
+msgid "Show all"
+msgstr "सभी दिखाएँ"
+
+#: src/shell/start.c:1883
+msgid "Drop here to pin."
+msgstr "पिन करने के लिए यहाँ छोड़ें।"
+
+#: src/shell/start.c:1927
+msgid "View: Grid"
+msgstr "दृश्य: ग्रिड"
+
+#: src/shell/start.c:1927
+msgid "View: List"
+msgstr "दृश्य: सूची"
+
+#: src/shell/start.c:1927
+msgid "View: Category"
+msgstr "दृश्य: श्रेणी"
+
+#: src/shell/start.c:1937
+msgid "Nothing to show yet: pin apps from search, or turn on All."
+msgstr "अभी दिखाने को कुछ नहीं: खोज से ऐप पिन करें या \"सभी\" चालू करें।"
+
+#: src/shell/start.c:1938
+msgid "All of Start's sections are turned off."
+msgstr "प्रारंभ के सभी अनुभाग बंद हैं।"
+
+#: src/shell/start.c:1952
+msgid "Back"
+msgstr "वापस"
+
+#: src/shell/start.c:1954
+msgid "Nothing here yet."
+msgstr "अभी यहाँ कुछ नहीं है।"
+
+#: src/shell/start.c:1976
+msgid "Recent searches"
+msgstr "हाल की खोजें"
+
+#: src/shell/start.c:1993
+msgid "Top apps"
+msgstr "शीर्ष ऐप"
+
+#: src/shell/start.c:2041
+msgctxt "kind"
+msgid "System"
+msgstr "सिस्टम"
+
+#: src/shell/start.c:2042
+msgctxt "kind"
+msgid "Folder"
+msgstr "फ़ोल्डर"
+
+#: src/shell/start.c:2042
+msgctxt "kind"
+msgid "File"
+msgstr "फ़ाइल"
+
+#: src/shell/start.c:2043
+msgid "Calculator"
+msgstr "कैलकुलेटर"
+
+#: src/shell/start.c:2044
+msgid "Website"
+msgstr "वेबसाइट"
+
+#: src/shell/start.c:2045
+msgid "Search the web"
+msgstr "वेब पर खोजें"
+
+#: src/shell/start.c:2046
+msgid "Command line"
+msgstr "कमांड लाइन"
+
+#: src/shell/start.c:2117
+msgid "Location"
+msgstr "स्थान"
+
+#: src/shell/start.c:2118
+msgid "Modified"
+msgstr "संशोधित"
+
+#: src/shell/start.c:2119
+msgid "Size"
+msgstr "आकार"
+
+#: src/shell/start.c:2168
+msgid "No results for \"%s\""
+msgstr "\"%s\" के लिए कोई परिणाम नहीं"
+
+#: src/shell/start.c:2268 src/shell/widgets.c:120
+msgid "Power"
+msgstr "पावर"
+
+#: src/shell/start.c:2269 src/shell/start.c:2326
+msgid "Mobile device"
+msgstr "मोबाइल डिवाइस"
+
+#: src/shell/start.c:2270
+msgid "Account"
+msgstr "खाता"
+
+#: src/shell/start.c:2328
+msgid "Looking for your phone…"
+msgstr "आपका फ़ोन खोजा जा रहा है…"
+
+#: src/shell/start.c:2329
+msgid "Not reachable"
+msgstr "पहुँच से बाहर"
+
+#: src/shell/start.c:2330
+msgid "Connected"
+msgstr "कनेक्टेड"
+
+#: src/shell/start.c:2332
+msgid "Connected · %d%%, charging"
+msgstr "कनेक्टेड · %d%%, चार्ज हो रहा है"
+
+#: src/shell/start.c:2332
+msgid "Connected · %d%%"
+msgstr "कनेक्टेड · %d%%"
+
+#: src/shell/start.c:2343
+msgid "No phone is paired yet. Install KDE Connect on your phone and pair it with this PC."
+msgstr "अभी कोई फ़ोन पेयर नहीं है। अपने फ़ोन पर KDE Connect इंस्टॉल करें और इस पीसी से पेयर करें।"
+
+#: src/shell/start.c:2347
+msgid "Ring phone"
+msgstr "फ़ोन बजाएँ"
+
+#: src/shell/start.c:2348
+msgid "Messages"
+msgstr "संदेश"
+
+#: src/shell/start.c:2349
+msgid "Send clipboard"
+msgstr "क्लिपबोर्ड भेजें"
+
+#: src/shell/start.c:2351
+msgid "Open KDE Connect"
+msgstr "KDE Connect खोलें"
+
+#: src/shell/start.c:2496
+msgid "Search for apps, settings and documents"
+msgstr "ऐप, सेटिंग्स और दस्तावेज़ खोजें"
+
+#: src/shell/start.c:2723
+msgid "Category"
+msgstr "श्रेणी"
+
+#: src/shell/start.c:2724
+msgid "Grid"
+msgstr "ग्रिड"
+
+#: src/shell/start.c:2725
+msgid "List"
+msgstr "सूची"
+
+#: src/shell/start.c:2778
+msgid "Change account settings"
+msgstr "खाता सेटिंग्स बदलें"
+
+#: src/shell/start.c:2781
+msgid "Switch user"
+msgstr "उपयोगकर्ता बदलें"
+
+#: src/shell/taskbar.c:291
+msgid "CPU %d%%"
+msgstr "CPU %d%%"
+
+#: src/shell/taskbar.c:294
+msgid "%s GB"
+msgstr "%s GB"
+
+#: src/shell/taskbar.c:310 src/shell/taskbar.c:559 src/shell/taskbar.c:1110
+msgid "Search"
+msgstr "खोजें"
+
+#: src/shell/taskbar.c:397
 msgctxt "taskbar date"
 msgid "%d.%m.%Y"
 msgstr "%d-%m-%Y"
 
-#: src/shell/taskbar.c:572
+#: src/shell/taskbar.c:536
+msgid "both Shift keys"
+msgstr "दोनों Shift कुंजियाँ"
+
+#: src/shell/taskbar.c:555
+msgid "%s — %d window"
+msgid_plural "%s — %d windows"
+msgstr[0] "%s — %d विंडो"
+msgstr[1] "%s — %d विंडो"
+
+#: src/shell/taskbar.c:560
+msgid "More apps"
+msgstr "और ऐप"
+
+#: src/shell/taskbar.c:561
+msgid "Widgets"
+msgstr "विजेट"
+
+#. a keyboard layout and the keys that change it
+#: src/shell/taskbar.c:566
+msgid "%s · switch with %s"
+msgstr "%s · %s से बदलें"
+
+#: src/shell/taskbar.c:571
+msgid "Volume %d%%"
+msgstr "वॉल्यूम %d%%"
+
+#: src/shell/taskbar.c:571
+msgid "No audio device"
+msgstr "कोई ऑडियो डिवाइस नहीं"
+
+#: src/shell/taskbar.c:575
 msgctxt "long date"
 msgid "%A, %d %B %Y"
 msgstr "%A, %-d %B %Y"
 
-#: src/shell/taskbar.c:966
+#: src/shell/taskbar.c:798
+msgid "Anno Domini (AD)"
+msgstr "ईस्वी (AD)"
+
+#: src/shell/taskbar.c:799
+msgid "Ab urbe condita (Rome)"
+msgstr "रोम की स्थापना से"
+
+#: src/shell/taskbar.c:800
+msgid "Byzantine era"
+msgstr "बाइज़ेंटाइन युग"
+
+#: src/shell/taskbar.c:801
+msgid "Reiwa era"
+msgstr "रेइवा युग"
+
+#: src/shell/taskbar.c:802
+msgid "Hebrew calendar"
+msgstr "हिब्रू कैलेंडर"
+
+#: src/shell/taskbar.c:803
+msgid "Islamic calendar (Hijri)"
+msgstr "इस्लामी कैलेंडर (हिजरी)"
+
+#: src/shell/taskbar.c:804
+msgid "Persian calendar (Solar Hijri)"
+msgstr "फ़ारसी कैलेंडर (सौर हिजरी)"
+
+#: src/shell/taskbar.c:805
+msgid "Buddhist calendar (Thai)"
+msgstr "बौद्ध कैलेंडर (थाई)"
+
+#: src/shell/taskbar.c:806
+msgid "Ethiopian calendar"
+msgstr "इथियोपियाई कैलेंडर"
+
+#: src/shell/taskbar.c:807
+msgid "Coptic calendar"
+msgstr "कॉप्टिक कैलेंडर"
+
+#: src/shell/taskbar.c:808
+msgid "Bahá'í calendar"
+msgstr "बहाई कैलेंडर"
+
+#: src/shell/taskbar.c:809
+msgid "Vikram Samvat"
+msgstr "विक्रम संवत"
+
+#: src/shell/taskbar.c:810
+msgid "Saka era"
+msgstr "शक संवत"
+
+#: src/shell/taskbar.c:811
+msgid "Kali Yuga"
+msgstr "कलियुग"
+
+#: src/shell/taskbar.c:812
+msgid "Nanakshahi calendar"
+msgstr "नानकशाही कैलेंडर"
+
+#: src/shell/taskbar.c:813
+msgid "Seleucid era"
+msgstr "सेल्यूसिड युग"
+
+#: src/shell/taskbar.c:814
+msgid "Armenian calendar"
+msgstr "आर्मेनियाई कैलेंडर"
+
+#: src/shell/taskbar.c:815
+msgid "French Republican calendar"
+msgstr "फ़्रांसीसी गणतंत्र कैलेंडर"
+
+#: src/shell/taskbar.c:816
+msgid "Masonic era (Anno Lucis)"
+msgstr "मेसोनिक युग (Anno Lucis)"
+
+#: src/shell/taskbar.c:817
+msgid "Dangi calendar"
+msgstr "दांगी कैलेंडर"
+
+#: src/shell/taskbar.c:818
+msgid "Minguo calendar"
+msgstr "मिंगुओ कैलेंडर"
+
+#: src/shell/taskbar.c:819
+msgid "Juche era"
+msgstr "जूचे युग"
+
+#: src/shell/taskbar.c:820
+msgid "Bengali calendar"
+msgstr "बंगाली कैलेंडर"
+
+#: src/shell/taskbar.c:821
+msgid "Malayalam calendar (Kollam)"
+msgstr "मलयालम कैलेंडर (कोल्लम)"
+
+#: src/shell/taskbar.c:822
+msgid "Burmese calendar"
+msgstr "बर्मी कैलेंडर"
+
+#: src/shell/taskbar.c:823
+msgid "Holocene calendar"
+msgstr "होलोसीन कैलेंडर"
+
+#: src/shell/taskbar.c:824
+msgid "Unix epoch"
+msgstr "Unix युग"
+
+#: src/shell/taskbar.c:825
+msgid "Discordian calendar (YOLD)"
+msgstr "डिस्कॉर्डियन कैलेंडर (YOLD)"
+
+#: src/shell/taskbar.c:826
+msgid "Assyrian calendar"
+msgstr "असीरियाई कैलेंडर"
+
+#: src/shell/taskbar.c:827
+msgid "First Olympiad (776 BC)"
+msgstr "पहला ओलंपियाड (776 ई.पू.)"
+
+#: src/shell/taskbar.c:828
+msgid "Roman Republic (509 BC)"
+msgstr "रोमन गणराज्य (509 ई.पू.)"
+
+#: src/shell/taskbar.c:829
+msgid "Fall of the Western Roman Empire"
+msgstr "पश्चिमी रोमन साम्राज्य का पतन"
+
+#: src/shell/taskbar.c:830
+msgid "Big Bang"
+msgstr "बिग बैंग"
+
+#: src/shell/taskbar.c:831
+msgid "Formation of the Solar System"
+msgstr "सौर मंडल का निर्माण"
+
+#: src/shell/taskbar.c:832
+msgid "Formation of Earth"
+msgstr "पृथ्वी का निर्माण"
+
+#: src/shell/taskbar.c:833
+msgid "Formation of the Moon"
+msgstr "चंद्रमा का निर्माण"
+
+#: src/shell/taskbar.c:834
+msgid "Cambrian explosion"
+msgstr "कैम्ब्रियन विस्फोट"
+
+#: src/shell/taskbar.c:835
+msgid "Permian–Triassic extinction"
+msgstr "पर्मियन–ट्राइऐसिक विलुप्ति"
+
+#: src/shell/taskbar.c:836
+msgid "Chicxulub impact (K-Pg)"
+msgstr "चिक्सुलुब टक्कर (K-Pg)"
+
+#: src/shell/taskbar.c:837
+msgid "Tunguska event"
+msgstr "तुंगुस्का घटना"
+
+#: src/shell/taskbar.c:838
+msgid "Supernova 1054 (Crab Nebula)"
+msgstr "सुपरनोवा 1054 (क्रैब नेब्युला)"
+
+#: src/shell/taskbar.c:839
+msgid "Supernova 1572 (Tycho)"
+msgstr "सुपरनोवा 1572 (टाइको)"
+
+#: src/shell/taskbar.c:840
+msgid "Supernova 1604 (Kepler)"
+msgstr "सुपरनोवा 1604 (केप्लर)"
+
+#: src/shell/taskbar.c:847
+msgctxt "era"
+msgid "None"
+msgstr "कोई नहीं"
+
+#: src/shell/taskbar.c:970
 msgctxt "short date"
 msgid "%Y-%m-%d"
 msgstr "%d-%m-%Y"
+
+#: src/shell/taskbar.c:1047
+msgid "Close all windows"
+msgstr "सभी विंडो बंद करें"
+
+#: src/shell/taskbar.c:1047
+msgid "Close window"
+msgstr "विंडो बंद करें"
+
+#: src/shell/taskbar.c:1075
+msgid "Adjust date and time"
+msgstr "दिनांक और समय समायोजित करें"
+
+#: src/shell/taskbar.c:1076
+msgid "Copy date and time"
+msgstr "दिनांक और समय कॉपी करें"
+
+#: src/shell/taskbar.c:1077
+msgid "Copy date"
+msgstr "दिनांक कॉपी करें"
+
+#: src/shell/taskbar.c:1078
+msgid "Copy time"
+msgstr "समय कॉपी करें"
+
+#: src/shell/taskbar.c:1080
+msgid "24-hour clock"
+msgstr "24-घंटे की घड़ी"
+
+#: src/shell/taskbar.c:1081
+msgid "Show seconds"
+msgstr "सेकंड दिखाएँ"
+
+#: src/shell/taskbar.c:1082
+msgid "Show date"
+msgstr "दिनांक दिखाएँ"
+
+#: src/shell/taskbar.c:1084
+msgid "Era"
+msgstr "संवत"
+
+#: src/shell/taskbar.c:1092
+msgid "Turn off do not disturb"
+msgstr "परेशान न करें बंद करें"
+
+#: src/shell/taskbar.c:1092
+msgid "Turn on do not disturb"
+msgstr "परेशान न करें चालू करें"
+
+#: src/shell/taskbar.c:1093
+msgid "Clear all notifications"
+msgstr "सभी सूचनाएँ साफ़ करें"
+
+#: src/shell/taskbar.c:1106
+msgid "Terminal"
+msgstr "टर्मिनल"
+
+#: src/shell/taskbar.c:1109
+msgid "Files"
+msgstr "फ़ाइलें"
+
+#: src/shell/taskbar.c:1113
+msgid "Shut down or sign out"
+msgstr "शट डाउन या साइन आउट करें"
+
+#: src/shell/taskview.c:47
+msgid "Minimized"
+msgstr "छोटा किया गया"
+
+#: src/shell/taskview.c:47
+msgid "Full screen"
+msgstr "पूर्ण स्क्रीन"
+
+#: src/shell/taskview.c:47
+msgid "Maximized"
+msgstr "अधिकतम"
+
+#: src/shell/taskview.c:135
+msgid "No open windows"
+msgstr "कोई खुली विंडो नहीं"
+
+#: src/shell/taskview.c:140
+msgid "Open an app from Start and it will show up here."
+msgstr "प्रारंभ से कोई ऐप खोलें, वह यहाँ दिखेगा।"
 
 #: src/shell/widgets.c:69
 msgctxt "date"
 msgid "%A, %d %B"
 msgstr "%A, %-d %B"
+
+#: src/shell/widgets.c:84
+msgid "CPU"
+msgstr "CPU"
+
+#: src/shell/widgets.c:89
+msgid "Memory"
+msgstr "मेमोरी"
+
+#: src/shell/widgets.c:89
+msgid "%s / %s GB"
+msgstr "%s / %s GB"
+
+#: src/shell/widgets.c:100
+msgid "Storage"
+msgstr "स्टोरेज"
+
+#: src/shell/widgets.c:105
+msgid "%s GB free of %s GB"
+msgstr "%2$s GB में से %1$s GB खाली"
+
+#: src/shell/widgets.c:116
+msgid "%ld d %ld h"
+msgstr "%ld दिन %ld घं"
+
+#: src/shell/widgets.c:117
+msgid "%ld h %ld min"
+msgstr "%ld घं %ld मि"
+
+#: src/shell/widgets.c:118
+msgid "%d%%, charging"
+msgstr "%d%%, चार्ज हो रहा है"
+
+#: src/shell/widgets.c:119
+msgid "Plugged in"
+msgstr "प्लग इन"
+
+#: src/shell/widgets.c:120
+msgid "Up time"
+msgstr "अप टाइम"
+
+#: src/sys.c:111
+msgid "Ethernet"
+msgstr "ईथरनेट"
 
 #: src/util.c:460
 msgid "%lld min ago"

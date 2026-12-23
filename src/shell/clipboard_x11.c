@@ -73,19 +73,19 @@ void x11_draw_clipboard(Win *w, Ui *u, float t)
     lay_begin(u,(float)w->width,(float)w->height);
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(pw), FIXED(ph) }, .padding = {12,12,12,12}, .childGap=8 },
                    .floating = AT(roundf(x), roundf(y)), .custom = lay_decor(panel_decor(12)) }) {
-        lay_label(FW_SEMIBOLD, 14, T.text, "Clipboard");
-        if (nclips==0) lay_label(FW_REGULAR, 13, T.text2, "Copy something to see it here.");
+        lay_label(FW_SEMIBOLD, 14, T.text, _("Clipboard"));
+        if (nclips==0) lay_label(FW_REGULAR, 13, T.text2, _("Copy something to see it here."));
         else {
             for (int i=0;i<nclips;i++) {
-                char pv[120]; pv[0]=0; if(clips[i].image) snprintf(pv,sizeof pv,"Image"); else { size_t j=0; for(size_t k=0;k<clips[i].len && j+1<sizeof pv;k++){ unsigned char ch=(unsigned char)clips[i].data[k]; if(ch=='\r') continue; if(ch=='\n'||ch=='\t') ch=' '; pv[j++]=(char)ch;} pv[j]=0; }
+                char pv[120]; pv[0]=0; if(clips[i].image) snprintf(pv,sizeof pv,"%s",_("Picture")); else { size_t j=0; for(size_t k=0;k<clips[i].len && j+1<sizeof pv;k++){ unsigned char ch=(unsigned char)clips[i].data[k]; if(ch=='\r') continue; if(ch=='\n'||ch=='\t') ch=' '; pv[j++]=(char)ch;} pv[j]=0; }
                 bool hot = ui_hot(u, ID_CLIP, i);
                 CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = {10,10,8,8} },
                                .custom = lay_decor((Decor){ .radius=8, .hit=ID_CLIP, .arg=i, .fill = hot?T.subtle:BLANK }) }) {
-                    lay_label(FW_REGULAR, 12, T.text, pv[0]?pv:"(empty)");
+                    lay_label(FW_REGULAR, 12, T.text, pv[0]?pv:_("(empty)"));
                 }
             }
             lay_space(FIXED(0), GROW);
-            lay_button(pw-24, 32, ID_CLIP_CLEAR, 0, "Clear all", "delete", false);
+            lay_button(pw-24, 32, ID_CLIP_CLEAR, 0, _("Clear all"), "delete", false);
         }
     }
     lay_end();

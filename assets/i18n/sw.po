@@ -8,6 +8,10 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: src/apps/app.c:154 src/shell/dialogs.c:194
+msgid "OK"
+msgstr "Sawa"
+
 #: src/apps/files.c:627 src/apps/files.c:979
 msgctxt "file time"
 msgid "%d.%m.%Y %H:%M"
@@ -35,6 +39,71 @@ msgstr "Tumia lugha ya mfumo"
 #: src/apps/settings.c:1079 src/apps/settings.c:1080
 msgid "Other apps started from the desktop use this language too."
 msgstr "Programu nyingine zinazoanzishwa kutoka eneo-kazi zitatumia lugha hii pia."
+
+#: src/audio.c:538 src/audio.c:678
+msgid "Stream %u"
+msgstr "Mkondo %u"
+
+#: src/audio.c:568
+msgid "Recording %u"
+msgstr "Rekodi %u"
+
+#: src/audio.c:746
+msgid "ALSA output"
+msgstr "Toleo la ALSA"
+
+#: src/audio.c:770
+msgid "JACK, on a device without a mixer"
+msgstr "JACK, kwenye kifaa kisicho na kichanganyaji"
+
+#: src/audio.c:781
+msgid "Default output"
+msgstr "Toleo chaguo-msingi"
+
+#: src/audio.c:786
+msgid "Install alsa-utils to control ALSA and JACK volume"
+msgstr "Sakinisha alsa-utils ili kudhibiti sauti ya ALSA na JACK"
+
+#: src/config.c:272 src/shell/start.c:67 src/shell/start.c:71
+msgid "Settings"
+msgstr "Mipangilio"
+
+#: src/config.c:273
+msgid "File Explorer"
+msgstr "Kichunguzi cha Faili"
+
+#: src/config.c:274 src/shell/start.c:67 src/shell/start.c:71
+msgid "Documents"
+msgstr "Hati"
+
+#: src/config.c:275
+msgid "Downloads"
+msgstr "Vipakuliwa"
+
+#: src/config.c:276 src/shell/start.c:74
+msgid "Music"
+msgstr "Muziki"
+
+#: src/config.c:277
+msgid "Pictures"
+msgstr "Picha"
+
+#: src/config.c:278 src/shell/start.c:74
+msgid "Videos"
+msgstr "Video"
+
+#: src/config.c:279 src/shell/widgets.c:120
+msgid "Network"
+msgstr "Mtandao"
+
+#: src/config.c:280
+msgid "Personal folder"
+msgstr "Folda binafsi"
+
+#: src/fileclip.c:235
+msgctxt "file name suffix"
+msgid "Copy"
+msgstr "Nakala"
 
 #: src/format.c:11
 msgctxt "month"
@@ -339,6 +408,64 @@ msgctxt "size"
 msgid "TB"
 msgstr "TB"
 
+#: src/icons.c:1487
+msgid "There is no file %s."
+msgstr "Hakuna faili %s."
+
+#: src/icons.c:1491
+msgid "Cannot write to %s."
+msgstr "Imeshindwa kuandika kwenye %s."
+
+#: src/icons.c:1519
+msgid "Installed %s."
+msgstr "%s imesakinishwa."
+
+#: src/icons.c:1520
+msgid "Installed %s and %d more."
+msgid_plural "Installed %s and %d more."
+msgstr[0] "%s na mandhari nyingine %d zimesakinishwa."
+msgstr[1] "%s na mandhari nyingine %d zimesakinishwa."
+
+#: src/icons.c:1523
+msgid "That theme is already installed."
+msgstr "Mandhari hiyo tayari imesakinishwa."
+
+#: src/icons.c:1524
+msgid "tar or unzip could not open this file."
+msgstr "tar au unzip haikuweza kufungua faili hili."
+
+#: src/icons.c:1525
+msgid "There is no icon theme (a folder with index.theme) in this archive."
+msgstr "Hakuna mandhari ya aikoni (folda yenye index.theme) katika kumbukumbu hii."
+
+#: src/pins.c:158 src/shell/desktop.c:270
+msgid "Computer"
+msgstr "Kompyuta Hii"
+
+#: src/pins.c:253 src/pins.c:299
+msgid "Folder"
+msgstr "Folda"
+
+#: src/shell/center.c:82 src/shell/toast.c:171
+msgid "Notification"
+msgstr "Arifa"
+
+#: src/shell/center.c:115 src/shell/start.c:2355
+msgid "Notifications"
+msgstr "Arifa"
+
+#: src/shell/center.c:122 src/shell/clipboard.c:420 src/shell/clipboard_x11.c:88
+msgid "Clear all"
+msgstr "Futa zote"
+
+#: src/shell/center.c:131
+msgid "Do not disturb is on"
+msgstr "Usinisumbue imewashwa"
+
+#: src/shell/center.c:131
+msgid "No new notifications"
+msgstr "Hakuna arifa mpya"
+
 #: src/shell/center.c:207
 msgctxt "calendar heading"
 msgid "%A, %B %d"
@@ -349,56 +476,1231 @@ msgctxt "calendar month"
 msgid "%1$s %2$d"
 msgstr "%1$s %2$d"
 
-#: src/shell/start.c:605 src/util.c:459
+#: src/shell/clipboard.c:366 src/shell/clipboard_x11.c:80
+msgid "Picture"
+msgstr "Picha"
+
+#: src/shell/clipboard.c:414 src/shell/clipboard_x11.c:76
+msgid "Clipboard"
+msgstr "Ubao wa kunakili"
+
+#: src/shell/clipboard.c:431
+msgid "Nothing here yet"
+msgstr "Bado hakuna kitu"
+
+#: src/shell/clipboard.c:432
+msgid "What you copy appears here to paste again."
+msgstr "Unachonakili huonekana hapa ili ukibandike tena."
+
+#: src/shell/clipboard_x11.c:77
+msgid "Copy something to see it here."
+msgstr "Nakili kitu ili ukione hapa."
+
+#: src/shell/clipboard_x11.c:84
+msgid "(empty)"
+msgstr "(tupu)"
+
+#: src/shell/desktop.c:272
+msgid "Trash"
+msgstr "Pipa la Taka"
+
+#. what dropping the dragged icons on a folder would do
+#: src/shell/desktop.c:436
+msgid "+ Copy to %s"
+msgstr "+ Nakili kwenda %s"
+
+#. what dropping the dragged icons on a folder would do
+#: src/shell/desktop.c:436
+msgid "→ Move to %s"
+msgstr "→ Hamisha kwenda %s"
+
+#: src/shell/desktop.c:563 src/shell/desktop.c:676 src/shell/desktop.c:708
+msgid "Desktop"
+msgstr "Eneo-kazi"
+
+#: src/shell/desktop.c:563
+msgid "Couldn't rename"
+msgstr "Imeshindwa kubadilisha jina"
+
+#: src/shell/desktop.c:580
+msgid "Names can't be empty or contain \"/\"."
+msgstr "Jina haliwezi kuwa tupu wala kuwa na \"/\"."
+
+#: src/shell/desktop.c:581
+msgid "An item with that name already exists."
+msgstr "Tayari kuna kipengee chenye jina hilo."
+
+#: src/shell/desktop.c:661 src/shell/desktop.c:661 src/shell/desktop.c:662
+msgid "Pasted image"
+msgstr "Picha iliyobandikwa"
+
+#: src/shell/desktop.c:663 src/shell/desktop.c:664 src/shell/desktop.c:664
+msgid "Pasted text"
+msgstr "Maandishi yaliyobandikwa"
+
+#: src/shell/desktop.c:676 src/shell/desktop.c:710
+msgid "Couldn't paste"
+msgstr "Imeshindwa kubandika"
+
+#: src/shell/desktop.c:676
+msgid "The clipboard contents couldn't be saved."
+msgstr "Yaliyo kwenye ubao wa kunakili hayakuweza kuhifadhiwa."
+
+#: src/shell/desktop.c:708
+msgid "Can't paste here"
+msgstr "Haiwezi kubandikwa hapa"
+
+#: src/shell/desktop.c:708
+msgid "A folder can't be pasted into itself."
+msgstr "Folda haiwezi kubandikwa ndani yake yenyewe."
+
+#: src/shell/desktop.c:710
+msgid "The copied files are no longer there."
+msgstr "Faili zilizonakiliwa hazipo tena."
+
+#: src/shell/desktop.c:749 src/shell/desktop.c:854
+msgid "New folder"
+msgstr "Folda mpya"
+
+#: src/shell/desktop.c:752 src/shell/desktop.c:855
+msgid "New text document"
+msgstr "Hati mpya ya maandishi"
+
+#: src/shell/desktop.c:801
+msgid "Size: %s"
+msgstr "Ukubwa: %s"
+
+#: src/shell/desktop.c:803 src/shell/desktop.c:841
+msgid "Properties"
+msgstr "Sifa"
+
+#: src/shell/desktop.c:817 src/shell/start.c:1458 src/shell/start.c:1469
+msgid "Open"
+msgstr "Fungua"
+
+#: src/shell/desktop.c:818 src/shell/desktop.c:856
+msgid "Open in Terminal"
+msgstr "Fungua katika Kituo cha amri"
+
+#: src/shell/desktop.c:821
+msgid "Cut"
+msgstr "Kata"
+
+#: src/shell/desktop.c:822
+msgid "Copy"
+msgstr "Nakili"
+
+#: src/shell/desktop.c:824 src/shell/start.c:1459
+msgid "Rename"
+msgstr "Badilisha jina"
+
+#: src/shell/desktop.c:825
+msgid "Move to Trash"
+msgstr "Hamishia Pipa la Taka"
+
+#: src/shell/desktop.c:829
+msgid "Empty Trash"
+msgstr "Safisha Pipa la Taka"
+
+#: src/shell/desktop.c:837 src/shell/start.c:1473 src/shell/start.c:1477
+msgid "Unpin from Start"
+msgstr "Bandua kutoka Anza"
+
+#: src/shell/desktop.c:838 src/shell/start.c:1474 src/shell/start.c:1542
+msgid "Pin to Start"
+msgstr "Bandika kwenye Anza"
+
+#: src/shell/desktop.c:840 src/shell/start.c:1491 src/shell/taskbar.c:1040
+msgid "Change icon…"
+msgstr "Badilisha aikoni…"
+
+#: src/shell/desktop.c:846
+msgid "Large icons"
+msgstr "Aikoni kubwa"
+
+#: src/shell/desktop.c:847
+msgid "Medium icons"
+msgstr "Aikoni za wastani"
+
+#: src/shell/desktop.c:848
+msgid "Small icons"
+msgstr "Aikoni ndogo"
+
+#: src/shell/desktop.c:850
+msgid "Sort by name"
+msgstr "Panga kwa jina"
+
+#: src/shell/desktop.c:851
+msgid "Refresh"
+msgstr "Onyesha upya"
+
+#: src/shell/desktop.c:853
+msgid "Paste"
+msgstr "Bandika"
+
+#: src/shell/desktop.c:858
+msgid "Next wallpaper"
+msgstr "Mandharinyuma inayofuata"
+
+#: src/shell/desktop.c:859 src/shell/start.c:84
+msgid "Display settings"
+msgstr "Mipangilio ya onyesho"
+
+#: src/shell/desktop.c:860
+msgid "Personalize"
+msgstr "Binafsisha"
+
+#: src/shell/dialogs.c:115
+msgid "Cannot find \"%.80s\". Check the name and try again."
+msgstr "Haiwezi kupata \"%.80s\". Angalia jina kisha ujaribu tena."
+
+#: src/shell/dialogs.c:152
+msgid "Type the name of a program, folder, document or web address, and it will be opened for you."
+msgstr "Andika jina la programu, folda, hati au anwani ya wavuti, nayo itafunguliwa."
+
+#: src/shell/dialogs.c:171 src/shell/start.c:96 src/shell/taskbar.c:1111
+msgid "Run"
+msgstr "Endesha"
+
+#: src/shell/dialogs.c:180 src/shell/dialogs.c:181
+msgid "Open:"
+msgstr "Fungua:"
+
+#: src/shell/dialogs.c:195 src/shell/dialogs.c:265 src/shell/start.c:1375
+msgid "Cancel"
+msgstr "Ghairi"
+
+#: src/shell/dialogs.c:239 src/shell/start.c:102 src/shell/start.c:2779
+msgid "Lock"
+msgstr "Funga"
+
+#: src/shell/dialogs.c:239 src/shell/start.c:107 src/shell/start.c:2780
+msgid "Sign out"
+msgstr "Ondoka"
+
+#: src/shell/dialogs.c:239 src/shell/taskbar.c:1107 src/shell/taskbar.c:1220
+msgid "Task Manager"
+msgstr "Kidhibiti Kazi"
+
+#: src/shell/dialogs.c:295 src/shell/start.c:103 src/shell/start.c:2798
+msgid "Sleep"
+msgstr "Sinzia"
+
+#: src/shell/dialogs.c:296 src/shell/start.c:106 src/shell/start.c:2799
+msgid "Shut down"
+msgstr "Zima"
+
+#: src/shell/dialogs.c:297 src/shell/start.c:104 src/shell/start.c:2800
+msgid "Restart"
+msgstr "Washa upya"
+
+#: src/shell/main.c:246 src/shell/taskbar.c:1105
+msgid "System"
+msgstr "Mfumo"
+
+#: src/shell/main.c:246
+msgid "Not available on this system"
+msgstr "Haipatikani kwenye mfumo huu"
+
+#: src/shell/main.c:247
+msgid "Install swaylock to lock the screen."
+msgstr "Sakinisha swaylock ili kufunga skrini."
+
+#: src/shell/main.c:247
+msgid "This session has no system service for that."
+msgstr "Kipindi hiki hakina huduma ya mfumo kwa ajili hiyo."
+
+#: src/shell/main.c:488
+msgid "Welcome to Winlose13"
+msgstr "Karibu kwenye Winlose13"
+
+#: src/shell/main.c:489
+msgid "Press Super for Start, Super+E for Files and Super+Z for snap layouts."
+msgstr "Bonyeza Super kwa Anza, Super+E kwa Faili na Super+Z kwa mipangilio ya madirisha."
+
+#: src/shell/quick.c:105 src/sys.c:120
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: src/shell/quick.c:105
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+#: src/shell/quick.c:105
+msgid "Airplane mode"
+msgstr "Hali ya ndege"
+
+#: src/shell/quick.c:105
+msgid "Night light"
+msgstr "Mwanga wa usiku"
+
+#: src/shell/quick.c:106 src/shell/start.c:95
+msgid "Dark mode"
+msgstr "Hali ya giza"
+
+#: src/shell/quick.c:106
+msgid "Focus"
+msgstr "Umakini"
+
+#: src/shell/quick.c:163
+msgid "Device"
+msgstr "Kifaa"
+
+#: src/shell/quick.c:182 src/shell/start.c:2040
+msgctxt "kind"
+msgid "App"
+msgstr "Programu"
+
+#: src/shell/quick.c:216
+msgid "Volume mixer"
+msgstr "Kichanganya sauti"
+
+#: src/shell/quick.c:221
+msgid "Allow volume above 100%"
+msgstr "Ruhusu sauti zaidi ya 100%"
+
+#: src/shell/quick.c:243
+msgid "Output devices"
+msgstr "Vifaa vya kutoa sauti"
+
+#: src/shell/quick.c:244
+msgid "No output devices"
+msgstr "Hakuna vifaa vya kutoa sauti"
+
+#: src/shell/quick.c:251
+msgid "Input devices"
+msgstr "Vifaa vya kuingiza sauti"
+
+#: src/shell/quick.c:252
+msgid "No input devices"
+msgstr "Hakuna vifaa vya kuingiza sauti"
+
+#: src/shell/quick.c:259 src/shell/start.c:67 src/shell/start.c:71
+msgid "Apps"
+msgstr "Programu"
+
+#: src/shell/quick.c:260
+msgid "No apps playing audio"
+msgstr "Hakuna programu inayocheza sauti"
+
+#: src/shell/quick.c:267
+msgid "Recording apps"
+msgstr "Programu zinazorekodi"
+
+#: src/shell/quick.c:268
+msgid "No apps recording audio"
+msgstr "Hakuna programu inayorekodi sauti"
+
+#: src/shell/quick.c:318
+msgid "%d%% · Charging"
+msgstr "%d%% · Inachaji"
+
+#: src/shell/quick.c:318
+msgid "%d%% · On battery"
+msgstr "%d%% · Inatumia betri"
+
+#: src/shell/quick.c:320 src/shell/taskbar.c:570 src/shell/widgets.c:122
+msgid "Offline"
+msgstr "Nje ya mtandao"
+
+#: src/shell/snap.c:206 src/shell/snap_x11.c:141 src/shell/start.c:100
+msgid "Snap layouts"
+msgstr "Mipangilio ya madirisha"
+
+#: src/shell/snap.c:223 src/shell/snap_x11.c:153
+msgid "Maximize"
+msgstr "Kuza kabisa"
+
+#: src/shell/snap.c:228 src/shell/snap_x11.c:157
+msgid "Open a window first, then press Super+Z."
+msgstr "Fungua dirisha kwanza, kisha bonyeza Super+Z."
+
+#: src/shell/start.c:67
+msgid "Best match"
+msgstr "Linalofaa zaidi"
+
+#: src/shell/start.c:68
+msgid "Commands"
+msgstr "Amri"
+
+#: src/shell/start.c:68 src/shell/start.c:71
+msgid "Web"
+msgstr "Wavuti"
+
+#: src/shell/start.c:71 src/shell/start.c:1927
+msgid "All"
+msgstr "Zote"
+
+#: src/shell/start.c:72 src/shell/start.c:1920
+msgid "More"
+msgstr "Zaidi"
+
+#: src/shell/start.c:74
+msgid "Folders"
+msgstr "Folda"
+
+#: src/shell/start.c:74
+msgid "Photos"
+msgstr "Picha"
+
+#: src/shell/start.c:85
+msgid "screen resolution scale brightness sound volume network wi-fi bluetooth devices"
+msgstr "skrini mwonekano ukubwa mwangaza sauti mtandao wi-fi bluetooth vifaa"
+
+#: src/shell/start.c:86
+msgid "Personalization"
+msgstr "Ubinafsishaji"
+
+#: src/shell/start.c:87
+msgid "theme accent color colour background wallpaper picture"
+msgstr "mandhari rangi mandharinyuma picha"
+
+#: src/shell/start.c:88
+msgid "Icon settings"
+msgstr "Mipangilio ya aikoni"
+
+#: src/shell/start.c:88
+msgid "icon theme change folder trash desktop size symbols"
+msgstr "aikoni mandhari badilisha folda pipa eneo-kazi ukubwa alama"
+
+#: src/shell/start.c:89 src/shell/taskbar.c:1221
+msgid "Taskbar settings"
+msgstr "Mipangilio ya upau wa kazi"
+
+#: src/shell/start.c:90
+msgid "alignment search task view widgets clock 24-hour"
+msgstr "mpangilio tafuta mwonekano wa kazi wijeti saa"
+
+#: src/shell/start.c:91 src/shell/start.c:1940 src/shell/start.c:2859
+msgid "Start settings"
+msgstr "Mipangilio ya Anza"
+
+#: src/shell/start.c:92
+msgid "menu pinned recent recommended all apps size folders phone power"
+msgstr "menyu zilizobandikwa karibuni zinazopendekezwa programu zote ukubwa folda simu nguvu"
+
+#: src/shell/start.c:93 src/shell/taskbar.c:1095
+msgid "Notification settings"
+msgstr "Mipangilio ya arifa"
+
+#: src/shell/start.c:93
+msgid "do not disturb focus alerts"
+msgstr "usinisumbue umakini arifa"
+
+#: src/shell/start.c:94
+msgid "About your PC"
+msgstr "Kuhusu kompyuta yako"
+
+#: src/shell/start.c:94
+msgid "system information version processor memory"
+msgstr "taarifa za mfumo toleo kichakataji kumbukumbu"
+
+#: src/shell/start.c:95
+msgid "light theme night"
+msgstr "mwanga mandhari usiku"
+
+#: src/shell/start.c:96
+msgid "command execute"
+msgstr "amri tekeleza"
+
+#: src/shell/start.c:97
+msgid "Clipboard history"
+msgstr "Historia ya ubao wa kunakili"
+
+#: src/shell/start.c:97
+msgid "copy paste"
+msgstr "nakili bandika"
+
+#: src/shell/start.c:98
+msgid "Screenshot"
+msgstr "Picha ya skrini"
+
+#: src/shell/start.c:98
+msgid "snipping tool capture print screen"
+msgstr "kikata picha nasa skrini"
+
+#: src/shell/start.c:99
+msgid "Task view"
+msgstr "Mwonekano wa kazi"
+
+#: src/shell/start.c:99
+msgid "windows overview switch"
+msgstr "madirisha muhtasari badilisha"
+
+#: src/shell/start.c:100
+msgid "arrange windows"
+msgstr "panga madirisha"
+
+#: src/shell/start.c:101 src/shell/taskbar.c:578 src/shell/taskbar.c:1222
+msgid "Show desktop"
+msgstr "Onyesha eneo-kazi"
+
+#: src/shell/start.c:101
+msgid "minimize hide windows"
+msgstr "punguza ficha madirisha"
+
+#: src/shell/start.c:102
+msgid "screen"
+msgstr "skrini"
+
+#: src/shell/start.c:103
+msgid "suspend"
+msgstr "sitisha"
+
+#: src/shell/start.c:104
+msgid "reboot"
+msgstr "washa tena"
+
+#: src/shell/start.c:105 src/shell/start.c:2801 src/shell/taskbar.c:865
+msgid "Restart shell"
+msgstr "Washa upya ganda"
+
+#: src/shell/start.c:105
+msgid "shell panel"
+msgstr "ganda paneli"
+
+#: src/shell/start.c:106
+msgid "turn off poweroff"
+msgstr "zima umeme"
+
+#: src/shell/start.c:107
+msgid "log off"
+msgstr "toka"
+
+#: src/shell/start.c:486
+msgid "Accessibility"
+msgstr "Ufikivu"
+
+#: src/shell/start.c:486
+msgid "Creativity"
+msgstr "Ubunifu"
+
+#: src/shell/start.c:486
+msgid "Developer tools"
+msgstr "Zana za wasanidi"
+
+#: src/shell/start.c:486
+msgid "Entertainment"
+msgstr "Burudani"
+
+#: src/shell/start.c:486
+msgid "Games"
+msgstr "Michezo"
+
+#: src/shell/start.c:487
+msgid "Information & reading"
+msgstr "Taarifa na usomaji"
+
+#: src/shell/start.c:487
+msgid "Productivity"
+msgstr "Tija"
+
+#: src/shell/start.c:487
+msgid "Social"
+msgstr "Kijamii"
+
+#: src/shell/start.c:487
+msgid "Utilities & tools"
+msgstr "Huduma na zana"
+
+#: src/shell/start.c:487
+msgid "Other"
+msgstr "Nyingine"
+
+#: src/shell/start.c:607 src/util.c:459
 msgid "Just now"
 msgstr "Sasa hivi"
 
-#: src/shell/start.c:609
+#: src/shell/start.c:611
 msgid "%lldm ago"
 msgstr "dakika %lld zilizopita"
 
-#: src/shell/start.c:619
+#: src/shell/start.c:621
 msgid "%lldh ago"
 msgstr "saa %lld zilizopita"
 
-#: src/shell/start.c:620
+#: src/shell/start.c:622
 msgid "Yesterday at %s"
 msgstr "Jana %s"
 
 #. a weekday and a time, such as "Tuesday at 02:16"
-#: src/shell/start.c:625
+#: src/shell/start.c:627
 msgid "%s at %s"
 msgstr "%s, %s"
 
-#: src/shell/start.c:627
+#: src/shell/start.c:629
 msgctxt "date"
 msgid "%-d %B"
 msgstr "%-d %B"
 
-#: src/shell/start.c:627
+#: src/shell/start.c:629
 msgctxt "date"
 msgid "%-d %B %Y"
 msgstr "%-d %B %Y"
 
-#: src/shell/taskbar.c:395
+#: src/shell/start.c:705 src/shell/start.c:1361 src/shell/taskbar.c:558
+msgid "Start"
+msgstr "Anza"
+
+#: src/shell/start.c:705
+msgid "No web browser"
+msgstr "Hakuna kivinjari"
+
+#: src/shell/start.c:705
+msgid "Install xdg-utils and a browser to open links."
+msgstr "Sakinisha xdg-utils na kivinjari ili kufungua viungo."
+
+#: src/shell/start.c:1224 src/shell/taskbar.c:742
+msgid "Press Enter to close."
+msgstr "Bonyeza Enter ili kufunga."
+
+#: src/shell/start.c:1359
+msgid "%s is no longer listed. Show it again in Settings > Start."
+msgstr "%s haionyeshwi tena. Ionyeshe tena katika Mipangilio > Anza."
+
+#: src/shell/start.c:1361
+msgid "Hidden from Start"
+msgstr "Imefichwa kutoka Anza"
+
+#: src/shell/start.c:1370
+msgid "Uninstall %s?"
+msgstr "Sanidua %s?"
+
+#: src/shell/start.c:1374 src/shell/start.c:1495 src/shell/start.c:1549
+msgid "Uninstall"
+msgstr "Sanidua"
+
+#: src/shell/start.c:1463 src/shell/start.c:1920 src/shell/start.c:1952
+msgid "Recent"
+msgstr "Za karibuni"
+
+#: src/shell/start.c:1465 src/shell/taskbar.c:1026
+msgid "Tasks"
+msgstr "Kazi"
+
+#: src/shell/start.c:1470 src/shell/start.c:1539 src/shell/taskbar.c:1033
+msgid "Run as administrator"
+msgstr "Endesha kama msimamizi"
+
+#: src/shell/start.c:1476
+msgid "Ungroup"
+msgstr "Tenganisha kundi"
+
+#: src/shell/start.c:1481
+msgid "Move to front"
+msgstr "Sogeza mbele kabisa"
+
+#: src/shell/start.c:1482
+msgid "Move left"
+msgstr "Sogeza kushoto"
+
+#: src/shell/start.c:1485
+msgid "Move right"
+msgstr "Sogeza kulia"
+
+#: src/shell/start.c:1486
+msgid "Remove from folder"
+msgstr "Ondoa kwenye folda"
+
+#: src/shell/start.c:1489 src/shell/start.c:1546 src/shell/taskbar.c:1035
+msgid "Unpin from taskbar"
+msgstr "Bandua kutoka upau wa kazi"
+
+#: src/shell/start.c:1490 src/shell/start.c:1547 src/shell/taskbar.c:1036
+msgid "Pin to taskbar"
+msgstr "Bandika kwenye upau wa kazi"
+
+#: src/shell/start.c:1492 src/shell/start.c:1498 src/shell/start.c:1540
+msgid "Open file location"
+msgstr "Fungua mahali pa faili"
+
+#: src/shell/start.c:1494
+msgid "Hide from Start"
+msgstr "Ficha kutoka Anza"
+
+#: src/shell/start.c:1499 src/shell/start.c:1543
+msgid "Copy path"
+msgstr "Nakili njia"
+
+#: src/shell/start.c:1501 src/shell/start.c:1544
+msgid "Copy link"
+msgstr "Nakili kiungo"
+
+#: src/shell/start.c:1502
+msgid "Remove from list"
+msgstr "Ondoa kwenye orodha"
+
+#: src/shell/start.c:1531
+msgid "Copy result"
+msgstr "Nakili jibu"
+
+#: src/shell/start.c:1535
+msgctxt "action"
+msgid "Run"
+msgstr "Endesha"
+
+#: src/shell/start.c:1535
+msgid "Search in the browser"
+msgstr "Tafuta kwenye kivinjari"
+
+#: src/shell/start.c:1548
+msgid "Change icon"
+msgstr "Badilisha aikoni"
+
+#: src/shell/start.c:1683
+msgid "Recently added"
+msgstr "Iliyoongezwa karibuni"
+
+#: src/shell/start.c:1800
+msgid "New"
+msgstr "Mpya"
+
+#: src/shell/start.c:1814
+msgid "Most used"
+msgstr "Zinazotumika zaidi"
+
+#: src/shell/start.c:1877
+msgid "Pinned"
+msgstr "Zilizobandikwa"
+
+#: src/shell/start.c:1877
+msgid "Show less"
+msgstr "Onyesha chache"
+
+#: src/shell/start.c:1877
+msgid "Show all"
+msgstr "Onyesha zote"
+
+#: src/shell/start.c:1883
+msgid "Drop here to pin."
+msgstr "Dondosha hapa ili kubandika."
+
+#: src/shell/start.c:1927
+msgid "View: Grid"
+msgstr "Mwonekano: Gridi"
+
+#: src/shell/start.c:1927
+msgid "View: List"
+msgstr "Mwonekano: Orodha"
+
+#: src/shell/start.c:1927
+msgid "View: Category"
+msgstr "Mwonekano: Kategoria"
+
+#: src/shell/start.c:1937
+msgid "Nothing to show yet: pin apps from search, or turn on All."
+msgstr "Bado hakuna cha kuonyesha: bandika programu kutoka utafutaji, au washa Zote."
+
+#: src/shell/start.c:1938
+msgid "All of Start's sections are turned off."
+msgstr "Sehemu zote za Anza zimezimwa."
+
+#: src/shell/start.c:1952
+msgid "Back"
+msgstr "Rudi"
+
+#: src/shell/start.c:1954
+msgid "Nothing here yet."
+msgstr "Bado hakuna kitu hapa."
+
+#: src/shell/start.c:1976
+msgid "Recent searches"
+msgstr "Utafutaji wa karibuni"
+
+#: src/shell/start.c:1993
+msgid "Top apps"
+msgstr "Programu bora"
+
+#: src/shell/start.c:2041
+msgctxt "kind"
+msgid "System"
+msgstr "Mfumo"
+
+#: src/shell/start.c:2042
+msgctxt "kind"
+msgid "Folder"
+msgstr "Folda"
+
+#: src/shell/start.c:2042
+msgctxt "kind"
+msgid "File"
+msgstr "Faili"
+
+#: src/shell/start.c:2043
+msgid "Calculator"
+msgstr "Kikokotoo"
+
+#: src/shell/start.c:2044
+msgid "Website"
+msgstr "Tovuti"
+
+#: src/shell/start.c:2045
+msgid "Search the web"
+msgstr "Tafuta wavutini"
+
+#: src/shell/start.c:2046
+msgid "Command line"
+msgstr "Mstari wa amri"
+
+#: src/shell/start.c:2117
+msgid "Location"
+msgstr "Mahali"
+
+#: src/shell/start.c:2118
+msgid "Modified"
+msgstr "Imebadilishwa"
+
+#: src/shell/start.c:2119
+msgid "Size"
+msgstr "Ukubwa"
+
+#: src/shell/start.c:2168
+msgid "No results for \"%s\""
+msgstr "Hakuna matokeo ya \"%s\""
+
+#: src/shell/start.c:2268 src/shell/widgets.c:120
+msgid "Power"
+msgstr "Nguvu"
+
+#: src/shell/start.c:2269 src/shell/start.c:2326
+msgid "Mobile device"
+msgstr "Kifaa cha mkononi"
+
+#: src/shell/start.c:2270
+msgid "Account"
+msgstr "Akaunti"
+
+#: src/shell/start.c:2328
+msgid "Looking for your phone…"
+msgstr "Inatafuta simu yako…"
+
+#: src/shell/start.c:2329
+msgid "Not reachable"
+msgstr "Haifikiki"
+
+#: src/shell/start.c:2330
+msgid "Connected"
+msgstr "Imeunganishwa"
+
+#: src/shell/start.c:2332
+msgid "Connected · %d%%, charging"
+msgstr "Imeunganishwa · %d%%, inachaji"
+
+#: src/shell/start.c:2332
+msgid "Connected · %d%%"
+msgstr "Imeunganishwa · %d%%"
+
+#: src/shell/start.c:2343
+msgid "No phone is paired yet. Install KDE Connect on your phone and pair it with this PC."
+msgstr "Bado hakuna simu iliyooanishwa. Sakinisha KDE Connect kwenye simu yako na uioanishe na kompyuta hii."
+
+#: src/shell/start.c:2347
+msgid "Ring phone"
+msgstr "Liza simu"
+
+#: src/shell/start.c:2348
+msgid "Messages"
+msgstr "Ujumbe"
+
+#: src/shell/start.c:2349
+msgid "Send clipboard"
+msgstr "Tuma ubao wa kunakili"
+
+#: src/shell/start.c:2351
+msgid "Open KDE Connect"
+msgstr "Fungua KDE Connect"
+
+#: src/shell/start.c:2496
+msgid "Search for apps, settings and documents"
+msgstr "Tafuta programu, mipangilio na hati"
+
+#: src/shell/start.c:2723
+msgid "Category"
+msgstr "Kategoria"
+
+#: src/shell/start.c:2724
+msgid "Grid"
+msgstr "Gridi"
+
+#: src/shell/start.c:2725
+msgid "List"
+msgstr "Orodha"
+
+#: src/shell/start.c:2778
+msgid "Change account settings"
+msgstr "Badilisha mipangilio ya akaunti"
+
+#: src/shell/start.c:2781
+msgid "Switch user"
+msgstr "Badilisha mtumiaji"
+
+#: src/shell/taskbar.c:291
+msgid "CPU %d%%"
+msgstr "CPU %d%%"
+
+#: src/shell/taskbar.c:294
+msgid "%s GB"
+msgstr "GB %s"
+
+#: src/shell/taskbar.c:310 src/shell/taskbar.c:559 src/shell/taskbar.c:1110
+msgid "Search"
+msgstr "Tafuta"
+
+#: src/shell/taskbar.c:397
 msgctxt "taskbar date"
 msgid "%d.%m.%Y"
 msgstr "%d/%m/%Y"
 
-#: src/shell/taskbar.c:572
+#: src/shell/taskbar.c:536
+msgid "both Shift keys"
+msgstr "vitufe vyote viwili vya Shift"
+
+#: src/shell/taskbar.c:555
+msgid "%s — %d window"
+msgid_plural "%s — %d windows"
+msgstr[0] "%s — dirisha %d"
+msgstr[1] "%s — madirisha %d"
+
+#: src/shell/taskbar.c:560
+msgid "More apps"
+msgstr "Programu zaidi"
+
+#: src/shell/taskbar.c:561
+msgid "Widgets"
+msgstr "Wijeti"
+
+#. a keyboard layout and the keys that change it
+#: src/shell/taskbar.c:566
+msgid "%s · switch with %s"
+msgstr "%s · badilisha kwa %s"
+
+#: src/shell/taskbar.c:571
+msgid "Volume %d%%"
+msgstr "Sauti %d%%"
+
+#: src/shell/taskbar.c:571
+msgid "No audio device"
+msgstr "Hakuna kifaa cha sauti"
+
+#: src/shell/taskbar.c:575
 msgctxt "long date"
 msgid "%A, %d %B %Y"
 msgstr "%A, %-d %B %Y"
 
-#: src/shell/taskbar.c:966
+#: src/shell/taskbar.c:798
+msgid "Anno Domini (AD)"
+msgstr "Baada ya Kristo (AD)"
+
+#: src/shell/taskbar.c:799
+msgid "Ab urbe condita (Rome)"
+msgstr "Tangu kuanzishwa kwa Roma"
+
+#: src/shell/taskbar.c:800
+msgid "Byzantine era"
+msgstr "Enzi ya Bizanti"
+
+#: src/shell/taskbar.c:801
+msgid "Reiwa era"
+msgstr "Enzi ya Reiwa"
+
+#: src/shell/taskbar.c:802
+msgid "Hebrew calendar"
+msgstr "Kalenda ya Kiebrania"
+
+#: src/shell/taskbar.c:803
+msgid "Islamic calendar (Hijri)"
+msgstr "Kalenda ya Kiislamu (Hijria)"
+
+#: src/shell/taskbar.c:804
+msgid "Persian calendar (Solar Hijri)"
+msgstr "Kalenda ya Kiajemi"
+
+#: src/shell/taskbar.c:805
+msgid "Buddhist calendar (Thai)"
+msgstr "Kalenda ya Kibuddha (Thai)"
+
+#: src/shell/taskbar.c:806
+msgid "Ethiopian calendar"
+msgstr "Kalenda ya Ethiopia"
+
+#: src/shell/taskbar.c:807
+msgid "Coptic calendar"
+msgstr "Kalenda ya Kikopti"
+
+#: src/shell/taskbar.c:808
+msgid "Bahá'í calendar"
+msgstr "Kalenda ya Bahá'í"
+
+#: src/shell/taskbar.c:809
+msgid "Vikram Samvat"
+msgstr "Vikram Samvat"
+
+#: src/shell/taskbar.c:810
+msgid "Saka era"
+msgstr "Enzi ya Saka"
+
+#: src/shell/taskbar.c:811
+msgid "Kali Yuga"
+msgstr "Kali Yuga"
+
+#: src/shell/taskbar.c:812
+msgid "Nanakshahi calendar"
+msgstr "Kalenda ya Nanakshahi"
+
+#: src/shell/taskbar.c:813
+msgid "Seleucid era"
+msgstr "Enzi ya Seleukidi"
+
+#: src/shell/taskbar.c:814
+msgid "Armenian calendar"
+msgstr "Kalenda ya Kiarmenia"
+
+#: src/shell/taskbar.c:815
+msgid "French Republican calendar"
+msgstr "Kalenda ya Jamhuri ya Ufaransa"
+
+#: src/shell/taskbar.c:816
+msgid "Masonic era (Anno Lucis)"
+msgstr "Enzi ya Wamasoni (Anno Lucis)"
+
+#: src/shell/taskbar.c:817
+msgid "Dangi calendar"
+msgstr "Kalenda ya Dangi"
+
+#: src/shell/taskbar.c:818
+msgid "Minguo calendar"
+msgstr "Kalenda ya Minguo"
+
+#: src/shell/taskbar.c:819
+msgid "Juche era"
+msgstr "Enzi ya Juche"
+
+#: src/shell/taskbar.c:820
+msgid "Bengali calendar"
+msgstr "Kalenda ya Kibengali"
+
+#: src/shell/taskbar.c:821
+msgid "Malayalam calendar (Kollam)"
+msgstr "Kalenda ya Kimalayalam (Kollam)"
+
+#: src/shell/taskbar.c:822
+msgid "Burmese calendar"
+msgstr "Kalenda ya Burma"
+
+#: src/shell/taskbar.c:823
+msgid "Holocene calendar"
+msgstr "Kalenda ya Holosini"
+
+#: src/shell/taskbar.c:824
+msgid "Unix epoch"
+msgstr "Enzi ya Unix"
+
+#: src/shell/taskbar.c:825
+msgid "Discordian calendar (YOLD)"
+msgstr "Kalenda ya Discordia (YOLD)"
+
+#: src/shell/taskbar.c:826
+msgid "Assyrian calendar"
+msgstr "Kalenda ya Ashuru"
+
+#: src/shell/taskbar.c:827
+msgid "First Olympiad (776 BC)"
+msgstr "Olimpiki ya kwanza (776 KK)"
+
+#: src/shell/taskbar.c:828
+msgid "Roman Republic (509 BC)"
+msgstr "Jamhuri ya Roma (509 KK)"
+
+#: src/shell/taskbar.c:829
+msgid "Fall of the Western Roman Empire"
+msgstr "Kuanguka kwa Milki ya Roma ya Magharibi"
+
+#: src/shell/taskbar.c:830
+msgid "Big Bang"
+msgstr "Mlipuko Mkuu"
+
+#: src/shell/taskbar.c:831
+msgid "Formation of the Solar System"
+msgstr "Kuundwa kwa Mfumo wa Jua"
+
+#: src/shell/taskbar.c:832
+msgid "Formation of Earth"
+msgstr "Kuundwa kwa Dunia"
+
+#: src/shell/taskbar.c:833
+msgid "Formation of the Moon"
+msgstr "Kuundwa kwa Mwezi"
+
+#: src/shell/taskbar.c:834
+msgid "Cambrian explosion"
+msgstr "Mlipuko wa Kambriani"
+
+#: src/shell/taskbar.c:835
+msgid "Permian–Triassic extinction"
+msgstr "Kutoweka kwa Permian–Triassic"
+
+#: src/shell/taskbar.c:836
+msgid "Chicxulub impact (K-Pg)"
+msgstr "Mgongano wa Chicxulub (K-Pg)"
+
+#: src/shell/taskbar.c:837
+msgid "Tunguska event"
+msgstr "Tukio la Tunguska"
+
+#: src/shell/taskbar.c:838
+msgid "Supernova 1054 (Crab Nebula)"
+msgstr "Supanova 1054 (Nebula ya Kaa)"
+
+#: src/shell/taskbar.c:839
+msgid "Supernova 1572 (Tycho)"
+msgstr "Supanova 1572 (Tycho)"
+
+#: src/shell/taskbar.c:840
+msgid "Supernova 1604 (Kepler)"
+msgstr "Supanova 1604 (Kepler)"
+
+#: src/shell/taskbar.c:847
+msgctxt "era"
+msgid "None"
+msgstr "Hakuna"
+
+#: src/shell/taskbar.c:970
 msgctxt "short date"
 msgid "%Y-%m-%d"
 msgstr "%d/%m/%Y"
+
+#: src/shell/taskbar.c:1047
+msgid "Close all windows"
+msgstr "Funga madirisha yote"
+
+#: src/shell/taskbar.c:1047
+msgid "Close window"
+msgstr "Funga dirisha"
+
+#: src/shell/taskbar.c:1075
+msgid "Adjust date and time"
+msgstr "Rekebisha tarehe na saa"
+
+#: src/shell/taskbar.c:1076
+msgid "Copy date and time"
+msgstr "Nakili tarehe na saa"
+
+#: src/shell/taskbar.c:1077
+msgid "Copy date"
+msgstr "Nakili tarehe"
+
+#: src/shell/taskbar.c:1078
+msgid "Copy time"
+msgstr "Nakili saa"
+
+#: src/shell/taskbar.c:1080
+msgid "24-hour clock"
+msgstr "Mfumo wa saa 24"
+
+#: src/shell/taskbar.c:1081
+msgid "Show seconds"
+msgstr "Onyesha sekunde"
+
+#: src/shell/taskbar.c:1082
+msgid "Show date"
+msgstr "Onyesha tarehe"
+
+#: src/shell/taskbar.c:1084
+msgid "Era"
+msgstr "Enzi"
+
+#: src/shell/taskbar.c:1092
+msgid "Turn off do not disturb"
+msgstr "Zima usinisumbue"
+
+#: src/shell/taskbar.c:1092
+msgid "Turn on do not disturb"
+msgstr "Washa usinisumbue"
+
+#: src/shell/taskbar.c:1093
+msgid "Clear all notifications"
+msgstr "Futa arifa zote"
+
+#: src/shell/taskbar.c:1106
+msgid "Terminal"
+msgstr "Kituo cha amri"
+
+#: src/shell/taskbar.c:1109
+msgid "Files"
+msgstr "Faili"
+
+#: src/shell/taskbar.c:1113
+msgid "Shut down or sign out"
+msgstr "Zima au ondoka"
+
+#: src/shell/taskview.c:47
+msgid "Minimized"
+msgstr "Limepunguzwa"
+
+#: src/shell/taskview.c:47
+msgid "Full screen"
+msgstr "Skrini nzima"
+
+#: src/shell/taskview.c:47
+msgid "Maximized"
+msgstr "Limekuzwa"
+
+#: src/shell/taskview.c:135
+msgid "No open windows"
+msgstr "Hakuna madirisha yaliyofunguliwa"
+
+#: src/shell/taskview.c:140
+msgid "Open an app from Start and it will show up here."
+msgstr "Fungua programu kutoka Anza, itaonekana hapa."
 
 #: src/shell/widgets.c:69
 msgctxt "date"
 msgid "%A, %d %B"
 msgstr "%A, %-d %B"
+
+#: src/shell/widgets.c:84
+msgid "CPU"
+msgstr "CPU"
+
+#: src/shell/widgets.c:89
+msgid "Memory"
+msgstr "Kumbukumbu"
+
+#: src/shell/widgets.c:89
+msgid "%s / %s GB"
+msgstr "GB %s / %s"
+
+#: src/shell/widgets.c:100
+msgid "Storage"
+msgstr "Hifadhi"
+
+#: src/shell/widgets.c:105
+msgid "%s GB free of %s GB"
+msgstr "GB %s zipo kati ya GB %s"
+
+#: src/shell/widgets.c:116
+msgid "%ld d %ld h"
+msgstr "siku %ld saa %ld"
+
+#: src/shell/widgets.c:117
+msgid "%ld h %ld min"
+msgstr "saa %ld dak %ld"
+
+#: src/shell/widgets.c:118
+msgid "%d%%, charging"
+msgstr "%d%%, inachaji"
+
+#: src/shell/widgets.c:119
+msgid "Plugged in"
+msgstr "Imechomekwa"
+
+#: src/shell/widgets.c:120
+msgid "Up time"
+msgstr "Muda wa kufanya kazi"
+
+#: src/sys.c:111
+msgid "Ethernet"
+msgstr "Ethernet"
 
 #: src/util.c:460
 msgid "%lld min ago"

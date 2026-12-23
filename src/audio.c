@@ -17,6 +17,7 @@
 #include "sys.h"
 #include "util.h"
 #include "config.h"
+#include "i18n.h"
 
 // C locale: translated words and decimal commas would not parse.
 #define PACTL "LC_ALL=C pactl "
@@ -534,7 +535,7 @@ static void read_pulse_devices(void)
                     js_get_string(props, pend, "node.name", s->name, sizeof s->name);
                 js_get_string(props, pend, "media.name", s->title, sizeof s->title);
             }
-            if (!s->name[0]) snprintf(s->name, sizeof s->name, "Stream %u", s->id);
+            if (!s->name[0]) snprintf(s->name, sizeof s->name, _("Stream %u"), s->id);
             // sink index -> name best effort
             uint32_t sink_idx = 0;
             if (js_get_uint(obj, end, "sink", &sink_idx)) {
@@ -564,7 +565,7 @@ static void read_pulse_devices(void)
                     js_get_string(props, pend, "node.name", s->name, sizeof s->name);
                 js_get_string(props, pend, "media.name", s->title, sizeof s->title);
             }
-            if (!s->name[0]) snprintf(s->name, sizeof s->name, "Recording %u", s->id);
+            if (!s->name[0]) snprintf(s->name, sizeof s->name, _("Recording %u"), s->id);
             audio_state.nrecording++;
         }
     }
@@ -674,7 +675,7 @@ static void read_wpctl_devices(void)
                 s->id = id;
                 str_copy(s->name, sizeof s->name, app[0] ? app : (desc[0] ? desc : node_name));
                 str_copy(s->title, sizeof s->title, media[0] ? media : "");
-                if (!s->name[0]) snprintf(s->name, sizeof s->name, "Stream %u", id);
+                if (!s->name[0]) snprintf(s->name, sizeof s->name, _("Stream %u"), id);
                 s->volume = vol < 0 ? 0 : vol;
                 s->muted = muted;
                 if (is_playback) audio_state.nplayback++; else audio_state.nrecording++;
@@ -742,7 +743,7 @@ static void add_alsa_device(void)
     AudioDevice *d = &audio_state.outputs[audio_state.noutputs++];
     memset(d, 0, sizeof *d);
     str_copy(d->id, sizeof d->id, "alsa");
-    str_copy(d->name, sizeof d->name, sys.audio[0] ? sys.audio : "ALSA output");
+    str_copy(d->name, sizeof d->name, sys.audio[0] ? sys.audio : _("ALSA output"));
     d->volume = sys.volume;
     d->muted = sys.muted;
     d->def = true;
@@ -766,7 +767,7 @@ void audio_read(void)
     } else if (jack) {
         snprintf(label, sizeof label, "JACK (%s)", card);
         if (card[0] && have_cmd("amixer") && read_alsa(card, label)) api = A_ALSA;
-        else str_copy(sys.audio, sizeof sys.audio, "JACK, on a device without a mixer");
+        else str_copy(sys.audio, sizeof sys.audio, _("JACK, on a device without a mixer"));
     } else if (read_any_alsa()) api = A_ALSA;
 
     if (api == A_ALSA) add_alsa_device();
@@ -777,12 +778,12 @@ void audio_read(void)
         AudioDevice *d = &audio_state.outputs[audio_state.noutputs++];
         memset(d, 0, sizeof *d);
         str_copy(d->id, sizeof d->id, "@DEFAULT_SINK@");
-        str_copy(d->name, sizeof d->name, "Default output");
+        str_copy(d->name, sizeof d->name, _("Default output"));
         d->volume = sys.volume; d->muted = sys.muted; d->def = true;
     }
 
     if (api == A_NONE && !have_cmd("amixer") && !access("/dev/snd/controlC0", F_OK))
-        str_copy(sys.audio, sizeof sys.audio, "Install alsa-utils to control ALSA and JACK volume");
+        str_copy(sys.audio, sizeof sys.audio, _("Install alsa-utils to control ALSA and JACK volume"));
 }
 
 /* ----------------------------------------------------------------- setting */

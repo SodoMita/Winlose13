@@ -79,7 +79,7 @@ static void note_card(Ui *u, int i, float width)
         }
         CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT } } }) {
             CLAY_AUTO_ID({ .layout.sizing = { GROW, FIT } }) {
-                lay_label(FW_REGULAR, 11.5f, T.text3, n->app[0] ? n->app : "Notification");
+                lay_label(FW_REGULAR, 11.5f, T.text3, n->app[0] ? n->app : _("Notification"));
                 if (hot) {
                     lay_space(FIXED(24), FIXED(0));
                 } else {
@@ -112,14 +112,14 @@ static void notification_panel(Ui *u, float max_h, float list_h)
                    .custom = lay_decor(panel_decor(16)) }) {
         CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(52) }, .padding = { 20, 14, 11, 0 }, .childGap = 8 } }) {
             CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 0, 0, 10, 0 } } }) {
-                lay_label(FW_SEMIBOLD, 14, T.text, "Notifications");
+                lay_label(FW_SEMIBOLD, 14, T.text, _("Notifications"));
             }
             CLAY_AUTO_ID({ .custom = lay_decor((Decor){ .radius = 8, .fill = cfg.dnd ? T.accent_soft : BLANK }) }) {
                 lay_icon_button(32, 32, ID_DND, 0, cfg.dnd ? "bell-off" : "bell", 16, true);
             }
             if (nnotes)
                 CLAY_AUTO_ID({ .layout.padding = { 0, 0, 2, 0 } }) {
-                    lay_button(76, 28, ID_CLEAR, 0, "Clear all", NULL, false);
+                    lay_button(76, 28, ID_CLEAR, 0, _("Clear all"), NULL, false);
                 }
         }
         if (!nnotes) {
@@ -128,7 +128,7 @@ static void notification_panel(Ui *u, float max_h, float list_h)
                                        .childAlignment = { .x = CENTER_X, .y = CENTER_Y } } }) {
                 lay_glyph("bell", 22, T.text3);
                 lay_label_center(FW_REGULAR, 13, T.text3,
-                                 cfg.dnd ? "Do not disturb is on" : "No new notifications");
+                                 cfg.dnd ? _("Do not disturb is on") : _("No new notifications"));
             }
         } else {
             CLAY(CLAY_ID("note-list"), { .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(list_h) },

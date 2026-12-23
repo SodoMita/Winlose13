@@ -138,7 +138,7 @@ void x11_draw_snap(Win *w, Ui *u, float t)
                    .floating = AT(roundf((W - pw) / 2), 24 - (1 - t) * 20),
                    .custom = lay_decor(panel_decor(16)) }) {
         CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(48) }, .padding = { 18, 18, 18, 0 }, .childGap = 12 } }) {
-            lay_label(FW_SEMIBOLD, 14, T.text, "Snap layouts");
+            lay_label(FW_SEMIBOLD, 14, T.text, _("Snap layouts"));
             if (target) {
                 float title_w = fminf(gfx_text_w(FW_REGULAR, 12, target->title) + 1, pw - 150);
                 CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(title_w), FIT }, .padding = { 0, 0, 1, 0 } } }) { lay_label(FW_REGULAR, 12, T.text3, target->title); }
@@ -150,11 +150,11 @@ void x11_draw_snap(Win *w, Ui *u, float t)
                     CLAY_AUTO_ID({ .layout.childGap = (uint16_t)gap }) { for (int l = row * 3; l < row * 3 + 3; l++) x11_layout_box(u, l, tw, th); }
             }
             lay_space(FIXED(0), FIXED(18));
-            CLAY_AUTO_ID({ .layout.padding = { 18, 18, 0, 0 } }) { lay_button(pw - 36, 34, ID_MAX, 0, "Maximize", "maximize", false); }
+            CLAY_AUTO_ID({ .layout.padding = { 18, 18, 0, 0 } }) { lay_button(pw - 36, 34, ID_MAX, 0, _("Maximize"), "maximize", false); }
         } else {
             lay_space(FIXED(0), FIXED(12));
             CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(ph - 80) }, .childAlignment.y = CENTER_Y } }) {
-                lay_label_center(FW_REGULAR, 13, T.text2, "Open a window first, then press Super+Z.");
+                lay_label_center(FW_REGULAR, 13, T.text2, _("Open a window first, then press Super+Z."));
             }
         }
     }

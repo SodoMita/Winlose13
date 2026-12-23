@@ -477,16 +477,32 @@ float menu_height(const MenuItem *items, int n)
     return h;
 }
 
+// A keyed item's label, and where its access key is in it. A translation
+// without that letter gets it in parentheses, as in Chinese Windows.
+static const char *key_label(const MenuItem *m, char *out, size_t n)
+{
+    str_copy(out, n, m->label);
+    const char *at = strchr(out, tolower((unsigned char)m->key));
+    if (!at) at = strchr(out, toupper((unsigned char)m->key));
+    if (at) return at;
+    size_t l = strlen(out);
+    if (l + 5 > n) return NULL;
+    snprintf(out + l, n - l, " (%c)", toupper((unsigned char)m->key));
+    return out + l + 2;
+}
+
 float menu_width(const MenuItem *items, int n)
 {
     float w = 190;
     for (int i = 0; i < n; i++) {
         if (items[i].separator) continue;
-        float iw = 56 + gfx_text_w(FW_REGULAR, 13, items[i].label);
+        char keyed[256];
+        if (items[i].key) key_label(&items[i], keyed, sizeof keyed);
+        float iw = 56 + gfx_text_w(FW_REGULAR, 13, items[i].key ? keyed : items[i].label);
         if (items[i].hint) iw += 24 + gfx_text_w(FW_REGULAR, 12, items[i].hint);
         if (iw > w) w = iw;
     }
-    return w > 320 ? 320 : w;
+    return w > 400 ? 400 : w;
 }
 
 typedef struct {
@@ -506,12 +522,12 @@ static void paint_key_label(Rectangle r, const void *data)
     const MenuItem *m = data;
     Color fg = m->disabled ? T.text3 : m->danger ? T.danger : T.text;
     float x = r.x, y = r.y;
-    gfx_text(FW_REGULAR, 13, x, y, fg, m->label);
-    const char *at = strchr(m->label, tolower((unsigned char)m->key));
-    if (!at) at = strchr(m->label, toupper((unsigned char)m->key));
+    char label[256];
+    const char *at = key_label(m, label, sizeof label);
+    gfx_text_fit(FW_REGULAR, 13, x, y, r.width, fg, label);
     if (!at) return;
-    char before[96], one[2] = { *at, 0 };
-    snprintf(before, sizeof before, "%.*s", (int)(at - m->label), m->label);
+    char before[256], one[2] = { *at, 0 };
+    snprintf(before, sizeof before, "%.*s", (int)(at - label), label);
     float from = x + gfx_text_w(FW_REGULAR, 13, before);
     gfx_fill((Rectangle){ from, y + 14.5f, gfx_text_w(FW_REGULAR, 13, one), 1 }, fg);
 }

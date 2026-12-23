@@ -168,7 +168,7 @@ static void toast_card(const Note *n, float height, Rectangle *out)
         CLAY_AUTO_ID({ .layout.padding = { 0, 0, 14, 0 } }) { lay_note_icon(n, 34); }
         CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT }, .padding = { 0, 0, 11, 0 } } }) {
             CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(19) }, .padding = { 0, 32, 0, 0 } } }) {
-                lay_label(FW_REGULAR, 11.5f, T.text3, n->app[0] ? n->app : "Notification");
+                lay_label(FW_REGULAR, 11.5f, T.text3, n->app[0] ? n->app : _("Notification"));
             }
             CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(21) }, .padding = { 0, 4, 0, 0 } } }) {
                 lay_label(FW_SEMIBOLD, 13.5f, T.text, n->summary);

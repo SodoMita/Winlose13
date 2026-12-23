@@ -13,6 +13,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "i18n.h"
 #include "config.h"
 #include "gfx.h"
 #include "icons.h"
@@ -1483,11 +1484,11 @@ bool icons_install(const char *archive, char *message, size_t n, char *first_id,
     mkdir_p(root);
     snprintf(tmp, sizeof tmp, "%s/.install-XXXXXX", root);
     if (!file_exists(archive)) {
-        snprintf(message, n, "There is no file %s.", archive);
+        snprintf(message, n, _("There is no file %s."), archive);
         return false;
     }
     if (!mkdtemp(tmp)) {
-        snprintf(message, n, "Cannot write to %s.", root);
+        snprintf(message, n, _("Cannot write to %s."), root);
         return false;
     }
     shell_quote(qa, sizeof qa, archive);
@@ -1514,11 +1515,14 @@ bool icons_install(const char *archive, char *message, size_t n, char *first_id,
     if (d) closedir(d);
     remove_recursive(tmp);
 
-    if (installed) snprintf(message, n, installed == 1 ? "Installed %s." : "Installed %s and %d more.", first_id,
+    if (installed)
+        snprintf(message, n, installed == 1 ? _("Installed %s.")
+                                            : tr_n("Installed %s and %d more.", "Installed %s and %d more.", installed - 1),
+                 first_id,
                             installed - 1);
-    else if (present) snprintf(message, n, "That theme is already installed.");
-    else if (!unpacked) snprintf(message, n, "tar or unzip could not open this file.");
-    else snprintf(message, n, "There is no icon theme (a folder with index.theme) in this archive.");
+    else if (present) snprintf(message, n, "%s", _("That theme is already installed."));
+    else if (!unpacked) snprintf(message, n, "%s", _("tar or unzip could not open this file."));
+    else snprintf(message, n, "%s", _("There is no icon theme (a folder with index.theme) in this archive."));
     return installed > 0;
 }
 

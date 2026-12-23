@@ -267,9 +267,9 @@ void desktop_refresh(void)
             if (strcmp(e->d_name, ".") && strcmp(e->d_name, "..")) full_trash = true;
         closedir(t);
     }
-    add_item("Computer", "/", "computer", D_COMPUTER, true);
+    add_item(_("Computer"), "/", "computer", D_COMPUTER, true);
     add_item(user_name(), home_dir(), "home", D_HOME, true);
-    add_item("Trash", trash, full_trash ? "trash-full" : "trash", D_TRASH, true);
+    add_item(_("Trash"), trash, full_trash ? "trash-full" : "trash", D_TRASH, true);
     int fixed = nitems;
 
     const char *desk = user_dir("DESKTOP");
@@ -432,7 +432,8 @@ static void draw_drag(Background *b)
     gfx_alpha = a;
     if (t < 0) return;
     char label[300];
-    snprintf(label, sizeof label, "%s %s", items[t].kind != D_TRASH && move.copy ? "+ Copy to" : "→ Move to",
+    // i18n: what dropping the dragged icons on a folder would do
+    snprintf(label, sizeof label, items[t].kind != D_TRASH && move.copy ? _("+ Copy to %s") : _("→ Move to %s"),
              items[t].label);
     float w = fminf(gfx_text_w(FW_REGULAR, 12, label) + 20, 260);
     Rectangle tip = { fminf(move.at.x + 14, b->win->width - w - 4), move.at.y + 18, w, 26 };
@@ -559,7 +560,7 @@ static void start_rename(int i)
 
 static void rename_failed(const char *why)
 {
-    note_add(0, "Desktop", "info", "Couldn't rename", why, 6000, false, false);
+    note_add(0, _("Desktop"), "info", _("Couldn't rename"), why, 6000, false, false);
 }
 
 static void finish_rename(bool commit)
@@ -576,8 +577,8 @@ static void finish_rename(bool commit)
     snprintf(to, sizeof to, "%.*s/%s", (int)(base - old), old, name);
     bool renamed = false;
     if (!*name || strchr(name, '/') || !strcmp(name, ".") || !strcmp(name, ".."))
-        rename_failed("Names can't be empty or contain \"/\".");
-    else if (file_exists(to) || dir_exists(to)) rename_failed("An item with that name already exists.");
+        rename_failed(_("Names can't be empty or contain \"/\"."));
+    else if (file_exists(to) || dir_exists(to)) rename_failed(_("An item with that name already exists."));
     else if (rename(old, to)) rename_failed(strerror(errno));
     else renamed = true;
     if (renamed) {
@@ -657,21 +658,23 @@ static void paste_data(const char *desk)
     static const struct {
         const char *mime, *stem, *ext;
     } kinds[] = {
-        { "image/png", "Pasted image", ".png" },   { "image/jpeg", "Pasted image", ".jpg" },
-        { "image/webp", "Pasted image", ".webp" }, { "image/gif", "Pasted image", ".gif" },
-        { "image/bmp", "Pasted image", ".bmp" },   { "text/plain;charset=utf-8", "Pasted text", ".txt" },
-        { "UTF8_STRING", "Pasted text", ".txt" },  { "text/plain", "Pasted text", ".txt" },
+        { "image/png", N_("Pasted image"), ".png" },   { "image/jpeg", N_("Pasted image"), ".jpg" },
+        { "image/webp", N_("Pasted image"), ".webp" }, { "image/gif", N_("Pasted image"), ".gif" },
+        { "image/bmp", N_("Pasted image"), ".bmp" },   { "text/plain;charset=utf-8", N_("Pasted text"), ".txt" },
+        { "UTF8_STRING", N_("Pasted text"), ".txt" },  { "text/plain", N_("Pasted text"), ".txt" },
     };
     for (int i = 0; i < (int)(sizeof kinds / sizeof *kinds); i++) {
         if (!wl_paste_offers(kinds[i].mime)) continue;
         size_t len = 0;
         char *data = wl_paste_data(kinds[i].mime, &len), path[1400];
-        unique_path(path, sizeof path, desk, kinds[i].stem, kinds[i].ext);
+        unique_path(path, sizeof path, desk, _(kinds[i].stem), kinds[i].ext);
         FILE *f = data && len ? fopen(path, "wx") : NULL;
         bool ok = f && fwrite(data, 1, len, f) == len;
         ok = (f && !fclose(f)) && ok;
         if (ok) expect(path);
-        else note_add(0, "Desktop", "info", "Couldn't paste", "The clipboard contents couldn't be saved.", 6000, false, false);
+        else
+            note_add(0, _("Desktop"), "info", _("Couldn't paste"), _("The clipboard contents couldn't be saved."), 6000,
+                     false, false);
         free(data);
         return;
     }
@@ -702,9 +705,9 @@ static void paste(Vector2 at)
     if (n && cut && missing < n) fileclip_clear(), wl_copy_clear(); // a cut pastes once
     if (!n) paste_data(desk);
     if (refused)
-        note_add(0, "Desktop", "info", "Can't paste here", "A folder can't be pasted into itself.", 6000, false, false);
+        note_add(0, _("Desktop"), "info", _("Can't paste here"), _("A folder can't be pasted into itself."), 6000, false, false);
     else if (n && missing == n)
-        note_add(0, "Desktop", "info", "Couldn't paste", "The copied files are no longer there.", 6000, false, false);
+        note_add(0, _("Desktop"), "info", _("Couldn't paste"), _("The copied files are no longer there."), 6000, false, false);
     desktop_refresh();
 }
 
@@ -743,10 +746,10 @@ static void menu_action(int id)
     case M_NEW_TEXT: {
         mkdir_p(user_dir("DESKTOP"));
         if (id == M_NEW_FOLDER) {
-            unique_path(path, sizeof path, user_dir("DESKTOP"), "New folder", "");
+            unique_path(path, sizeof path, user_dir("DESKTOP"), _("New folder"), "");
             mkdir_p(path);
         } else {
-            unique_path(path, sizeof path, user_dir("DESKTOP"), "New text document", ".txt");
+            unique_path(path, sizeof path, user_dir("DESKTOP"), _("New text document"), ".txt");
             FILE *f = fopen(path, "w");
             if (f) fclose(f);
         }
@@ -792,8 +795,12 @@ static void menu_action(int id)
             struct stat st;
             char size[32] = "", body[700];
             if (stat(items[i].path, &st) == 0 && !S_ISDIR(st.st_mode)) format_size(st.st_size, size, sizeof size);
-            snprintf(body, sizeof body, "%s%s%s", items[i].path, size[0] ? "\nSize: " : "", size);
-            note_add(0, "Properties", "info", items[i].label, body, 8000, false, false);
+            int l = snprintf(body, sizeof body, "%s", items[i].path);
+            if (size[0] && l < (int)sizeof body) {
+                body[l++] = '\n';
+                snprintf(body + l, sizeof body - l, _("Size: %s"), size);
+            }
+            note_add(0, _("Properties"), "info", items[i].label, body, 8000, false, false);
         }
         break;
     }
@@ -807,19 +814,19 @@ static void context_menu(float x, float y, int i)
         DeskItem *d = &items[i];
         MenuItem m[16];
         int n = 0;
-        m[n++] = (MenuItem){ "Open", "external", "Enter", M_OPEN };
-        if (d->is_dir && d->kind != D_TRASH) m[n++] = (MenuItem){ "Open in Terminal", "terminal", NULL, M_TERMINAL };
+        m[n++] = (MenuItem){ _("Open"), "external", "Enter", M_OPEN };
+        if (d->is_dir && d->kind != D_TRASH) m[n++] = (MenuItem){ _("Open in Terminal"), "terminal", NULL, M_TERMINAL };
         if (d->kind == D_ENTRY) {
             m[n++] = (MenuItem){ .separator = true };
-            m[n++] = (MenuItem){ "Cut", "cut", "Ctrl+X", M_CUT };
-            m[n++] = (MenuItem){ "Copy", "copy", "Ctrl+C", M_COPY };
+            m[n++] = (MenuItem){ _("Cut"), "cut", "Ctrl+X", M_CUT };
+            m[n++] = (MenuItem){ _("Copy"), "copy", "Ctrl+C", M_COPY };
             m[n++] = (MenuItem){ .separator = true };
-            if (!d->app) m[n++] = (MenuItem){ "Rename", "rename", "F2", M_RENAME };
-            m[n++] = (MenuItem){ "Move to Trash", "trash", "Del", M_TRASH_ITEM, .danger = true };
+            if (!d->app) m[n++] = (MenuItem){ _("Rename"), "rename", "F2", M_RENAME };
+            m[n++] = (MenuItem){ _("Move to Trash"), "trash", "Del", M_TRASH_ITEM, .danger = true };
         }
         if (d->kind == D_TRASH) {
             m[n++] = (MenuItem){ .separator = true };
-            m[n++] = (MenuItem){ "Empty Trash", "trash", NULL, M_EMPTY_TRASH,
+            m[n++] = (MenuItem){ _("Empty Trash"), "trash", NULL, M_EMPTY_TRASH,
                                  .disabled = !strcmp(d->icon, "trash"), .danger = true };
         }
         m[n++] = (MenuItem){ .separator = true };
@@ -827,30 +834,30 @@ static void context_menu(float x, float y, int i)
             pins_load();
             PinItem it = pins_item_for_path(d->path);
             m[n++] = pins_find(it.kind, it.value, NULL) >= 0
-                         ? (MenuItem){ "Unpin from Start", "unpin", NULL, M_PIN }
-                         : (MenuItem){ "Pin to Start", "pin", NULL, M_PIN };
+                         ? (MenuItem){ _("Unpin from Start"), "unpin", NULL, M_PIN }
+                         : (MenuItem){ _("Pin to Start"), "pin", NULL, M_PIN };
         }
-        if (d->kind != D_ENTRY || d->is_dir) m[n++] = (MenuItem){ "Change icon…", "image", NULL, M_CHANGE_ICON };
-        m[n++] = (MenuItem){ "Properties", "info", NULL, M_PROPERTIES };
+        if (d->kind != D_ENTRY || d->is_dir) m[n++] = (MenuItem){ _("Change icon…"), "image", NULL, M_CHANGE_ICON };
+        m[n++] = (MenuItem){ _("Properties"), "info", NULL, M_PROPERTIES };
         popup_desktop_menu(x, y, m, n, menu_action);
     } else {
         int size = cfg.desktop_icons;
         MenuItem m[] = {
-            { "Large icons", size == 2 ? "check" : NULL, NULL, M_LARGE },
-            { "Medium icons", size == 1 ? "check" : NULL, NULL, M_MEDIUM },
-            { "Small icons", size == 0 ? "check" : NULL, NULL, M_SMALL },
+            { _("Large icons"), size == 2 ? "check" : NULL, NULL, M_LARGE },
+            { _("Medium icons"), size == 1 ? "check" : NULL, NULL, M_MEDIUM },
+            { _("Small icons"), size == 0 ? "check" : NULL, NULL, M_SMALL },
             { .separator = true },
-            { "Sort by name", "sort", NULL, M_SORT },
-            { "Refresh", "refresh", NULL, M_REFRESH },
+            { _("Sort by name"), "sort", NULL, M_SORT },
+            { _("Refresh"), "refresh", NULL, M_REFRESH },
             { .separator = true },
-            { "Paste", "paste", "Ctrl+V", M_PASTE, .disabled = !fileclip_ready() && !has_picture_or_text() },
-            { "New folder", "folder", NULL, M_NEW_FOLDER },
-            { "New text document", "document", NULL, M_NEW_TEXT },
-            { "Open in Terminal", "terminal", NULL, M_DESK_TERMINAL },
+            { _("Paste"), "paste", "Ctrl+V", M_PASTE, .disabled = !fileclip_ready() && !has_picture_or_text() },
+            { _("New folder"), "folder", NULL, M_NEW_FOLDER },
+            { _("New text document"), "document", NULL, M_NEW_TEXT },
+            { _("Open in Terminal"), "terminal", NULL, M_DESK_TERMINAL },
             { .separator = true },
-            { "Next wallpaper", "image", NULL, M_WALLPAPER },
-            { "Display settings", "monitor", NULL, M_DISPLAY },
-            { "Personalize", "palette", NULL, M_PERSONALIZE },
+            { _("Next wallpaper"), "image", NULL, M_WALLPAPER },
+            { _("Display settings"), "monitor", NULL, M_DISPLAY },
+            { _("Personalize"), "palette", NULL, M_PERSONALIZE },
         };
         popup_desktop_menu(x, y, m, sizeof m / sizeof m[0], menu_action);
     }

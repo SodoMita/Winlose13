@@ -64,12 +64,14 @@ typedef struct {
 
 enum { R_MATH, R_APP, R_COMMAND, R_FILE, R_RUN, R_URL, R_WEB };
 enum { G_BEST, G_APPS, G_SETTINGS, G_FILES, G_RUN, G_WEB, G_COUNT };
-static const char *group_names[G_COUNT] = { "Best match", "Apps", "Settings", "Documents", "Commands", "Web" };
+static const char *group_names[G_COUNT] = { N_("Best match"), N_("Apps"), N_("Settings"), N_("Documents"),
+                                            N_("Commands"), N_("Web") };
 
 enum { TAB_ALL, TAB_APPS, TAB_DOCS, TAB_WEB, TAB_SETTINGS, TAB_MORE, NTABS };
-static const char *tab_names[NTABS] = { "All", "Apps", "Documents", "Web", "Settings", "More" };
+static const char *tab_names[NTABS] = { N_("All"), N_("Apps"), N_("Documents"), N_("Web"), N_("Settings"),
+                                        N_("More") };
 enum { MORE_FOLDERS, MORE_PHOTOS, MORE_MUSIC, MORE_VIDEOS, NMORE };
-static const char *more_names[NMORE] = { "Folders", "Photos", "Music", "Videos" };
+static const char *more_names[NMORE] = { N_("Folders"), N_("Photos"), N_("Music"), N_("Videos") };
 
 typedef struct {
     int type, index, group, score;
@@ -79,30 +81,30 @@ typedef struct {
 static const struct {
     const char *name, *glyph, *cmd, *keywords;
 } commands[] = {
-    { "Display settings", "monitor", "exec winlose-app settings system",
-      "screen resolution scale brightness sound volume network wi-fi bluetooth devices" },
-    { "Personalization", "palette", "exec winlose-app settings personalization",
-      "theme accent color colour background wallpaper picture" },
-    { "Icon settings", "grid", "exec winlose-app settings icons", "icon theme change folder trash desktop size symbols" },
-    { "Taskbar settings", "taskbar", "exec winlose-app settings taskbar",
-      "alignment search task view widgets clock 24-hour" },
-    { "Start settings", "list", "exec winlose-app settings start",
-      "menu pinned recent recommended all apps size folders phone power" },
-    { "Notification settings", "bell", "exec winlose-app settings notifications", "do not disturb focus alerts" },
-    { "About your PC", "info", "exec winlose-app settings about", "system information version processor memory" },
-    { "Dark mode", "moon", "dark", "light theme night" },
-    { "Run", "external", "run", "command execute" },
-    { "Clipboard history", "paste", "clipboard", "copy paste" },
-    { "Screenshot", "image", "exec winlose-screenshot region", "snipping tool capture print screen" },
-    { "Task view", "taskview", "overview", "windows overview switch" },
-    { "Snap layouts", "snap", "snap", "arrange windows" },
-    { "Show desktop", "monitor", "show-desktop", "minimize hide windows" },
-    { "Lock", "lock", "lock", "screen" },
-    { "Sleep", "sleep", "sleep", "suspend" },
-    { "Restart", "restart", "restart", "reboot" },
-    { "Restart shell", "refresh", "restart-shell", "shell panel" },
-    { "Shut down", "power", "shutdown", "turn off poweroff" },
-    { "Sign out", "logout", "signout", "log off" },
+    { N_("Display settings"), "monitor", "exec winlose-app settings system",
+      N_("screen resolution scale brightness sound volume network wi-fi bluetooth devices") },
+    { N_("Personalization"), "palette", "exec winlose-app settings personalization",
+      N_("theme accent color colour background wallpaper picture") },
+    { N_("Icon settings"), "grid", "exec winlose-app settings icons", N_("icon theme change folder trash desktop size symbols") },
+    { N_("Taskbar settings"), "taskbar", "exec winlose-app settings taskbar",
+      N_("alignment search task view widgets clock 24-hour") },
+    { N_("Start settings"), "list", "exec winlose-app settings start",
+      N_("menu pinned recent recommended all apps size folders phone power") },
+    { N_("Notification settings"), "bell", "exec winlose-app settings notifications", N_("do not disturb focus alerts") },
+    { N_("About your PC"), "info", "exec winlose-app settings about", N_("system information version processor memory") },
+    { N_("Dark mode"), "moon", "dark", N_("light theme night") },
+    { N_("Run"), "external", "run", N_("command execute") },
+    { N_("Clipboard history"), "paste", "clipboard", N_("copy paste") },
+    { N_("Screenshot"), "image", "exec winlose-screenshot region", N_("snipping tool capture print screen") },
+    { N_("Task view"), "taskview", "overview", N_("windows overview switch") },
+    { N_("Snap layouts"), "snap", "snap", N_("arrange windows") },
+    { N_("Show desktop"), "monitor", "show-desktop", N_("minimize hide windows") },
+    { N_("Lock"), "lock", "lock", N_("screen") },
+    { N_("Sleep"), "sleep", "sleep", N_("suspend") },
+    { N_("Restart"), "restart", "restart", N_("reboot") },
+    { N_("Restart shell"), "refresh", "restart-shell", N_("shell panel") },
+    { N_("Shut down"), "power", "shutdown", N_("turn off poweroff") },
+    { N_("Sign out"), "logout", "signout", N_("log off") },
 };
 #define NCOMMANDS (int)(sizeof commands / sizeof *commands)
 
@@ -481,8 +483,8 @@ static const char *base_name(const char *path)
 enum { C_ACCESS, C_CREATIVE, C_DEV, C_FUN, C_GAMES, C_INFO, C_WORK, C_SOCIAL, C_TOOLS, C_OTHER, NCAT };
 
 static const char *cat_names[NCAT] = {
-    "Accessibility", "Creativity", "Developer tools", "Entertainment", "Games", "Information & reading",
-    "Productivity", "Social", "Utilities & tools", "Other",
+    N_("Accessibility"), N_("Creativity"), N_("Developer tools"), N_("Entertainment"), N_("Games"),
+    N_("Information & reading"), N_("Productivity"), N_("Social"), N_("Utilities & tools"), N_("Other"),
 };
 
 // The first rule with one of the entry's Categories wins.
@@ -700,7 +702,7 @@ static void open_url(const char *url)
 {
     popup_close();
     if (!have_cmd("xdg-open")) {
-        note_add(0, "Start", "info", "No web browser", "Install xdg-utils and a browser to open links.", 6000, false,
+        note_add(0, _("Start"), "info", _("No web browser"), _("Install xdg-utils and a browser to open links."), 6000, false,
                  false);
         return;
     }
@@ -839,8 +841,12 @@ static int app_tier(const App *a, const char *q)
 
 static int command_tier(int i, const char *q)
 {
-    int t = match_name(commands[i].name, q);
-    return t ? t : match_keywords(commands[i].keywords, q);
+    // Its translated name, or its English one.
+    int t = match_name(_(commands[i].name), q), english = match_name(commands[i].name, q);
+    if (english > t) t = english;
+    if (t) return t;
+    return match_keywords(_(commands[i].keywords), q) ? match_keywords(_(commands[i].keywords), q)
+                                                      : match_keywords(commands[i].keywords, q);
 }
 
 // `need` is match_mask(q).
@@ -938,7 +944,7 @@ static void search(void)
     for (int i = 0; i < NCOMMANDS; i++) {
         int t = command_tier(i, words);
         found |= t > 0;
-        consider(R_COMMAND, i, G_SETTINGS, t ? app_score(NULL, t) : 0, commands[i].name);
+        consider(R_COMMAND, i, G_SETTINGS, t ? app_score(NULL, t) : 0, _(commands[i].name));
     }
     if (!found) { // forgive a typo or two, only when nothing else answers
         for (int i = 0; i < apps_count(); i++) {
@@ -947,8 +953,8 @@ static void search(void)
                 consider(R_APP, i, G_APPS, app_score(a, M_TYPO) + 1, a->name);
         }
         for (int i = 0; i < NCOMMANDS; i++)
-            if (match_typo(commands[i].name, words))
-                consider(R_COMMAND, i, G_SETTINGS, app_score(NULL, M_TYPO), commands[i].name);
+            if (match_typo(_(commands[i].name), words) || match_typo(commands[i].name, words))
+                consider(R_COMMAND, i, G_SETTINGS, app_score(NULL, M_TYPO), _(commands[i].name));
     }
     uint64_t need = match_mask(words);
     for (int i = 0; i < nfiles; i++) {
@@ -1214,9 +1220,10 @@ static void run_as_admin(const App *a)
         "sudo --preserve-env=WAYLAND_DISPLAY,XDG_RUNTIME_DIR,DISPLAY,XAUTHORITY sh -c \"$0\"";
     if (!strcmp(a->id, "winlose-terminal") || strstr(a->categories, "TerminalEmulator")) sudo = "sudo -i";
     else if (a->terminal) sudo = "sudo sh -c \"$0\"";
-    snprintf(cmd, sizeof cmd,
-             "exec winlose-terminal -e sh -c '%s || { printf \"\\nPress Enter to close.\"; read -r _; }' %s",
-             sudo, q);
+    char msg[200];
+    shell_quote(msg, sizeof msg, _("Press Enter to close."));
+    snprintf(cmd, sizeof cmd, "exec winlose-terminal -e sh -c '%s || { printf \"\\n%%s\" \"$1\"; read -r _; }' %s %s",
+             sudo, q, msg);
     spawn(cmd);
 }
 
@@ -1349,9 +1356,9 @@ static void act(int id)
     case A_HIDEAPP:
         if (a) {
             char body[200];
-            snprintf(body, sizeof body, "%s is no longer listed. Show it again in Settings > Start.", a->name);
+            snprintf(body, sizeof body, _("%s is no longer listed. Show it again in Settings > Start."), a->name);
             apps_set_hidden(a->id, true);
-            note_add(0, "Start", "eye-off", "Hidden from Start", body, 6000, false, false);
+            note_add(0, _("Start"), "eye-off", _("Hidden from Start"), body, 6000, false, false);
             build_recs();
             build_categories();
             search();
@@ -1360,12 +1367,12 @@ static void act(int id)
     case A_UNINSTALL: // ask first, as Windows does
         if (a) {
             char title[96];
-            snprintf(title, sizeof title, "Uninstall %s?", a->name);
+            snprintf(title, sizeof title, _("Uninstall %s?"), a->name);
             MenuItem m[] = {
                 { title, NULL, NULL, 0, .disabled = true },
                 { .separator = true },
-                { "Uninstall", "trash", NULL, A_UNINSTALL_YES, .danger = true },
-                { "Cancel", "close", NULL, A_CANCEL },
+                { _("Uninstall"), "trash", NULL, A_UNINSTALL_YES, .danger = true },
+                { _("Cancel"), "close", NULL, A_CANCEL },
             };
             menu_show(menu_x, menu_y, m, 4, act);
         }
@@ -1448,51 +1455,51 @@ static void item_menu(const PinItem *it, int where, float x, float y)
     MenuItem m[32];
     int n = 0;
     if (it->kind == 'f') {
-        m[n++] = (MenuItem){ "Open", "external", NULL, A_OPEN };
-        m[n++] = (MenuItem){ "Rename", "rename", "F2", A_RENAME };
+        m[n++] = (MenuItem){ _("Open"), "external", NULL, A_OPEN };
+        m[n++] = (MenuItem){ _("Rename"), "rename", "F2", A_RENAME };
     } else {
         if (a) {
             build_jumps(a);
-            if (njumps) m[n++] = (MenuItem){ "Recent", NULL, NULL, 0, .disabled = true };
+            if (njumps) m[n++] = (MenuItem){ _("Recent"), NULL, NULL, 0, .disabled = true };
             for (int k = 0; k < njumps; k++) m[n++] = (MenuItem){ base_name(jumps[k]), "document", NULL, A_JUMP + k };
-            if (ntasks) m[n++] = (MenuItem){ "Tasks", NULL, NULL, 0, .disabled = true };
+            if (ntasks) m[n++] = (MenuItem){ _("Tasks"), NULL, NULL, 0, .disabled = true };
             for (int k = 0; k < ntasks; k++) m[n++] = (MenuItem){ tasks[k].name, "external", NULL, A_TASK + k };
             if (njumps || ntasks) m[n++] = (MenuItem){ .separator = true };
         }
-        m[n++] = (MenuItem){ "Open", "external", NULL, A_OPEN };
-        if (a) m[n++] = (MenuItem){ "Run as administrator", "shield", NULL, A_ADMIN };
+        m[n++] = (MenuItem){ _("Open"), "external", NULL, A_OPEN };
+        if (a) m[n++] = (MenuItem){ _("Run as administrator"), "shield", NULL, A_ADMIN };
     }
     if (where != AT_PIN && where != AT_KID)
-        m[n++] = at >= 0 ? (MenuItem){ "Unpin from Start", "unpin", NULL, A_UNPIN }
-                         : (MenuItem){ "Pin to Start", "pin", NULL, A_PIN };
+        m[n++] = at >= 0 ? (MenuItem){ _("Unpin from Start"), "unpin", NULL, A_UNPIN }
+                         : (MenuItem){ _("Pin to Start"), "pin", NULL, A_PIN };
     else if (it->kind == 'f') {
-        m[n++] = (MenuItem){ "Ungroup", "grid", NULL, A_UNGROUP };
-        m[n++] = (MenuItem){ "Unpin from Start", "unpin", NULL, A_UNPIN };
+        m[n++] = (MenuItem){ _("Ungroup"), "grid", NULL, A_UNGROUP };
+        m[n++] = (MenuItem){ _("Unpin from Start"), "unpin", NULL, A_UNPIN };
     } else
-        m[n++] = (MenuItem){ "Unpin from Start", "unpin", NULL, A_UNPIN };
+        m[n++] = (MenuItem){ _("Unpin from Start"), "unpin", NULL, A_UNPIN };
     if (where == AT_PIN && pos > 0) {
-        m[n++] = (MenuItem){ "Move to front", "arrow-up", NULL, A_FRONT };
-        m[n++] = (MenuItem){ "Move left", "chevron-left", NULL, A_LEFT };
+        m[n++] = (MenuItem){ _("Move to front"), "arrow-up", NULL, A_FRONT };
+        m[n++] = (MenuItem){ _("Move left"), "chevron-left", NULL, A_LEFT };
     }
     if (where == AT_PIN && pos >= 0 && pos < nshown - 1)
-        m[n++] = (MenuItem){ "Move right", "chevron-right", NULL, A_RIGHT };
-    if (where == AT_KID) m[n++] = (MenuItem){ "Remove from folder", "external", NULL, A_OUT };
+        m[n++] = (MenuItem){ _("Move right"), "chevron-right", NULL, A_RIGHT };
+    if (where == AT_KID) m[n++] = (MenuItem){ _("Remove from folder"), "external", NULL, A_OUT };
     if (a) {
         m[n++] = (MenuItem){ .separator = true };
-        m[n++] = taskbar_pinned(a) ? (MenuItem){ "Unpin from taskbar", "unpin", NULL, A_UNTASKBAR }
-                                   : (MenuItem){ "Pin to taskbar", "pin", NULL, A_TASKBAR };
-        m[n++] = (MenuItem){ "Change icon…", "image", NULL, A_ICON };
-        m[n++] = (MenuItem){ "Open file location", "folder", NULL, A_LOCATION };
+        m[n++] = taskbar_pinned(a) ? (MenuItem){ _("Unpin from taskbar"), "unpin", NULL, A_UNTASKBAR }
+                                   : (MenuItem){ _("Pin to taskbar"), "pin", NULL, A_TASKBAR };
+        m[n++] = (MenuItem){ _("Change icon…"), "image", NULL, A_ICON };
+        m[n++] = (MenuItem){ _("Open file location"), "folder", NULL, A_LOCATION };
         if (where != AT_PIN && where != AT_KID)
-            m[n++] = (MenuItem){ "Hide from Start", "eye-off", NULL, A_HIDEAPP };
-        if (can_uninstall(a)) m[n++] = (MenuItem){ "Uninstall", "trash", NULL, A_UNINSTALL };
+            m[n++] = (MenuItem){ _("Hide from Start"), "eye-off", NULL, A_HIDEAPP };
+        if (can_uninstall(a)) m[n++] = (MenuItem){ _("Uninstall"), "trash", NULL, A_UNINSTALL };
     } else if (it->kind == 'p') {
         m[n++] = (MenuItem){ .separator = true };
-        m[n++] = (MenuItem){ "Open file location", "folder", NULL, A_LOCATION };
-        m[n++] = (MenuItem){ "Copy path", "copy", NULL, A_COPYPATH };
+        m[n++] = (MenuItem){ _("Open file location"), "folder", NULL, A_LOCATION };
+        m[n++] = (MenuItem){ _("Copy path"), "copy", NULL, A_COPYPATH };
     } else if (it->kind == 'u')
-        m[n++] = (MenuItem){ "Copy link", "copy", NULL, A_COPYLINK };
-    if (where == AT_RECENT) m[n++] = (MenuItem){ "Remove from list", "close", NULL, A_HIDE };
+        m[n++] = (MenuItem){ _("Copy link"), "copy", NULL, A_COPYLINK };
+    if (where == AT_RECENT) m[n++] = (MenuItem){ _("Remove from list"), "close", NULL, A_HIDE };
     show_menu(x, y, m, n);
 }
 
@@ -1521,25 +1528,25 @@ static int result_actions(const Result *r, Action *out)
 {
     int n = 0;
     if (r->type == R_MATH) {
-        out[n++] = (Action){ A_OPEN, "copy", "Copy result" };
+        out[n++] = (Action){ A_OPEN, "copy", _("Copy result") };
         return n;
     }
     out[n++] = (Action){ A_OPEN, "external",
-                         r->type == R_RUN ? "Run" : r->type == R_WEB ? "Search in the browser" : "Open" };
+                         r->type == R_RUN ? tr_c("action", "Run") : r->type == R_WEB ? _("Search in the browser") : _("Open") };
     PinItem it;
     if (!result_item(r, &it)) return n;
     const App *a = it.kind == 'a' ? apps_find(it.value) : NULL;
-    if (a) out[n++] = (Action){ A_ADMIN, "shield", "Run as administrator" };
-    if (it.kind == 'a' || it.kind == 'p') out[n++] = (Action){ A_LOCATION, "folder", "Open file location" };
-    out[n++] = pins_find(it.kind, it.value, NULL) >= 0 ? (Action){ A_UNPIN, "unpin", "Unpin from Start" }
-                                                       : (Action){ A_PIN, "pin", "Pin to Start" };
-    if (it.kind == 'p') out[n++] = (Action){ A_COPYPATH, "copy", "Copy path" };
-    if (it.kind == 'u') out[n++] = (Action){ A_COPYLINK, "copy", "Copy link" };
+    if (a) out[n++] = (Action){ A_ADMIN, "shield", _("Run as administrator") };
+    if (it.kind == 'a' || it.kind == 'p') out[n++] = (Action){ A_LOCATION, "folder", _("Open file location") };
+    out[n++] = pins_find(it.kind, it.value, NULL) >= 0 ? (Action){ A_UNPIN, "unpin", _("Unpin from Start") }
+                                                       : (Action){ A_PIN, "pin", _("Pin to Start") };
+    if (it.kind == 'p') out[n++] = (Action){ A_COPYPATH, "copy", _("Copy path") };
+    if (it.kind == 'u') out[n++] = (Action){ A_COPYLINK, "copy", _("Copy link") };
     if (!a) return n;
-    out[n++] = taskbar_pinned(a) ? (Action){ A_UNTASKBAR, "unpin", "Unpin from taskbar" }
-                                 : (Action){ A_TASKBAR, "pin", "Pin to taskbar" };
-    out[n++] = (Action){ A_ICON, "image", "Change icon" };
-    if (can_uninstall(a)) out[n++] = (Action){ A_UNINSTALL, "trash", "Uninstall" };
+    out[n++] = taskbar_pinned(a) ? (Action){ A_UNTASKBAR, "unpin", _("Unpin from taskbar") }
+                                 : (Action){ A_TASKBAR, "pin", _("Pin to taskbar") };
+    out[n++] = (Action){ A_ICON, "image", _("Change icon") };
+    if (can_uninstall(a)) out[n++] = (Action){ A_UNINSTALL, "trash", _("Uninstall") };
     build_jumps(a);
     for (int k = 0; k < ntasks && n < MAX_ACTIONS; k++) out[n++] = (Action){ A_TASK + k, "external", tasks[k].name };
     for (int k = 0; k < njumps && n < MAX_ACTIONS; k++)
@@ -1673,7 +1680,7 @@ static void rec_item(Ui *u, int i, float width)
     const Rec *r = &recs[i];
     const App *a = r->path ? NULL : apps_find(r->app);
     char detail[64];
-    if (!r->path) str_copy(detail, sizeof detail, "Recently added");
+    if (!r->path) str_copy(detail, sizeof detail, _("Recently added"));
     else when(r->time, detail, sizeof detail);
     const char *name = r->path ? base_name(r->path) : a ? a->name : r->app;
     CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(width), FIXED(52) }, .padding = { 8, 8, 0, 0 }, .childGap = 12,
@@ -1758,7 +1765,7 @@ static void category_view(Ui *u, float width)
                                 }
                         }
                         CLAY_AUTO_ID({ .layout.sizing = { FIXED(size), FIT } }) {
-                            lay_label_center(FW_REGULAR, 12, T.text, cat_names[c]);
+                            lay_label_center(FW_REGULAR, 12, T.text, _(cat_names[c]));
                         }
                     }
                 }
@@ -1790,7 +1797,7 @@ static void app_row(Ui *u, int id, int i)
                                                 .fill = ui_hot(u, id, i) ? T.card_hover : BLANK }) }) {
         lay_app(a, a->name, 24);
         lay_label(FW_REGULAR, 13, T.text, a->name);
-        if (is_new(a)) lay_text(FW_REGULAR, 12, T.accent, "New");
+        if (is_new(a)) lay_text(FW_REGULAR, 12, T.accent, _("New"));
     }
 }
 
@@ -1804,7 +1811,7 @@ static void most_view(Ui *u, float width, int cols, bool list)
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT },
                                .padding = { PAD - 8, PAD - 8, 0, 8 } } }) {
         CLAY_AUTO_ID({ .layout = { .padding = { 8, 0, 6, 6 } } }) {
-            lay_text(FW_SEMIBOLD, 12, T.text2, "Most used");
+            lay_text(FW_SEMIBOLD, 12, T.text2, _("Most used"));
         }
         if (list)
             for (int i = 0; i < n; i++) app_row(u, ID_MOST, top[i]);
@@ -1867,13 +1874,13 @@ static int pin_order(int *order)
 static void pinned_view(Ui *u, float width, int cols, float cell)
 {
     bool expanded = cfg.start_pins_all;
-    section(u, "Pinned", nshown > 2 * cols ? expanded ? "Show less" : "Show all" : NULL, ID_SHOWALL,
+    section(u, _("Pinned"), nshown > 2 * cols ? expanded ? _("Show less") : _("Show all") : NULL, ID_SHOWALL,
             expanded ? "chevron-up" : "chevron-down");
     int order[MAX_PINS + 1], n = pin_order(order);
     int count = expanded || n < 2 * cols ? n : 2 * cols;
     CLAY(CLAY_ID("start-pins"), { .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT },
                                               .padding = { PAD - 8, PAD - 8, 0, 0 } } }) {
-        if (!count) message("Drop here to pin.");
+        if (!count) message(_("Drop here to pin."));
         for (int first = 0; first < count; first += cols)
             CLAY_AUTO_ID({ 0 }) {
                 for (int i = first; i < count && i < first + cols; i++) {
@@ -1910,14 +1917,15 @@ static void view_home(Ui *u, float width, float height)
         if (cfg.start_show_recent && nrecs) {
             if (any) lay_space(FIXED(0), FIXED(12));
             int rcols = large && width >= 560 ? 3 : width >= 360 ? 2 : 1;
-            section(u, "Recent", nrecs > 2 * rcols ? "More" : NULL, ID_MORE, "chevron-right");
+            section(u, _("Recent"), nrecs > 2 * rcols ? _("More") : NULL, ID_MORE, "chevron-right");
             rec_grid(u, width, rcols, nrecs < 2 * rcols ? nrecs : 2 * rcols);
             any = true;
         }
         if (cfg.start_show_all) {
             if (any) lay_space(FIXED(0), FIXED(12));
             bool grid = !strcmp(cfg.start_view, "grid"), list = !strcmp(cfg.start_view, "list");
-            section(u, "All", grid ? "View: Grid" : list ? "View: List" : "View: Category", ID_VIEW, "chevron-down");
+            section(u, _("All"), grid ? _("View: Grid") : list ? _("View: List") : _("View: Category"), ID_VIEW,
+                    "chevron-down");
             if (cfg.start_most_used && (grid || list)) most_view(u, width, list ? 1 : cols, list);
             if (grid || list) letter_view(u, width, list ? 1 : cols, list);
             else category_view(u, width);
@@ -1926,10 +1934,10 @@ static void view_home(Ui *u, float width, float height)
         if (!any) {
             lay_space(FIXED(0), FIXED(24));
             message(cfg.start_show_pinned || cfg.start_show_recent || cfg.start_show_all
-                        ? "Nothing to show yet: pin apps from search, or turn on All."
-                        : "All of Start's sections are turned off.");
+                        ? _("Nothing to show yet: pin apps from search, or turn on All.")
+                        : _("All of Start's sections are turned off."));
             CLAY_AUTO_ID({ .layout.padding = { PAD, 0, 4, 0 } }) {
-                lay_button(170, 32, ID_LINK, 0, "Start settings", "gear", false);
+                lay_button(170, 32, ID_LINK, 0, _("Start settings"), "gear", false);
             }
         }
     }
@@ -1941,9 +1949,9 @@ static void view_more(Ui *u, float width, float height)
     CLAY(CLAY_ID("start-page"), { .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(height) },
                                               .padding = { 0, 0, 8, 16 } },
                                   .clip = { .vertical = true, .childOffset = { 0, -roundf(page_scroll.pos) } } }) {
-        section(u, "Recent", "Back", ID_BACK, "chevron-left");
+        section(u, _("Recent"), _("Back"), ID_BACK, "chevron-left");
         if (nrecs) rec_grid(u, width, width >= 440 ? 2 : 1, nrecs);
-        else message("Nothing here yet.");
+        else message(_("Nothing here yet."));
     }
 }
 
@@ -1965,7 +1973,7 @@ static void view_top(Ui *u, float width, float height)
                                     .clip = { .vertical = true, .childOffset = { 0, -roundf(page_scroll.pos) } } }) {
         if (search_mode && npicks > 0) {
             lay_space(FIXED(0), FIXED(4));
-            section(u, "Recent searches", NULL, 0, NULL);
+            section(u, _("Recent searches"), NULL, 0, NULL);
             CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT }, .padding = { PAD - 8, PAD - 8, 0, 0 },
                                        .childGap = 2 } }) {
                 int shown = npicks < 4 ? npicks : 4;
@@ -1982,7 +1990,7 @@ static void view_top(Ui *u, float width, float height)
             lay_space(FIXED(0), FIXED(10));
         }
         lay_space(FIXED(0), FIXED(4));
-        section(u, "Top apps", NULL, 0, NULL);
+        section(u, _("Top apps"), NULL, 0, NULL);
         CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT }, .padding = { PAD - 8, PAD - 8, 0, 0 },
                                    .childGap = 2 } }) {
             for (int i = 0; i < n; i++) {
@@ -2000,7 +2008,7 @@ static void view_top(Ui *u, float width, float height)
         int left = (int)((height - 44 - n * 46 - 14 - 40) / 56), cols = width >= 440 ? 2 : 1;
         if (left >= 1 && nrecs) {
             lay_space(FIXED(0), FIXED(14));
-            section(u, "Recent", NULL, 0, NULL);
+            section(u, _("Recent"), NULL, 0, NULL);
             rec_grid(u, width, cols, nrecs < left * cols ? nrecs : left * cols);
         }
     }
@@ -2029,13 +2037,13 @@ static void result_icon(const Result *res, float size)
 static const char *result_kind(const Result *r)
 {
     switch (r->type) {
-    case R_APP: return "App";
-    case R_COMMAND: return "System";
-    case R_FILE: return files[r->index].dir ? "Folder" : "File";
-    case R_MATH: return "Calculator";
-    case R_URL: return "Website";
-    case R_WEB: return "Search the web";
-    default: return "Command line";
+    case R_APP: return tr_c("kind", "App");
+    case R_COMMAND: return tr_c("kind", "System");
+    case R_FILE: return files[r->index].dir ? tr_c("kind", "Folder") : tr_c("kind", "File");
+    case R_MATH: return _("Calculator");
+    case R_URL: return _("Website");
+    case R_WEB: return _("Search the web");
+    default: return _("Command line");
     }
 }
 
@@ -2106,9 +2114,9 @@ static void preview_pane(Ui *u, float width, float height)
             when(f->mtime, at, sizeof at);
             format_size(f->size, size, sizeof size);
             lay_space(FIXED(0), FIXED(8));
-            preview_row("Location", where);
-            preview_row("Modified", at);
-            if (!f->dir) preview_row("Size", size);
+            preview_row(_("Location"), where);
+            preview_row(_("Modified"), at);
+            if (!f->dir) preview_row(_("Size"), size);
             lay_space(FIXED(0), FIXED(8));
             lay_line();
         }
@@ -2119,7 +2127,7 @@ static void preview_pane(Ui *u, float width, float height)
                 lay_line();
                 lay_space(FIXED(0), FIXED(8));
                 CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 10, 10, 0, 4 } } }) {
-                    lay_label(FW_SEMIBOLD, 12, T.text2, "Recent");
+                    lay_label(FW_SEMIBOLD, 12, T.text2, _("Recent"));
                 }
             }
             Decor d = { .radius = 4, .hit = ID_ACTION, .arg = actions[i].id,
@@ -2149,7 +2157,7 @@ static void view_results(Ui *u, float width, float height)
                 CLAY_AUTO_ID({ .layout = { .sizing = { FIT, FIXED(30) }, .padding = { 14, 14, 9, 0 }, .childGap = 6 },
                                .custom = lay_decor(d) }) {
                     lay_text(FW_REGULAR, 12, on ? T.on_accent : T.text,
-                             i == TAB_MORE && on ? more_names[more_kind] : tab_names[i]);
+                             _(i == TAB_MORE && on ? more_names[more_kind] : tab_names[i]));
                     if (i == TAB_MORE) lay_glyph("chevron-down", 10, on ? T.on_accent : T.text2);
                 }
             }
@@ -2157,7 +2165,7 @@ static void view_results(Ui *u, float width, float height)
         if (nresults) result_list(u, width, height);
         else {
             char text[1100];
-            snprintf(text, sizeof text, "No results for \"%s\"", query.text);
+            snprintf(text, sizeof text, _("No results for \"%s\""), query.text);
             lay_space(FIXED(0), FIXED(16));
             message(text);
         }
@@ -2182,7 +2190,7 @@ static void result_list(Ui *u, float width, float height)
                     CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(28) }, .padding = { 14, 0, 0, 0 },
                                                .childAlignment.y = CENTER_Y } }) {
                         lay_label(FW_SEMIBOLD, 12, T.text,
-                                  grp == G_FILES && tab == TAB_MORE ? more_names[more_kind] : group_names[grp]);
+                                  _(grp == G_FILES && tab == TAB_MORE ? more_names[more_kind] : group_names[grp]));
                     }
                     y += 30;
                 }
@@ -2256,10 +2264,10 @@ static void tooltip(Ui *u, float W, float H)
     int id = u->hover_id, arg = u->hover_arg;
     const char *tip = NULL;
     if (drag.active) return;
-    if (id == ID_PLACE && arg < NPLACES) tip = start_places[arg].label;
-    else if (id == ID_POWER) tip = "Power";
-    else if (id == ID_PHONE) tip = "Mobile device";
-    else if (id == ID_USER && cfg.start_hide_account) tip = "Account";
+    if (id == ID_PLACE && arg < NPLACES) tip = _(start_places[arg].label);
+    else if (id == ID_POWER) tip = _("Power");
+    else if (id == ID_PHONE) tip = _("Mobile device");
+    else if (id == ID_USER && cfg.start_hide_account) tip = _("Account");
     const Hit *h = ui_hit_of(u, id, arg);
     if (!h) return;
     if (id == ID_PIN && arg < nshown) tip = pins_name(&pins[shown[arg]].item);
@@ -2315,13 +2323,14 @@ static void phone_panel(Ui *u, float x, float y, float ph)
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(PHONE_W), FIXED(ph) },
                                .padding = { 16, 16, 20, 12 }, .childGap = 4 },
                    .floating = AT(x, y), .clip = { .vertical = true }, .custom = lay_decor(panel_decor(8)) }) {
-        const char *name = phone.id[0] ? phone.name : "Mobile device";
+        const char *name = phone.id[0] ? phone.name : _("Mobile device");
         char status[96] = "";
-        if (!phone.known) str_copy(status, sizeof status, "Looking for your phone…");
-        else if (phone.id[0] && !phone.reachable) str_copy(status, sizeof status, "Not reachable");
-        else if (phone.id[0] && phone.battery < 0) str_copy(status, sizeof status, "Connected");
+        if (!phone.known) str_copy(status, sizeof status, _("Looking for your phone…"));
+        else if (phone.id[0] && !phone.reachable) str_copy(status, sizeof status, _("Not reachable"));
+        else if (phone.id[0] && phone.battery < 0) str_copy(status, sizeof status, _("Connected"));
         else if (phone.id[0])
-            snprintf(status, sizeof status, "Connected · %d%%%s", phone.battery, phone.charging ? ", charging" : "");
+            snprintf(status, sizeof status, phone.charging ? _("Connected · %d%%, charging") : _("Connected · %d%%"),
+                     phone.battery);
         CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .childGap = 12, .childAlignment.y = CENTER_Y } }) {
             glyph_tile("phone", 40);
             CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT }, .childGap = 6 } }) {
@@ -2331,19 +2340,19 @@ static void phone_panel(Ui *u, float x, float y, float ph)
         }
         lay_space(FIXED(0), FIXED(8));
         if (phone.known && !phone.id[0]) {
-            wrapped("No phone is paired yet. Install KDE Connect on your phone and pair it with this PC.", inner);
+            wrapped(_("No phone is paired yet. Install KDE Connect on your phone and pair it with this PC."), inner);
             lay_space(FIXED(0), FIXED(6));
         }
         if (phone.known && phone.reachable) {
-            phone_action(u, PHONE_RING, "bell", "Ring phone");
-            phone_action(u, PHONE_MESSAGES, "message", "Messages");
-            phone_action(u, PHONE_CLIPBOARD, "send", "Send clipboard");
+            phone_action(u, PHONE_RING, "bell", _("Ring phone"));
+            phone_action(u, PHONE_MESSAGES, "message", _("Messages"));
+            phone_action(u, PHONE_CLIPBOARD, "send", _("Send clipboard"));
         }
-        phone_action(u, PHONE_APP, "external", "Open KDE Connect");
+        phone_action(u, PHONE_APP, "external", _("Open KDE Connect"));
         if (phone.nnotes) {
             lay_space(FIXED(0), FIXED(10));
             CLAY_AUTO_ID({ .layout = { .padding = { 2, 0, 0, 4 } } }) {
-                lay_text(FW_SEMIBOLD, 13, T.text, "Notifications");
+                lay_text(FW_SEMIBOLD, 13, T.text, _("Notifications"));
             }
         }
         for (int i = 0; i < phone.nnotes; i++) {
@@ -2400,7 +2409,7 @@ static void folder_overlay(Ui *u, float x, float y, float pw, float ph)
                     LayField f = { .field = &name_field, .focused = true, .size = 15, .pad = 10 };
                     lay_field(w - 32, 32, ID_NAME, f);
                 } else {
-                    const char *title = p ? p->item.value : cat_names[category];
+                    const char *title = p ? _(p->item.value) : _(cat_names[category]);
                     Decor d = { .radius = 4, .hit = p ? ID_NAME : 0,
                                 .fill = p && ui_hot(u, ID_NAME, 0) ? T.card_hover : BLANK };
                     CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(30) }, .padding = { 8, 8, 0, 0 },
@@ -2484,7 +2493,7 @@ static void paint_search(Rectangle r, const void *data)
     float tx = r.x + 42, ty = r.y + (r.height - 14) / 2, maxw = r.width - 58;
     gfx_push_clip((Rectangle){ tx - 1, r.y, maxw + 2, r.height });
     if (!query.text[0]) {
-        gfx_text(FW_REGULAR, 14, tx + 3, ty, T.text3, "Search for apps, settings and documents");
+        gfx_text(FW_REGULAR, 14, tx + 3, ty, T.text3, _("Search for apps, settings and documents"));
         if (active) gfx_fill((Rectangle){ tx, ty, 1, 15 }, T.text);
     } else {
         char before[1024];
@@ -2711,9 +2720,9 @@ static void click_start(Ui *u, const Hit *h, const Event *e)
     case ID_VIEW: {
         bool grid = !strcmp(cfg.start_view, "grid"), list = !strcmp(cfg.start_view, "list");
         MenuItem m[] = {
-            { "Category", !grid && !list ? "check" : NULL, NULL, A_CATEGORY },
-            { "Grid", grid ? "check" : NULL, NULL, A_GRID },
-            { "List", list ? "check" : NULL, NULL, A_LIST },
+            { _("Category"), !grid && !list ? "check" : NULL, NULL, A_CATEGORY },
+            { _("Grid"), grid ? "check" : NULL, NULL, A_GRID },
+            { _("List"), list ? "check" : NULL, NULL, A_LIST },
         };
         show_menu(h->r.x + h->r.width - 190, h->r.y + h->r.height + 4, m, 3);
         break;
@@ -2742,7 +2751,7 @@ static void click_start(Ui *u, const Hit *h, const Event *e)
         if (h->arg == TAB_MORE) {
             MenuItem m[NMORE];
             for (int i = 0; i < NMORE; i++)
-                m[i] = (MenuItem){ more_names[i], tab == TAB_MORE && more_kind == i ? "check" : NULL, NULL,
+                m[i] = (MenuItem){ _(more_names[i]), tab == TAB_MORE && more_kind == i ? "check" : NULL, NULL,
                                    A_MORE_KIND + i };
             show_menu(h->r.x, h->r.y + h->r.height + 4, m, NMORE);
             break;
@@ -2766,10 +2775,10 @@ static void click_start(Ui *u, const Hit *h, const Event *e)
     case ID_USER: {
         MenuItem m[4];
         int n = 0;
-        m[n++] = (MenuItem){ "Change account settings", "gear", NULL, A_ACCOUNT };
-        m[n++] = (MenuItem){ "Lock", "lock", NULL, A_LOCK, .disabled = !shell_power_available("lock") };
-        m[n++] = (MenuItem){ "Sign out", "logout", NULL, A_SIGNOUT, .disabled = !shell_power_available("signout") };
-        if (shell_power_available("switch")) m[n++] = (MenuItem){ "Switch user", "user", NULL, A_SWITCH };
+        m[n++] = (MenuItem){ _("Change account settings"), "gear", NULL, A_ACCOUNT };
+        m[n++] = (MenuItem){ _("Lock"), "lock", NULL, A_LOCK, .disabled = !shell_power_available("lock") };
+        m[n++] = (MenuItem){ _("Sign out"), "logout", NULL, A_SIGNOUT, .disabled = !shell_power_available("signout") };
+        if (shell_power_available("switch")) m[n++] = (MenuItem){ _("Switch user"), "user", NULL, A_SWITCH };
         menu_above(h->r, m, n);
         break;
     }
@@ -2785,11 +2794,11 @@ static void click_start(Ui *u, const Hit *h, const Event *e)
     }
     case ID_POWER: {
         MenuItem m[] = {
-            { "Lock", "lock", NULL, A_LOCK, .disabled = !shell_power_available("lock") },
-            { "Sleep", "sleep", NULL, A_SLEEP, .disabled = !shell_power_available("sleep") },
-            { "Shut down", "power", NULL, A_SHUTDOWN, .disabled = !shell_power_available("shutdown") },
-            { "Restart", "restart", NULL, A_RESTART, .disabled = !shell_power_available("restart") },
-            { "Restart shell", "refresh", NULL, A_RESTART_SHELL },
+            { _("Lock"), "lock", NULL, A_LOCK, .disabled = !shell_power_available("lock") },
+            { _("Sleep"), "sleep", NULL, A_SLEEP, .disabled = !shell_power_available("sleep") },
+            { _("Shut down"), "power", NULL, A_SHUTDOWN, .disabled = !shell_power_available("shutdown") },
+            { _("Restart"), "restart", NULL, A_RESTART, .disabled = !shell_power_available("restart") },
+            { _("Restart shell"), "refresh", NULL, A_RESTART_SHELL },
         };
         menu_above(h->r, m, 5);
         break;
@@ -2847,7 +2856,7 @@ static void context_start(Ui *u, const Hit *h, const Event *e)
         break;
     default: { // anywhere else in Start
         if (search_mode || query.text[0]) break;
-        MenuItem m[] = { { "Start settings", "gear", NULL, A_SETTINGS } };
+        MenuItem m[] = { { _("Start settings"), "gear", NULL, A_SETTINGS } };
         show_menu(e->x, e->y, m, 1);
         break;
     }

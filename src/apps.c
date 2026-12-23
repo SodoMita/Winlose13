@@ -11,6 +11,8 @@
 #include <time.h>
 
 #include "apps.h"
+#include "config.h"
+#include "i18n.h"
 #include "match.h"
 #include "icons.h"
 #include "util.h"
@@ -68,9 +70,14 @@ static Locale parse_locale(const char *v)
 
 static void read_languages(void)
 {
-    const char *v = getenv("LC_ALL");
-    if (!v || !*v) v = getenv("LC_MESSAGES");
-    if (!v || !*v) v = getenv("LANG");
+    // Names in the UI language if it is one, or was chosen in Settings; else
+    // the locale's.
+    const char *v = i18n_language();
+    if (!strcmp(v, "en") && (!cfg.language[0] || !strcmp(cfg.language, "auto"))) {
+        v = getenv("LC_ALL");
+        if (!v || !*v) v = getenv("LC_MESSAGES");
+        if (!v || !*v) v = getenv("LANG");
+    }
     locale = parse_locale(v ? v : "C");
     wl_layout_languages(layout_langs, sizeof layout_langs);
 }

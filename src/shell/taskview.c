@@ -44,7 +44,7 @@ static void window_card(Ui *u, Toplevel *t, Rectangle r, bool sel)
     bool hot = ui_hot(u, ID_CARD, t->uid) || ui_hot(u, ID_CARD_X, t->uid) || ui_hot(u, ID_CARD_SNAP, t->uid);
     const App *a = apps_match(t->app_id);
     const char *title = t->title[0] ? t->title : (a ? a->name : t->app_id);
-    const char *state = t->minimized ? "Minimized" : t->fullscreen ? "Full screen" : t->maximized ? "Maximized" : "";
+    const char *state = t->minimized ? _("Minimized") : t->fullscreen ? _("Full screen") : t->maximized ? _("Maximized") : "";
     Decor card = { .radius = 10, .shadow = 20, .shadow_dy = 8, .fill = T.window, .border = hot || sel ? 2.5f : 1,
                    .line = hot || sel ? T.accent : T.stroke_strong, .hit = ID_CARD, .arg = t->uid };
 
@@ -83,7 +83,7 @@ static void paint_desk(Rectangle r, const void *data)
     bool hot = ui_hot(lay_ui(), ID_DESK, 0);
     gfx_box(r, 17, hot ? T.card_hover : T.card, 1, T.stroke);
     gfx_glass(r, 17, hot ? 1.0f : 0.92f);
-    gfx_text_center(FW_MEDIUM, 12.5f, r, T.text, "Show desktop");
+    gfx_text_center(FW_MEDIUM, 12.5f, r, T.text, _("Show desktop"));
 }
 
 // The cards, in the column count that makes them largest, centred row by row.
@@ -132,12 +132,12 @@ static void draw_view(Win *w, Ui *u, float t)
                    .custom = lay_decor((Decor){ .fill = dim }) }) { // presses on it close
         if (!n) {
             CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(28) }, .childAlignment.y = CENTER_Y } }) {
-                lay_label_center(FW_SEMIBOLD, 20, WHITE, "No open windows");
+                lay_label_center(FW_SEMIBOLD, 20, WHITE, _("No open windows"));
             }
             lay_space(FIXED(0), FIXED(4));
             CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(20) }, .childAlignment.y = CENTER_Y } }) {
                 lay_label_center(FW_REGULAR, 13, gfx_rgba(0xffffff, 190),
-                                 "Open an app from Start and it will show up here.");
+                                 _("Open an app from Start and it will show up here."));
             }
         } else {
             window_grid(u, W, H, n, t);

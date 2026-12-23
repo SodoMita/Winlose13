@@ -112,7 +112,7 @@ static bool run(const char *what)
         spawn(s);
         return true;
     }
-    snprintf(error, sizeof error, "Cannot find \"%.80s\". Check the name and try again.", s);
+    snprintf(error, sizeof error, _("Cannot find \"%.80s\". Check the name and try again."), s);
     return false;
 }
 
@@ -145,6 +145,13 @@ static void paint_field_run(Rectangle r, const void *data)
 
 static void paint_logo(Rectangle r, const void *data) { gfx_appicon("start", r.x, r.y, r.width); }
 
+static void paint_run_help(Rectangle r, const void *data)
+{
+    // i18n: the Run dialog's explanation, two lines at most
+    gfx_text_wrap(FW_REGULAR, 13, r.x, r.y, r.width, 2, T.text,
+                  _("Type the name of a program, folder, document or web address, and it will be opened for you."));
+}
+
 static void draw_run(Win *w, Ui *u, float t)
 {
     float W = (float)win_view_w(w), H = (float)win_view_h(w);
@@ -161,17 +168,18 @@ static void draw_run(Win *w, Ui *u, float t)
                                    .childAlignment.y = CENTER_Y } }) {
             CLAY_AUTO_ID({ .layout.sizing = { FIXED(16), FIXED(16) },
                            .custom = lay_decor((Decor){ .paint = paint_logo }) }) {}
-            lay_label(FW_REGULAR, 12, T.text, "Run");
+            lay_label(FW_REGULAR, 12, T.text, _("Run"));
             lay_icon_button(32, 28, ID_RUN_CLOSE, 0, "close", 10, true);
         }
         CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT }, .padding = { 20, 20, 6, 0 },
                                    .childGap = 6 } }) {
-            lay_label(FW_REGULAR, 13, T.text, "Type the name of a program, folder, document or web");
-            lay_label(FW_REGULAR, 13, T.text, "address, and it will be opened for you.");
+            static const int help;
+            lay_paint(FIXED(pw - 40), FIXED(33), paint_run_help, &help, sizeof help);
             lay_space(FIXED(0), FIXED(8));
             CLAY_AUTO_ID({ .layout = { .childGap = 12, .childAlignment.y = CENTER_Y } }) {
-                lay_text(FW_REGULAR, 13, T.text, "Open:");
-                CLAY_AUTO_ID({ .layout.sizing = { FIXED(pw - 40 - 12 - 38), FIXED(32) },
+                float open_w = fmaxf(38, ceilf(gfx_text_w(FW_REGULAR, 13, _("Open:"))));
+                lay_text(FW_REGULAR, 13, T.text, _("Open:"));
+                CLAY_AUTO_ID({ .layout.sizing = { FIXED(pw - 40 - 12 - open_w), FIXED(32) },
                                .custom = lay_decor((Decor){ .paint = paint_field_run, .hit = ID_PANEL,
                                                             .text = true }) }) {}
             }
@@ -183,8 +191,8 @@ static void draw_run(Win *w, Ui *u, float t)
         lay_space(FIXED(0), GROW);
         CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 20, 20, 0, 16 }, .childGap = 8,
                                    .childAlignment.x = CLAY_ALIGN_X_RIGHT } }) {
-            lay_button(96, 32, ID_RUN_OK, 0, "OK", NULL, true);
-            lay_button(96, 32, ID_RUN_CANCEL, 0, "Cancel", NULL, false);
+            lay_button(96, 32, ID_RUN_OK, 0, _("OK"), NULL, true);
+            lay_button(96, 32, ID_RUN_CANCEL, 0, _("Cancel"), NULL, false);
         }
     }
     lay_end();
@@ -228,7 +236,7 @@ const PopupClass run_popup = {
 
 enum { ID_SEC = 870, ID_SEC_CANCEL, ID_SEC_POWER };
 
-static const char *security_items[] = { "Lock", "Sign out", "Task Manager" };
+static const char *security_items[] = { N_("Lock"), N_("Sign out"), N_("Task Manager") };
 
 static void open_security(void) {}
 
@@ -246,7 +254,7 @@ static void draw_security(Win *w, Ui *u, float t)
             Decor d = { .radius = 4, .hit = ID_SEC, .arg = i, .fill = ui_hot(u, ID_SEC, i) ? soft : BLANK };
             CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(220), FIXED(44) }, .childAlignment = { CENTER_X, CENTER_Y } },
                            .custom = lay_decor(d) }) {
-                lay_text(FW_REGULAR, 16, white, security_items[i]);
+                lay_text(FW_REGULAR, 16, white, _(security_items[i]));
             }
         }
         lay_space(FIXED(0), FIXED(28));
@@ -254,7 +262,7 @@ static void draw_security(Win *w, Ui *u, float t)
                          .fill = ui_hot(u, ID_SEC_CANCEL, 0) ? soft : BLANK };
         CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(140), FIXED(36) }, .childAlignment = { CENTER_X, CENTER_Y } },
                        .custom = lay_decor(cancel) }) {
-            lay_text(FW_REGULAR, 13, white, "Cancel");
+            lay_text(FW_REGULAR, 13, white, _("Cancel"));
         }
     }
     Decor power = { .radius = 4, .hit = ID_SEC_POWER, .fill = ui_hot(u, ID_SEC_POWER, 0) ? soft : BLANK };
@@ -284,9 +292,9 @@ static void click_security(Ui *u, const Hit *h, const Event *e)
         }
     } else if (h->id == ID_SEC_POWER) {
         MenuItem m[] = {
-            { "Sleep", "sleep", NULL, S_SLEEP, .disabled = !shell_power_available("sleep") },
-            { "Shut down", "power", NULL, S_SHUTDOWN, .disabled = !shell_power_available("shutdown") },
-            { "Restart", "restart", NULL, S_RESTART, .disabled = !shell_power_available("restart") },
+            { _("Sleep"), "sleep", NULL, S_SLEEP, .disabled = !shell_power_available("sleep") },
+            { _("Shut down"), "power", NULL, S_SHUTDOWN, .disabled = !shell_power_available("shutdown") },
+            { _("Restart"), "restart", NULL, S_RESTART, .disabled = !shell_power_available("restart") },
         };
         menu_show(h->r.x + h->r.width - 190, h->r.y - menu_height(m, 3) - 6, m, 3, security_power);
     }
