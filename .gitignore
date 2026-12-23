@@ -1,4 +1,5 @@
 build/
+__pycache__/
 # Screenshots are never committed.
 screenshots/
 build-x11/CMakeCache.txt
