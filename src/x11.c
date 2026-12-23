@@ -636,12 +636,33 @@ static void apply_layer_hints(Win *w, const LayerDesc *d)
     Atom states[2] = { skip_taskbar, skip_pager };
     XChangeProperty(x11_display, w->xwin, st, XA_ATOM, 32, PropModeReplace, (unsigned char *)states, 2);
     // _NET_WM_STRUT_PARTIAL: left,right,top,bottom, left_start_y,left_end_y, ...
+    // Reserve only the exclusive zone (the visible bar), not the whole window
+    // surface (which may be taller to host tooltips). Clamp to the root window
+    // so a stale/mismatched output geometry can't produce negative CARDINALs.
     long strut[12] = {0};
     if (d->exclusive_zone > 0) {
-        if (top && !bottom) { strut[2] = (long)(y + height); strut[8] = x; strut[9] = x + width - 1; }
-        else if (bottom && !top) { strut[3] = (long)(DisplayHeight(x11_display, screen_idx) - y); strut[10] = x; strut[11] = x + width - 1; }
-        else if (left && !right) { strut[0] = (long)(x + width); strut[4] = y; strut[5] = y + height - 1; }
-        else if (right && !left) { strut[1] = (long)(DisplayWidth(x11_display, screen_idx) - x); strut[6] = y; strut[7] = y + height - 1; }
+        int sw = DisplayWidth(x11_display, screen_idx);
+        int sh = DisplayHeight(x11_display, screen_idx);
+        int zone = d->exclusive_zone;
+        if (zone < 0) zone = 0;
+        if (zone > (top || bottom ? height : width)) zone = (top || bottom ? height : width);
+        if (top && !bottom) {
+            long thick = (long)(y + zone);
+            if (thick > sh) thick = sh;
+            if (thick > 0 && width > 0) { strut[2] = thick; strut[8] = x; strut[9] = x + width - 1; }
+        } else if (bottom && !top) {
+            long thick = (long)sh - (y + height - zone);
+            if (thick > sh) thick = sh;
+            if (thick > 0 && width > 0) { strut[3] = thick; strut[10] = x; strut[11] = x + width - 1; }
+        } else if (left && !right) {
+            long thick = (long)(x + zone);
+            if (thick > sw) thick = sw;
+            if (thick > 0 && height > 0) { strut[0] = thick; strut[4] = y; strut[5] = y + height - 1; }
+        } else if (right && !left) {
+            long thick = (long)sw - (x + width - zone);
+            if (thick > sw) thick = sw;
+            if (thick > 0 && height > 0) { strut[1] = thick; strut[6] = y; strut[7] = y + height - 1; }
+        }
     }
     XChangeProperty(x11_display, w->xwin, A_NET_WM_STRUT_PARTIAL, XA_CARDINAL, 32, PropModeReplace, (unsigned char *)strut, 12);
     long strut4[4] = { strut[0], strut[1], strut[2], strut[3] };
