@@ -7,6 +7,7 @@
 
 #include "layout.h"
 #include "ui.h"
+#include "unicode.h"
 #include "util.h"
 #include "config.h"
 
@@ -396,21 +397,21 @@ bool tf_key(TextField *f, const Event *e)
         }
         if (tf_cut_sel(f)) return true;
         if (e->sym == XKB_KEY_BackSpace && f->cursor > 0) {
-            int p = utf8_prev(f->text, f->cursor);
+            int p = uc_backspace(f->text, f->cursor);
             memmove(f->text + p, f->text + f->cursor, len - f->cursor + 1);
             f->cursor = p;
         } else if (e->sym == XKB_KEY_Delete && f->cursor < len) {
-            int n = utf8_next(f->text, f->cursor);
+            int n = uc_next_grapheme(f->text, f->cursor);
             memmove(f->text + f->cursor, f->text + n, len - n + 1);
         }
         return true;
     case XKB_KEY_Left: // collapses a selected start to its beginning, Right to its end
-        f->cursor = f->sel_len ? 0 : utf8_prev(f->text, f->cursor);
+        f->cursor = f->sel_len ? 0 : uc_prev_grapheme(f->text, f->cursor);
         f->sel_len = 0;
         f->select_all = false;
         return true;
     case XKB_KEY_Right:
-        f->cursor = f->sel_len ? f->sel_len : utf8_next(f->text, f->cursor);
+        f->cursor = f->sel_len ? f->sel_len : uc_next_grapheme(f->text, f->cursor);
         f->sel_len = 0;
         f->select_all = false;
         return true;

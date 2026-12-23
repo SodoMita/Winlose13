@@ -8,6 +8,7 @@
 #include <unistd.h>
 
 #include "app.h"
+#include "unicode.h"
 #include "../recent.h"
 
 #define MENU_H 40
@@ -55,21 +56,36 @@ static struct {
 static float font_size(void) { return roundf(14 * zoom); }
 static float line_h(void) { return roundf(font_size() * 1.55f); }
 
+// The width of one character (grapheme) as typed text draws it.
 static float advance(const char *s, int n)
 {
     static float cache[1200], size;
+    static struct { char s[12]; float w; } other[4096]; // Chinese, Devanagari syllables, emoji
     if (size != font_size()) {
         size = font_size();
         for (int i = 0; i < 1200; i++) cache[i] = -1;
+        memset(other, 0, sizeof other);
     }
     int cs;
     int cp = GetCodepointNext(s, &cs);
     if (cp == '\t') return advance(" ", 1) * 4;
-    if (cp < 1200 && cache[cp] >= 0) return cache[cp];
-    char one[8];
+    bool single = cs == n;
+    if (single && cp < 1200 && cache[cp] >= 0) return cache[cp];
+    char one[64];
     snprintf(one, sizeof one, "%.*s", n, s);
+    int slot = -1;
+    if (n < (int)sizeof other->s && !(single && cp < 1200)) {
+        unsigned h = 2166136261u;
+        for (int i = 0; i < n; i++) h = (h ^ (unsigned char)s[i]) * 16777619u;
+        slot = h % 4096;
+        if (!strcmp(other[slot].s, one)) return other[slot].w;
+    }
     float w = gfx_text_w(FW_REGULAR, size, one);
-    if (cp < 1200) cache[cp] = w;
+    if (single && cp < 1200) cache[cp] = w;
+    else if (slot >= 0) {
+        str_copy(other[slot].s, sizeof other->s, one);
+        other[slot].w = w;
+    }
     return w;
 }
 
@@ -77,7 +93,7 @@ static float span_width(int from, int to)
 {
     float w = 0;
     for (int i = from; i < to;) {
-        int n = utf8_next(buf, i);
+        int n = uc_next_grapheme(buf, i);
         w += advance(buf + i, n - i);
         i = n;
     }
@@ -104,19 +120,25 @@ static void layout(float width)
         const char *nl = memchr(buf + start, '\n', len - start);
         int end = nl ? (int)(nl - buf) : len;
         if (wrap) {
-            int from = start, last_space = -1;
+            // Wrap after spaces and between Chinese characters.
+            int from = start, brk_at = -1;
             float w = 0;
+            unsigned before = 0;
             for (int i = start; i < end;) {
-                int n = utf8_next(buf, i);
+                int n = uc_next_grapheme(buf, i);
                 float a = advance(buf + i, n - i);
+                const char *p = buf + i;
+                unsigned c = uc_decode(&p);
+                if (i > from && uc_can_break(before, c)) brk_at = i;
                 if (w + a > width && i > from) {
-                    int brk = last_space >= from ? last_space + 1 : i;
+                    int brk = brk_at > from ? brk_at : i;
                     add_line(from, brk);
                     from = brk;
                     w = span_width(from, i);
-                    last_space = -1;
+                    brk_at = -1;
                 }
-                if (buf[i] == ' ' || buf[i] == '\t') last_space = i;
+                if (buf[i] == ' ' || buf[i] == '\t') brk_at = n;
+                before = c;
                 w += a;
                 i = n;
             }
@@ -146,7 +168,7 @@ static int pos_at(int line, float x)
     if (line >= nlines) return len;
     float w = 0;
     for (int i = lines[line].start; i < lines[line].end;) {
-        int n = utf8_next(buf, i);
+        int n = uc_next_grapheme(buf, i);
         float a = advance(buf + i, n - i);
         if (x < w + a / 2) return i;
         w += a;
@@ -154,7 +176,7 @@ static int pos_at(int line, float x)
     }
     // A wrapped line's end belongs to the next visual line.
     int end = lines[line].end;
-    if (line + 1 < nlines && lines[line + 1].start == end && end > lines[line].start) return utf8_prev(buf, end);
+    if (line + 1 < nlines && lines[line + 1].start == end && end > lines[line].start) return uc_prev_grapheme(buf, end);
     return end;
 }
 
@@ -1059,11 +1081,11 @@ static bool key(const Event *e)
     switch (e->sym) {
     case XKB_KEY_Left:
         if (has_selection() && !shift) move_to(sel_start(), false, false);
-        else move_to(utf8_prev(buf, cursor), shift, false);
+        else move_to(uc_prev_grapheme(buf, cursor), shift, false);
         return true;
     case XKB_KEY_Right:
         if (has_selection() && !shift) move_to(sel_end(), false, false);
-        else move_to(cursor < len ? utf8_next(buf, cursor) : len, shift, false);
+        else move_to(cursor < len ? uc_next_grapheme(buf, cursor) : len, shift, false);
         return true;
     case XKB_KEY_Up: move_lines(-1, shift); return true;
     case XKB_KEY_Down: move_lines(1, shift); return true;
@@ -1075,7 +1097,7 @@ static bool key(const Event *e)
         if (has_selection()) delete_selection();
         else if (cursor > 0) {
             before_edit(2);
-            erase(utf8_prev(buf, cursor), cursor);
+            erase(uc_backspace(buf, cursor), cursor);
             changed();
         }
         return true;
@@ -1083,7 +1105,7 @@ static bool key(const Event *e)
         if (has_selection()) delete_selection();
         else if (cursor < len) {
             before_edit(3);
-            erase(cursor, utf8_next(buf, cursor));
+            erase(cursor, uc_next_grapheme(buf, cursor));
             changed();
         }
         return true;

@@ -12,10 +12,18 @@ CMake downloads raylib and Clay when it configures. On Debian 13:
 
 ```sh
 sudo apt install build-essential cmake git pkg-config python3 libwayland-dev libwayland-bin \
-    libxkbcommon-dev libegl-dev libgles-dev libwebp-dev libfreetype-dev libfontconfig-dev libdbus-1-dev librsvg2-dev librsvg2-bin webp
+    libxkbcommon-dev libegl-dev libgles-dev libwebp-dev libfreetype-dev libfontconfig-dev libharfbuzz-dev \
+    libdbus-1-dev librsvg2-dev librsvg2-bin webp \
+    libx11-dev libx11-xcb-dev libxcb1-dev libxrandr-dev libxext-dev libxtst-dev libxkbcommon-x11-dev
 cmake -S . -B build
 cmake --build build --parallel
 ```
+
+## Fonts for other scripts
+
+Text is shaped with HarfBuzz, so scripts such as Devanagari join and reorder as they should. Where the
+UI font lacks a script, a system font is used instead. For Chinese and Hindi, install one that has
+them, for example `fonts-noto-cjk` and `fonts-noto-core` on Debian.
 
 ## Windows fonts (optional)
 

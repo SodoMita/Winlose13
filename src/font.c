@@ -14,14 +14,20 @@
 
 #include <fontconfig/fontconfig.h>
 
+#include <hb.h>
+#include <hb-ot.h>
+
 #include "config.h"
 #include "font.h"
 #include "rlgl.h"
+#include "unicode.h"
 #include "util.h"
 
 /* ---------------------------------------------------------------- faces */
 
-enum { F_SEGOE, F_ICONS, F_INTER, NFACES = F_INTER + FW_COUNT }; // F_INTER + weight
+// F_INTER + weight; fallbacks cover scripts the UI font lacks, such as Chinese.
+#define NFALLBACK 16
+enum { F_SEGOE, F_ICONS, F_INTER, F_FALLBACK = F_INTER + FW_COUNT, NFACES = F_FALLBACK + NFALLBACK };
 
 typedef struct {
     FT_Face face;
@@ -30,6 +36,10 @@ typedef struct {
     float cap;       // cap height / em
     FT_MM_Var *var;  // variation axes of a variable font
     int em26, wght, opsz; // what the face is set up for now
+    char path[1024];
+    int index;
+    hb_font_t *hb;   // for shaping, created when first needed
+    bool bold, cjk;  // fallbacks: what they were chosen for
 } Face;
 
 static FT_Library ft;
@@ -101,6 +111,24 @@ static bool find_fc_font(const char *name, char *out, size_t n, int *face_index)
     return ok;
 }
 
+static bool open_face(Face *f, const char *path, int face_index, bool inter)
+{
+    if (FT_New_Face(ft, path, face_index, &f->face)) {
+        f->face = NULL;
+        return false;
+    }
+    str_copy(f->path, sizeof f->path, path);
+    f->index = face_index;
+    const char *base = strrchr(path, '/');
+    base = base ? base + 1 : path;
+    // Inter is tuned to match Segoe's optical size.
+    f->em = inter || !strncasecmp(base, "Inter", 5) ? 0.91f : 1.0f;
+    const TT_OS2 *os2 = FT_Get_Sfnt_Table(f->face, FT_SFNT_OS2);
+    f->cap = os2 && os2->sCapHeight > 0 ? (float)os2->sCapHeight / f->face->units_per_EM : 0.7f;
+    if (FT_HAS_MULTIPLE_MASTERS(f->face) && FT_Get_MM_Var(f->face, &f->var)) f->var = NULL;
+    return true;
+}
+
 static Face *face_for(int i)
 {
     Face *f = &faces[i];
@@ -133,18 +161,7 @@ static Face *face_for(int i)
         snprintf(path, sizeof path, "%s/fonts/%s", asset_dir(), inter_files[i - F_INTER]);
     }
 
-    if (FT_New_Face(ft, path, face_index, &f->face)) {
-        f->face = NULL;
-        return NULL;
-    }
-    const char *base = strrchr(path, '/');
-    base = base ? base + 1 : path;
-    bool is_inter = i >= F_INTER || !strncasecmp(base, "Inter", 5);
-    f->em = is_inter ? 0.91f : 1.0f; // Inter is tuned to match Segoe's optical size
-    const TT_OS2 *os2 = FT_Get_Sfnt_Table(f->face, FT_SFNT_OS2);
-    f->cap = os2 && os2->sCapHeight > 0 ? (float)os2->sCapHeight / f->face->units_per_EM : 0.7f;
-    if (FT_HAS_MULTIPLE_MASTERS(f->face) && FT_Get_MM_Var(f->face, &f->var)) f->var = NULL;
-    return f;
+    return open_face(f, path, face_index, i >= F_INTER) ? f : NULL;
 }
 
 static void set_up(Face *f, int em26, int wght, int opsz)
@@ -248,6 +265,9 @@ static Texture2D atlas;
 static int pen_x = 1, pen_y = 1, row_h;
 static unsigned char coverage[256];
 
+static int nfallback;
+static void shape_reset(void);
+
 static void atlas_reset(void)
 {
     rlDrawRenderBatchActive();
@@ -266,11 +286,14 @@ void font_reload(void)
         atlas = (Texture2D){ 0 };
     }
     atlas_reset();
+    shape_reset();
     for (int i = 0; i < NFACES; i++) {
         if (faces[i].var && ft) FT_Done_MM_Var(ft, faces[i].var);
         if (faces[i].face) FT_Done_Face(faces[i].face);
+        if (faces[i].hb) hb_font_destroy(faces[i].hb);
         faces[i] = (Face){ 0 };
     }
+    nfallback = 0;
 }
 
 static void atlas_init(void)
@@ -306,12 +329,18 @@ static unsigned char bitmap_alpha(const FT_Bitmap *bm, int x, int y)
 }
 
 // Glyph `gi` of a face at a UI size, rasterised into the atlas on first use.
+static void face_params(const Face *f, float size, int scale, int *em26, int *wght, int *opsz)
+{
+    *em26 = (int)lroundf(size * f->em * scale * 64);
+    *opsz = 0; // the optical size in quarter points, as Windows picks it
+    if (f->var) *opsz = (int)lroundf(size * 3), *opsz = *opsz < 20 ? 20 : *opsz > 144 ? 144 : *opsz;
+    else *wght = 0;
+}
+
 static const Glyph *glyph(Face *f, int wght, float size, int scale, FT_UInt gi)
 {
-    int em26 = (int)lroundf(size * f->em * scale * 64);
-    int opsz = 0; // the optical size in quarter points, as Windows picks it
-    if (f->var) opsz = (int)lroundf(size * 3), opsz = opsz < 20 ? 20 : opsz > 144 ? 144 : opsz;
-    else wght = 0;
+    int em26, opsz;
+    face_params(f, size, scale, &em26, &wght, &opsz);
     uint64_t key = (uint64_t)(f - faces + 1) << 58 | (uint64_t)wght << 48 | (uint64_t)opsz << 40 |
                    (uint64_t)em26 << 20 | gi;
     unsigned slot = (unsigned)((key * 0x9E3779B97F4A7C15ull) >> 51);
@@ -369,31 +398,322 @@ static void put(const Glyph *g, int px, int py, int scale, Color c)
     DrawTexturePro(atlas, src, dst, (Vector2){ 0, 0 }, 0, c);
 }
 
+/* ---------------------------------------------------------------- fallback */
+
+static char cjk_lang[8];
+
+void font_set_language(const char *tag)
+{
+    const char *lang = !tag ? "" : tag;
+    const char *cjk = !strncmp(lang, "ja", 2) ? "ja" : !strncmp(lang, "ko", 2) ? "ko"
+                    : !strncasecmp(lang, "zh_TW", 5) || !strncasecmp(lang, "zh_HK", 5) ||
+                      !strncasecmp(lang, "zh-TW", 5) || !strncasecmp(lang, "zh-HK", 5) ? "zh-tw" : "zh-cn";
+    if (strcmp(cjk, cjk_lang)) {
+        str_copy(cjk_lang, sizeof cjk_lang, cjk);
+        font_reload();
+    }
+}
+
+static const char *language(void)
+{
+    if (!cjk_lang[0]) {
+        const char *l = getenv("LC_ALL");
+        if (!l || !*l) l = getenv("LC_CTYPE");
+        if (!l || !*l) l = getenv("LANG");
+        str_copy(cjk_lang, sizeof cjk_lang, "zh-cn");
+        if (l && !strncmp(l, "ja", 2)) str_copy(cjk_lang, sizeof cjk_lang, "ja");
+        if (l && !strncmp(l, "ko", 2)) str_copy(cjk_lang, sizeof cjk_lang, "ko");
+        if (l && (!strncmp(l, "zh_TW", 5) || !strncmp(l, "zh_HK", 5))) str_copy(cjk_lang, sizeof cjk_lang, "zh-tw");
+    }
+    return cjk_lang;
+}
+
+// Whether f has a glyph for each codepoint of the n bytes at s (joiners need none).
+static bool covers(const Face *f, const char *s, int n)
+{
+    for (const char *p = s; p < s + n;) {
+        unsigned c = uc_decode(&p);
+        if (c == 0x200C || c == 0x200D || (c >= 0xFE00 && c <= 0xFE0F)) continue;
+        if (!FT_Get_Char_Index(f->face, c)) return false;
+    }
+    return true;
+}
+
+// The file fontconfig would use for `cp`, if it has an outline for it.
+static bool match_font(unsigned cp, bool bold, char *path, size_t n, int *index)
+{
+    if (!FcInit()) return false;
+    FcPattern *pat = FcPatternCreate();
+    FcCharSet *cs = FcCharSetCreate();
+    FcCharSetAddChar(cs, cp);
+    FcPatternAddString(pat, FC_FAMILY, (const FcChar8 *)"sans-serif");
+    FcPatternAddCharSet(pat, FC_CHARSET, cs);
+    FcPatternAddBool(pat, FC_SCALABLE, FcTrue);
+    if (bold) FcPatternAddInteger(pat, FC_WEIGHT, FC_WEIGHT_BOLD);
+    if (uc_is_cjk(cp)) FcPatternAddString(pat, FC_LANG, (const FcChar8 *)language());
+    FcConfigSubstitute(NULL, pat, FcMatchPattern);
+    FcDefaultSubstitute(pat);
+    FcResult res = FcResultNoMatch;
+    FcPattern *m = FcFontMatch(NULL, pat, &res);
+    bool ok = false;
+    FcChar8 *file = NULL;
+    FcCharSet *has = NULL;
+    FcBool scalable = FcFalse;
+    if (m && FcPatternGetCharSet(m, FC_CHARSET, 0, &has) == FcResultMatch && FcCharSetHasChar(has, cp) &&
+        FcPatternGetBool(m, FC_SCALABLE, 0, &scalable) == FcResultMatch && scalable &&
+        FcPatternGetString(m, FC_FILE, 0, &file) == FcResultMatch) {
+        str_copy(path, n, (const char *)file);
+        *index = 0;
+        FcPatternGetInteger(m, FC_INDEX, 0, index);
+        ok = true;
+    }
+    if (m) FcPatternDestroy(m);
+    FcCharSetDestroy(cs);
+    FcPatternDestroy(pat);
+    return ok;
+}
+
+// A face for the character at s, which the UI fonts do not have.
+static Face *fallback(const char *s, int n, unsigned first, bool bold)
+{
+    static struct { unsigned key; int face; } seen[1024]; // by codepoint and weight
+    unsigned key = (first << 1 | bold) + 1, slot = (key * 2654435761u) >> 22;
+    if (seen[slot].key == key) {
+        Face *f = seen[slot].face < 0 ? NULL : &faces[seen[slot].face];
+        if (!f) return NULL;
+        if (f->face && covers(f, s, n)) return f;
+    }
+    bool cjk = uc_is_cjk(first);
+    Face *found = NULL;
+    for (int i = 0; i < nfallback && !found; i++) {
+        Face *f = &faces[F_FALLBACK + i];
+        if (f->bold == bold && f->cjk == cjk && covers(f, s, n)) found = f;
+    }
+    char path[1024];
+    int index;
+    if (!found && match_font(first, bold, path, sizeof path, &index)) {
+        for (int i = 0; i < nfallback && !found; i++) {
+            Face *f = &faces[F_FALLBACK + i];
+            if (f->index == index && !strcmp(f->path, path)) found = f;
+        }
+        if (!found && nfallback < NFALLBACK) {
+            Face *f = &faces[F_FALLBACK + nfallback];
+            if (open_face(f, path, index, false)) {
+                f->tried = true;
+                f->bold = bold;
+                f->cjk = cjk;
+                nfallback++;
+                found = f;
+            }
+        }
+    }
+    seen[slot].key = key;
+    seen[slot].face = found ? (int)(found - faces) : -1;
+    return found;
+}
+
+/* ---------------------------------------------------------------- shaping */
+
+typedef struct {
+    Face *face;  // NULL for a tab, which only advances
+    unsigned gi;
+    float x, y;  // physical pixels: from the start, and up from the baseline
+    float advance;
+    int cluster; // byte offset of the character
+} Placed;
+
+typedef struct {
+    Placed *g;
+    int n, cap;
+    float width; // physical pixels
+} Shaped;
+
+static void add_placed(Shaped *out, Placed p)
+{
+    if (out->n == out->cap) {
+        int cap = out->cap ? out->cap * 2 : 64;
+        Placed *g = realloc(out->g, sizeof *g * cap);
+        if (!g) return;
+        out->g = g;
+        out->cap = cap;
+    }
+    out->g[out->n++] = p;
+}
+
+static hb_font_t *hb_for(Face *f)
+{
+    if (!f->hb) {
+        hb_blob_t *blob = hb_blob_create_from_file_or_fail(f->path);
+        if (!blob) return NULL;
+        hb_face_t *face = hb_face_create(blob, f->index & 0xFFFF);
+        f->hb = hb_font_create(face);
+        hb_ot_font_set_funcs(f->hb);
+        hb_face_destroy(face);
+        hb_blob_destroy(blob);
+    }
+    return f->hb;
+}
+
+// Latin, Cyrillic and Greek are set without kerning or ligatures, as Windows
+// does, so text fields measure exactly what they draw.
+static bool plain_script(hb_script_t s)
+{
+    return s == HB_SCRIPT_LATIN || s == HB_SCRIPT_CYRILLIC || s == HB_SCRIPT_GREEK || s == HB_SCRIPT_COMMON;
+}
+
+static void shape_run(Face *f, Face *primary, FontWeight w, float size, int scale, const char *s, int len,
+                      int from, int to, hb_script_t script, Shaped *out)
+{
+    static hb_buffer_t *buf;
+    if (!buf) buf = hb_buffer_create();
+    hb_font_t *font = hb_for(f);
+    if (!font) return;
+    int em26, opsz, wght = segoe_weight[w];
+    face_params(f, size, scale, &em26, &wght, &opsz);
+    hb_font_set_scale(font, em26, em26);
+    if (f->var) {
+        hb_variation_t at[2] = { { HB_TAG('w', 'g', 'h', 't'), (float)wght }, { HB_TAG('o', 'p', 's', 'z'), opsz / 4.0f } };
+        hb_font_set_variations(font, at, 2);
+    }
+    hb_buffer_clear_contents(buf);
+    hb_buffer_add_utf8(buf, s, len, from, to - from);
+    hb_buffer_set_script(buf, script);
+    hb_buffer_set_language(buf, hb_language_from_string(language(), -1));
+    hb_buffer_guess_segment_properties(buf);
+    static const hb_feature_t plain[] = {
+        { HB_TAG('k', 'e', 'r', 'n'), 0, 0, (unsigned)-1 }, { HB_TAG('l', 'i', 'g', 'a'), 0, 0, (unsigned)-1 },
+        { HB_TAG('c', 'l', 'i', 'g'), 0, 0, (unsigned)-1 }, { HB_TAG('c', 'a', 'l', 't'), 0, 0, (unsigned)-1 },
+    };
+    hb_shape(font, buf, plain, plain_script(script) ? 4 : 0);
+    unsigned n;
+    const hb_glyph_info_t *info = hb_buffer_get_glyph_infos(buf, &n);
+    const hb_glyph_position_t *pos = hb_buffer_get_glyph_positions(buf, &n);
+    for (unsigned i = 0; i < n; i++) {
+        Placed p = { f, info[i].codepoint, out->width + pos[i].x_offset / 64.0f, pos[i].y_offset / 64.0f,
+                     pos[i].x_advance / 64.0f, (int)info[i].cluster };
+        if (!p.gi) { // no font has it
+            p.face = primary;
+            p.gi = FT_Get_Char_Index(primary->face, '?');
+            const Glyph *q = glyph(primary, segoe_weight[w], size, scale, p.gi);
+            p.advance = q ? q->adv : 0;
+        }
+        out->width += p.advance;
+        add_placed(out, p);
+    }
+}
+
+// Lays out s (NUL-terminated, len bytes) from x = 0.
+static void shape(Face *primary, Face *inter, FontWeight w, float size, int scale, const char *s, int len,
+                  Shaped *out)
+{
+    out->n = 0;
+    out->width = 0;
+    bool bold = w == FW_SEMIBOLD || w == FW_BOLD;
+    Face *run = NULL;
+    hb_script_t script = HB_SCRIPT_COMMON;
+    int from = 0;
+    hb_unicode_funcs_t *uf = hb_unicode_funcs_get_default();
+    for (int i = 0, next; i <= len; i = next) {
+        Face *f = NULL;
+        hb_script_t sc = HB_SCRIPT_COMMON;
+        next = i < len ? uc_next_grapheme(s, i) : len + 1;
+        if (i < len && s[i] != '\t' && s[i] != '\n' && s[i] != '\r') {
+            const char *p = s + i;
+            unsigned first = uc_decode(&p);
+            // Chinese punctuation is in the UI font too, but has to match the text.
+            if (uc_is_cjk(first)) f = fallback(s + i, next - i, first, bold);
+            if (!f && first < 0x80) f = primary;
+            if (!f && covers(primary, s + i, next - i)) f = primary;
+            if (!f && inter && inter != primary && covers(inter, s + i, next - i)) f = inter;
+            if (!f) f = fallback(s + i, next - i, first, bold);
+            if (!f) f = primary;
+            for (p = s + i; p < s + next && sc == HB_SCRIPT_COMMON;) {
+                hb_script_t c = hb_unicode_script(uf, uc_decode(&p));
+                if (c != HB_SCRIPT_INHERITED && c != HB_SCRIPT_UNKNOWN) sc = c;
+            }
+        }
+        if (run && f == run && (sc == HB_SCRIPT_COMMON || script == HB_SCRIPT_COMMON || sc == script)) {
+            if (script == HB_SCRIPT_COMMON) script = sc;
+            continue;
+        }
+        if (run) shape_run(run, primary, w, size, scale, s, len, from, i, script, out);
+        run = f;
+        script = sc;
+        from = i;
+        if (i < len && s[i] == '\t') { // four spaces
+            const Glyph *space = glyph(primary, segoe_weight[w], size, scale, FT_Get_Char_Index(primary->face, ' '));
+            Placed p = { NULL, 0, out->width, 0, space ? space->adv * 4 : 0, i };
+            out->width += p.advance;
+            add_placed(out, p);
+        }
+    }
+}
+
+// Shaping the same label every frame would be wasted work.
+#define SHAPE_SLOTS 1024
+#define SHAPE_LONG 512
+static struct {
+    uint64_t key;
+    char *text;
+    Shaped shaped;
+} shape_cache[SHAPE_SLOTS];
+
+static void shape_reset(void)
+{
+    for (int i = 0; i < SHAPE_SLOTS; i++) {
+        free(shape_cache[i].text);
+        free(shape_cache[i].shaped.g);
+        memset(&shape_cache[i], 0, sizeof shape_cache[i]);
+    }
+}
+
+static const Shaped *shaped(Face *primary, Face *inter, FontWeight w, float size, int scale, const char *s)
+{
+    size_t len = strlen(s);
+    if (len > SHAPE_LONG) {
+        static Shaped long_text;
+        shape(primary, inter, w, size, scale, s, (int)len, &long_text);
+        return &long_text;
+    }
+    uint64_t key = 1469598103934665603ull;
+    for (size_t i = 0; i < len; i++) key = (key ^ (unsigned char)s[i]) * 1099511628211ull;
+    union { float f; uint32_t u; } bits = { size };
+    key = (key ^ (uint64_t)bits.u << 8 ^ (uint64_t)w << 4 ^ (uint64_t)scale) * 1099511628211ull;
+    unsigned slot = (unsigned)(key >> 54); // 10 bits
+    if (shape_cache[slot].key == key && shape_cache[slot].text && !strcmp(shape_cache[slot].text, s))
+        return &shape_cache[slot].shaped;
+    free(shape_cache[slot].text);
+    shape_cache[slot].text = strdup(s);
+    shape_cache[slot].key = key;
+    shape(primary, inter, w, size, scale, s, (int)len, &shape_cache[slot].shaped);
+    return &shape_cache[slot].shaped;
+}
+
 /* ---------------------------------------------------------------- text */
+
+static bool ui_faces(FontWeight w, Face **primary, Face **inter)
+{
+    *inter = face_for(F_INTER + w);
+    *primary = face_for(F_SEGOE);
+    if (!*primary) *primary = *inter;
+    return *primary != NULL;
+}
 
 float font_run(FontWeight w, float size, float x, float y, Color c, const char *s, bool draw, int scale)
 {
-    Face *inter = face_for(F_INTER + w), *primary = face_for(F_SEGOE);
-    if (!primary) primary = inter;
-    if (!primary) return 0;
-    int base = (int)lroundf((y + size / 2 + primary->cap * primary->em * size / 2) * scale); // capitals centred
-    float pen = 0;
-    for (const char *p = s; *p;) {
-        int n = 0;
-        int cp = GetCodepointNext(p, &n);
-        p += n > 0 ? n : 1;
-        if (cp == '\n') continue;
-        bool tab = cp == '\t';
-        Face *f = primary;
-        FT_UInt gi = FT_Get_Char_Index(f->face, tab ? ' ' : cp);
-        if (!gi && inter && inter != primary && (gi = FT_Get_Char_Index(inter->face, cp))) f = inter;
-        if (!gi) gi = FT_Get_Char_Index(f->face, '?');
-        const Glyph *g = glyph(f, segoe_weight[w], size, scale, gi);
-        if (!g) continue;
-        if (draw && !tab) put(g, (int)lroundf((x + pen) * scale), base, scale, c);
-        pen += g->adv * (tab ? 4 : 1) / scale;
+    Face *primary, *inter;
+    if (!ui_faces(w, &primary, &inter)) return 0;
+    const Shaped *t = shaped(primary, inter, w, size, scale, s);
+    if (draw) {
+        int base = (int)lroundf((y + size / 2 + primary->cap * primary->em * size / 2) * scale); // capitals centred
+        for (int i = 0; i < t->n; i++) {
+            const Placed *p = &t->g[i];
+            if (!p->face) continue;
+            const Glyph *g = glyph(p->face, segoe_weight[w], size, scale, p->gi);
+            if (g) put(g, (int)lroundf(x * scale + p->x), base - (int)lroundf(p->y), scale, c);
+        }
     }
-    return pen;
+    return t->width / scale;
 }
 
 bool font_icon(unsigned cp, float x, float y, float size, Color c, int scale)

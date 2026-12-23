@@ -7,6 +7,7 @@
 
 #include "font.h"
 #include "gfx.h"
+#include "unicode.h"
 #include "rlgl.h"
 #include "util.h"
 
@@ -486,7 +487,9 @@ static void ellipsize(FontWeight w, float size, const char *s, float maxw, char 
         if (gfx_text_w(w, size, tmp) <= maxw) lo = mid;
         else hi = mid - 1;
     }
-    while (lo > 0 && ((unsigned char)s[lo] & 0xC0) == 0x80) lo--;
+    int end = 0; // never cut a character in two
+    for (int next; end < lo && (next = uc_next_grapheme(s, end)) <= lo;) end = next;
+    lo = end;
     while (lo > 0 && s[lo - 1] == ' ') lo--;
     snprintf(out, n, "%.*s…", lo, s);
 }
@@ -517,7 +520,7 @@ int gfx_break_name(FontWeight w, float size, const char *s, float maxw, char *fi
     int fit = (int)strlen(first);
     if (gfx_text_w(w, size, first) <= maxw) return fit;
     while (fit > 1) {
-        fit = utf8_prev(s, fit);
+        fit = uc_prev_grapheme(s, fit);
         snprintf(first, n, "%.*s", fit, s);
         if (gfx_text_w(w, size, first) <= maxw) break;
     }
@@ -536,19 +539,22 @@ int gfx_text_wrap(FontWeight w, float size, float x, float y, float maxw, int ma
     int lines = 0;
     const char *p = s;
     while (*p && lines < maxlines) {
-        // Greedy wrap on spaces; very long words are split.
-        const char *end = p, *last_space = NULL;
+        // Greedy wrap at spaces and between Chinese characters; longer words are split.
+        const char *end = p, *brk = NULL;
+        unsigned before = 0;
         char tmp[1024];
         while (*end && *end != '\n') {
-            const char *next = end + 1;
-            while (((unsigned char)*next & 0xC0) == 0x80) next++;
+            const char *next = s + uc_next_grapheme(s, (int)(end - s)), *q = end;
+            unsigned c = uc_decode(&q);
+            if (end > p && (c == ' ' || uc_can_break(before, c))) brk = end;
+            if (next - p >= (long)sizeof tmp) break;
             snprintf(tmp, sizeof tmp, "%.*s", (int)(next - p), p);
             if (gfx_text_w(w, size, tmp) > maxw && end > p) break;
-            if (*end == ' ') last_space = end;
+            before = c;
             end = next;
         }
         const char *stop = end;
-        if (*end && *end != '\n' && last_space) stop = last_space;
+        if (*end && *end != '\n' && brk) stop = brk;
         snprintf(tmp, sizeof tmp, "%.*s", (int)(stop - p), p);
         bool more = *stop && !(*stop == '\n' && !stop[1]);
         if (lines == maxlines - 1 && more) {
