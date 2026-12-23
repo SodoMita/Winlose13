@@ -76,6 +76,31 @@ static bool find_installed(const char *const *names, char *out, size_t n)
            find_in("/usr/share/fonts", names, out, n, 0);
 }
 
+static bool find_system_font(char *out, size_t n, int *face_index)
+{
+    if (!FcInit()) return false;
+    FcPattern *pat = FcNameParse((const FcChar8 *)"sans-serif");
+    if (!pat) return false;
+    FcConfigSubstitute(NULL, pat, FcMatchPattern);
+    FcDefaultSubstitute(pat);
+    FcResult res = FcResultNoMatch;
+    FcPattern *m = FcFontMatch(NULL, pat, &res);
+    bool ok = false;
+    if (m) {
+        FcChar8 *file = NULL;
+        int idx = 0;
+        if (FcPatternGetString(m, FC_FILE, 0, &file) == FcResultMatch && file) {
+            FcPatternGetInteger(m, FC_INDEX, 0, &idx);
+            str_copy(out, n, (const char *)file);
+            if (face_index) *face_index = idx;
+            ok = out[0] != 0;
+        }
+        FcPatternDestroy(m);
+    }
+    FcPatternDestroy(pat);
+    return ok;
+}
+
 static Face *face_for(int i)
 {
     Face *f = &faces[i];
@@ -85,19 +110,33 @@ static Face *face_for(int i)
 
     static const char *const segoe[] = { "SegoeUI-VF.ttf", "SegUIVar.ttf", NULL }; // download, Windows
     static const char *const icons[] = { "SegoeFluentIcons.ttf", "Segoe Fluent Icons.ttf", "SegoeIcons.ttf", NULL };
-    char path[1024];
-    if (i == F_SEGOE || i == F_ICONS) {
-        if (!find_installed(i == F_SEGOE ? segoe : icons, path, sizeof path)) return NULL;
-    } else
+    char path[1024] = "";
+    int face_index = 0;
+    const char *family = cfg.font_family[0] ? cfg.font_family : "system";
+
+    if (i == F_ICONS) {
+        if (!find_installed(icons, path, sizeof path)) return NULL;
+    } else if (i == F_SEGOE) {
+        if (!strcmp(family, "inter")) return NULL; // use per-weight Inter faces
+        if (!strcmp(family, "system")) find_system_font(path, sizeof path, &face_index);
+        if (!path[0] && strcmp(family, "system") == 0) find_installed(segoe, path, sizeof path);
+        if (!path[0] && strcmp(family, "segoe") == 0) find_installed(segoe, path, sizeof path);
+        if (!path[0]) return NULL; // fall back to per-weight Inter faces
+    } else {
         snprintf(path, sizeof path, "%s/fonts/%s", asset_dir(), inter_files[i - F_INTER]);
-    if (FT_New_Face(ft, path, 0, &f->face)) {
+    }
+
+    if (FT_New_Face(ft, path, face_index, &f->face)) {
         f->face = NULL;
         return NULL;
     }
-    f->em = i >= F_INTER ? 0.91f : 1.0f; // Inter looks larger than Segoe at the same em
+    const char *base = strrchr(path, '/');
+    base = base ? base + 1 : path;
+    bool is_inter = i >= F_INTER || !strncasecmp(base, "Inter", 5);
+    f->em = is_inter ? 0.91f : 1.0f; // Inter is tuned to match Segoe's optical size
     const TT_OS2 *os2 = FT_Get_Sfnt_Table(f->face, FT_SFNT_OS2);
     f->cap = os2 && os2->sCapHeight > 0 ? (float)os2->sCapHeight / f->face->units_per_EM : 0.7f;
-    if (i == F_SEGOE && FT_HAS_MULTIPLE_MASTERS(f->face) && FT_Get_MM_Var(f->face, &f->var)) f->var = NULL;
+    if (FT_HAS_MULTIPLE_MASTERS(f->face) && FT_Get_MM_Var(f->face, &f->var)) f->var = NULL;
     return f;
 }
 
@@ -220,6 +259,11 @@ void font_reload(void)
         atlas = (Texture2D){ 0 };
     }
     atlas_reset();
+    for (int i = 0; i < NFACES; i++) {
+        if (faces[i].var && ft) FT_Done_MM_Var(ft, faces[i].var);
+        if (faces[i].face) FT_Done_Face(faces[i].face);
+        faces[i] = (Face){ 0 };
+    }
 }
 
 static void atlas_init(void)

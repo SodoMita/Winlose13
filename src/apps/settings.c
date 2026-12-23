@@ -19,7 +19,7 @@ enum {
     ID_NAV = 10, ID_VOL, ID_MUTE, ID_BRIGHT, ID_WIFI, ID_BT, ID_NIGHT, ID_THEME, ID_ACCENT, ID_WALL, ID_BROWSE,
     ID_ALIGN, ID_FLOAT, ID_SEARCH, ID_TASKVIEW, ID_WIDGETS, ID_CLOCK, ID_DND, ID_TEST, ID_PINS, ID_FIND,
     ID_ICONTHEME, ID_REMOVETHEME, ID_GETTHEME, ID_SYMBOLS, ID_DESKSIZE, ID_ICON, ID_RESET, ID_RESETALL, ID_START_SIZE, ID_START_PINNED, ID_START_RECENT, ID_START_APPS, ID_START_FILES,
-    ID_START_ALL, ID_START_MOST, ID_START_PHONE, ID_START_HIDE, ID_ENGINE, ID_UNHIDE, ID_FONT_RENDER,
+    ID_START_ALL, ID_START_MOST, ID_START_PHONE, ID_START_HIDE, ID_ENGINE, ID_UNHIDE, ID_FONT_RENDER, ID_FONT_FAMILY,
     ID_START_FOLDER // + the place
 };
 
@@ -332,6 +332,18 @@ static void font_render_control(float width, const void *data)
     }
 }
 
+static void font_family_control(float width, const void *data)
+{
+    (void)width, (void)data;
+    static const char *const labels[] = { "System", "Segoe", "Inter" };
+    static const char *const values[] = { "system", "segoe", "inter" };
+    const char *cur = cfg.font_family[0] ? cfg.font_family : "system";
+    CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
+        for (int i = 0; i < 3; i++)
+            lay_button(72, 30, ID_FONT_FAMILY, i, labels[i], NULL, !strcmp(cur, values[i]));
+    }
+}
+
 static void page_personal(Flow *f)
 {
     heading("Mode");
@@ -362,6 +374,9 @@ static void page_personal(Flow *f)
     space(0, 8);
 
     heading("Text");
+    row(f, "file-text", "Font family",
+        "System uses your desktop font. Segoe UI and Inter are the built-in choices.", 230,
+        font_family_control, NULL);
     row(f, "file-text", "Font rendering",
         "System follows your font settings and hinting. Sharp has no hinting; Smooth is SDF-like.", 230,
         font_render_control, NULL);
@@ -982,6 +997,16 @@ static void click(Ui *u, const Hit *h, const Event *e)
         static const char *const values[] = { "system", "sharp", "smooth" };
         if (h->arg >= 0 && h->arg < 3) {
             str_copy(cfg.font_render, sizeof cfg.font_render, values[h->arg]);
+            save();
+            font_reload();
+            shell_send("reload");
+        }
+        break;
+    }
+    case ID_FONT_FAMILY: {
+        static const char *const values[] = { "system", "segoe", "inter" };
+        if (h->arg >= 0 && h->arg < 3) {
+            str_copy(cfg.font_family, sizeof cfg.font_family, values[h->arg]);
             save();
             font_reload();
             shell_send("reload");

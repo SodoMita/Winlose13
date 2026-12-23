@@ -35,6 +35,7 @@ typedef struct {
     bool theme_symbols;         // interface symbols from the icon theme too
     int desktop_icons;          // 0 small, 1 medium, 2 large
     char font_render[16];       // "system", "sharp", or "smooth" (SDF-like)
+    char font_family[16];       // "system", "segoe", or "inter"
 } Config;
 
 extern Config cfg;
