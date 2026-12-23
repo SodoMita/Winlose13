@@ -50,6 +50,7 @@ void ui_scrollbar(Rectangle view, float content_h, float scroll);
 typedef struct {
     float pos, target;
     float velocity;      // coasting, in px/s
+    float pending;       // wheel impulse not yet applied (smoothed), in px/s
     double stepped;      // when pos last moved
     struct {             // recent finger moves, to tell how fast they were
         uint32_t time;
@@ -93,7 +94,7 @@ typedef struct {
 
 float menu_height(const MenuItem *items, int n);
 float menu_width(const MenuItem *items, int n);
-void menu_draw(Ui *u, Rectangle r, const MenuItem *items, int n, int hit_id);
+void menu_draw(Ui *u, Rectangle r, const MenuItem *items, int n, int hit_id, float scroll);
 // Arrows, Enter and accelerators in a menu drawn with menu_draw(), which
 // highlights the row under u->hover_id/arg. Returns the chosen id, or 0.
 int menu_key(Ui *u, const Event *e, const MenuItem *items, int n, int hit_id, bool *used);

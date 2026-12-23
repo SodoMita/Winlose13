@@ -270,11 +270,13 @@ void gfx_window_frame(Rectangle r, float radius, Color border, Color shadow, flo
     gfx_rect(r, radius, WHITE);
     rlDrawRenderBatchActive();
     // ...then put the shadow underneath, where nothing is yet.
-    rlSetBlendFactorsSeparate(RL_ONE_MINUS_DST_ALPHA, RL_ONE, RL_ONE_MINUS_DST_ALPHA, RL_ONE, RL_FUNC_ADD,
-                              RL_FUNC_ADD);
-    rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);
-    gfx_shadow(r, radius, blur, dy, shadow);
-    rlDrawRenderBatchActive();
+    if (shadow.a > 0 && blur > 0) {
+        rlSetBlendFactorsSeparate(RL_ONE_MINUS_DST_ALPHA, RL_ONE, RL_ONE_MINUS_DST_ALPHA, RL_ONE, RL_FUNC_ADD,
+                                  RL_FUNC_ADD);
+        rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);
+        gfx_shadow(r, radius, blur, dy, shadow);
+        rlDrawRenderBatchActive();
+    }
     rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA, RL_ONE, RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD,
                               RL_FUNC_ADD);
     rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE);
@@ -428,7 +430,9 @@ void gfx_glass(Rectangle r, float radius, float opacity)
 void gfx_circle(float cx, float cy, float radius, Color c)
 {
     if (c.a == 0 || radius <= 0) return;
-    DrawCircleV((Vector2){cx, cy}, radius, gfx_fade(c, gfx_alpha));
+    Rectangle r = { cx - radius, cy - radius, radius * 2, radius * 2 };
+    Shape s = { .radius = radius, .pad = 1 };
+    shape(r, c, &s);
 }
 
 void gfx_image(Texture2D t, Rectangle src, Rectangle dst, float radius, Color tint)

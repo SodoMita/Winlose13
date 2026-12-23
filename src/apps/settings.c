@@ -17,9 +17,10 @@
 enum { PAGE_SYSTEM, PAGE_PERSONAL, PAGE_ICONS, PAGE_TASKBAR, PAGE_START, PAGE_NOTIFY, PAGE_ABOUT, PAGE_COUNT };
 enum {
     ID_NAV = 10, ID_VOL, ID_MUTE, ID_BRIGHT, ID_WIFI, ID_BT, ID_NIGHT, ID_THEME, ID_ACCENT, ID_WALL, ID_BROWSE,
-    ID_ALIGN, ID_FLOAT, ID_SEARCH, ID_TASKVIEW, ID_WIDGETS, ID_CLOCK, ID_DND, ID_TEST, ID_PINS, ID_FIND,
-    ID_ICONTHEME, ID_REMOVETHEME, ID_GETTHEME, ID_SYMBOLS, ID_DESKSIZE, ID_ICON, ID_RESET, ID_RESETALL, ID_START_SIZE, ID_START_PINNED, ID_START_RECENT, ID_START_APPS, ID_START_FILES,
+    ID_ALIGN, ID_FLOAT, ID_SEARCH, ID_TASKVIEW, ID_WIDGETS, ID_CLOCK, ID_CLOCK_SECONDS, ID_CLOCK_DATE, ID_CLOCK_ERA, ID_CLOCK_FORMAT, ID_DND, ID_TEST, ID_PINS, ID_FIND,
+    ID_ICONTHEME, ID_REMOVETHEME, ID_GETTHEME, ID_SYMBOLS, ID_DESKSIZE, ID_SHOW_DESKTOP, ID_SHOW_WALLPAPER, ID_WALL_MODE, ID_WALL_DISPLAY, ID_ICON, ID_RESET, ID_RESETALL, ID_START_SIZE, ID_START_PINNED, ID_START_RECENT, ID_START_APPS, ID_START_FILES,
     ID_START_ALL, ID_START_MOST, ID_START_PHONE, ID_START_HIDE, ID_ENGINE, ID_UNHIDE, ID_FONT_RENDER, ID_FONT_FAMILY,
+    ID_SCROLL_MODE, ID_SCROLL_FORCE, ID_SCROLL_DRAG, ID_SCROLL_WEIGHT, ID_SCROLL_SMOOTH,
     ID_START_FOLDER // + the place
 };
 
@@ -32,7 +33,7 @@ static const struct { const char *glyph, *label, *arg; unsigned color; const cha
     { "grid", "Icons", "icons", 0x8764B8,
       "icon theme kde breeze papirus adwaita install symbols desktop size change custom start button folder trash" },
     { "taskbar", "Taskbar", "taskbar", 0x038387,
-      "alignment start center left floating search box task view widgets clock 24-hour" },
+      "alignment start center left floating search box task view widgets clock 24-hour seconds date format era" },
     { "list", "Start", "start", 0x0067C0,
       "menu size small large pinned recent recommended files apps all most used folders power phone account name picture "
       "web search engine" },
@@ -49,6 +50,10 @@ static Smooth smooth;
 static Rectangle vol_rect, bright_rect;
 static TextField find; // "Find a setting"
 static bool find_focus;
+static TextField scroll_force_field, scroll_drag_field, scroll_weight_field, scroll_smooth_field;
+static bool scroll_force_focus, scroll_drag_focus, scroll_weight_focus, scroll_smooth_focus;
+static TextField clock_fmt_field;
+static bool clock_fmt_focus;
 
 typedef struct {
     char path[700];
@@ -58,6 +63,29 @@ typedef struct {
 
 static Wall walls[12];
 static int nwalls;
+static int selected_display = -1; /* -1 = all displays (global default) */
+
+static void detect_displays(void)
+{
+    FILE *f = popen("wlr-randr 2>/dev/null | awk '/^[^ ]+ \"[^\"]+\"/{print $1}'", "r");
+    if (f) {
+        char line[128];
+        while (fgets(line, sizeof line, f)) {
+            line[strcspn(line, "\r\n")] = 0;
+            if (line[0]) config_display_get(line, true);
+        }
+        pclose(f);
+    }
+    f = popen("xrandr --query 2>/dev/null | awk '/ connected/{print $1}'", "r");
+    if (f) {
+        char line[128];
+        while (fgets(line, sizeof line, f)) {
+            line[strcspn(line, "\r\n")] = 0;
+            if (line[0]) config_display_get(line, true);
+        }
+        pclose(f);
+    }
+}
 
 static void save(void)
 {
@@ -112,7 +140,10 @@ static void use_wallpaper_path(const char *p)
         app_alert("Picture not found", p);
         return;
     }
-    str_copy(cfg.wallpaper, sizeof cfg.wallpaper, p);
+    if (selected_display >= 0 && selected_display < ndisplay_cfgs)
+        str_copy(display_cfgs[selected_display].wallpaper, sizeof display_cfgs[selected_display].wallpaper, p);
+    else
+        str_copy(cfg.wallpaper, sizeof cfg.wallpaper, p);
     save();
     load_walls();
 }
@@ -307,7 +338,10 @@ static void paint_wall(Rectangle r, const void *data)
 {
     int i = *(const int *)data;
     char current[700];
-    config_wallpaper_path(current, sizeof current);
+    if (selected_display >= 0 && selected_display < ndisplay_cfgs)
+        config_wallpaper_path_for(display_cfgs[selected_display].name, current, sizeof current);
+    else
+        config_wallpaper_path(current, sizeof current);
     gfx_image(walls[i].thumb, (Rectangle){ 0, 0, 320, 180 }, r, 9, WHITE);
     bool sel = !strcmp(current, walls[i].path);
     gfx_box(r, 9, BLANK, sel ? 2.5f : 1, sel ? T.accent : ui_hot(lay_ui(), ID_WALL, i) ? T.text2 : T.stroke_strong);
@@ -317,6 +351,50 @@ static void browse_control(float width, const void *data)
 {
     (void)data;
     lay_button(width, 32, ID_BROWSE, 0, "Browse…", NULL, false);
+}
+
+static const char *wall_mode_cur(void)
+{
+    if (selected_display >= 0 && selected_display < ndisplay_cfgs) {
+        const char *m = display_cfgs[selected_display].wallpaper_mode;
+        return m[0] ? m : (cfg.wallpaper_mode[0] ? cfg.wallpaper_mode : "fill");
+    }
+    return cfg.wallpaper_mode[0] ? cfg.wallpaper_mode : "fill";
+}
+
+static bool wall_show_cur(void)
+{
+    if (selected_display >= 0 && selected_display < ndisplay_cfgs) {
+        const char *v = display_cfgs[selected_display].show_wallpaper;
+        if (v[0] && strcmp(v, "default"))
+            return !strcmp(v, "true") || !strcmp(v, "1") || !strcmp(v, "yes");
+    }
+    return cfg.show_wallpaper;
+}
+
+static void wall_display_control(float width, const void *data)
+{
+    (void)width, (void)data;
+    CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
+        lay_button(96, 30, ID_WALL_DISPLAY, -1, "All displays", NULL, selected_display < 0);
+        for (int i = 0; i < ndisplay_cfgs && i < 6; i++) {
+            if (!display_cfgs[i].name[0]) continue;
+            float bw = fmaxf(72, gfx_text_w(FW_REGULAR, 12, display_cfgs[i].name) + 20);
+            lay_button(bw, 30, ID_WALL_DISPLAY, i, display_cfgs[i].name, NULL, selected_display == i);
+        }
+    }
+}
+
+static void wall_mode_control(float width, const void *data)
+{
+    (void)width, (void)data;
+    static const char *const labels[] = { "Fill", "Fit", "Crop H", "Crop V" };
+    static const char *const values[] = { "fill", "fit", "crop-h", "crop-v" };
+    const char *cur = wall_mode_cur();
+    CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
+        for (int i = 0; i < 4; i++)
+            lay_button(i < 2 ? 56 : 72, 30, ID_WALL_MODE, i, labels[i], NULL, !strcmp(cur, values[i]));
+    }
 }
 
 static void font_render_control(float width, const void *data)
@@ -341,6 +419,77 @@ static void font_family_control(float width, const void *data)
     char label[128];
     snprintf(label, sizeof label, "%s…", name);
     lay_button(width, 32, ID_FONT_FAMILY, 0, label, NULL, false);
+}
+
+static void scroll_mode_control(float width, const void *data)
+{
+    (void)width; (void)data;
+    static const char *const labels[] = { "Inertia", "Smooth" };
+    static const char *const values[] = { "inertia", "smooth" };
+    const char *cur = cfg.scroll_mode[0] ? cfg.scroll_mode : "inertia";
+    CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
+        for (int i = 0; i < 2; i++)
+            lay_button(72, 30, ID_SCROLL_MODE, i, labels[i], NULL, !strcmp(cur, values[i]));
+    }
+}
+
+static void scroll_force_control(float width, const void *data)
+{
+    (void)data;
+    if (!scroll_force_focus) {
+        char buf[32];
+        snprintf(buf, sizeof buf, "%g", (double)cfg.scroll_force);
+        if (strcmp(scroll_force_field.text, buf) != 0) tf_set(&scroll_force_field, buf);
+    }
+    LayField field = { .field = &scroll_force_field, .placeholder = "42", .focused = scroll_force_focus,
+                       .size = 13, .pad = 10 };
+    lay_field(fminf(width, 120), 32, ID_SCROLL_FORCE, field);
+}
+
+static void scroll_drag_control(float width, const void *data)
+{
+    (void)data;
+    if (!scroll_drag_focus) {
+        char buf[32];
+        snprintf(buf, sizeof buf, "%g", (double)cfg.scroll_drag);
+        if (strcmp(scroll_drag_field.text, buf) != 0) tf_set(&scroll_drag_field, buf);
+    }
+    LayField field = { .field = &scroll_drag_field, .placeholder = "8", .focused = scroll_drag_focus,
+                       .size = 13, .pad = 10 };
+    lay_field(fminf(width, 120), 32, ID_SCROLL_DRAG, field);
+}
+
+static void scroll_weight_control(float width, const void *data)
+{
+    (void)data;
+    if (!scroll_weight_focus) {
+        char buf[32];
+        snprintf(buf, sizeof buf, "%g", (double)cfg.scroll_weight);
+        if (strcmp(scroll_weight_field.text, buf) != 0) tf_set(&scroll_weight_field, buf);
+    }
+    LayField field = { .field = &scroll_weight_field, .placeholder = "1", .focused = scroll_weight_focus,
+                       .size = 13, .pad = 10 };
+    lay_field(fminf(width, 120), 32, ID_SCROLL_WEIGHT, field);
+}
+
+static void scroll_smooth_control(float width, const void *data)
+{
+    (void)data;
+    if (!scroll_smooth_focus) {
+        char buf[32];
+        snprintf(buf, sizeof buf, "%g", (double)cfg.scroll_smooth);
+        if (strcmp(scroll_smooth_field.text, buf) != 0) tf_set(&scroll_smooth_field, buf);
+    }
+    LayField field = { .field = &scroll_smooth_field, .placeholder = "0", .focused = scroll_smooth_focus,
+                       .size = 13, .pad = 10 };
+    lay_field(fminf(width, 120), 32, ID_SCROLL_SMOOTH, field);
+}
+
+static void apply_scroll_field(TextField *f, float *dst)
+{
+    char *end = NULL;
+    double v = strtod(f->text, &end);
+    if (end != f->text) *dst = (float)v;
 }
 
 static void page_personal(Flow *f)
@@ -379,10 +528,26 @@ static void page_personal(Flow *f)
     row(f, "file-text", "Font rendering",
         "System follows your font settings and hinting. Sharp has no hinting; Smooth is SDF-like.", 230,
         font_render_control, NULL);
+    row(f, "list", "Scrolling",
+        "Inertia coasts after a wheel scroll. Smooth eases to a stop.", 160,
+        scroll_mode_control, NULL);
+    row(f, "list", "Scroll force",
+        "Impulse per wheel unit (px/s).", 140,
+        scroll_force_control, NULL);
+    row(f, "list", "Scroll drag",
+        "Exponential decay rate (1/s). Higher = stops sooner.", 140,
+        scroll_drag_control, NULL);
+    row(f, "list", "Scroll weight",
+        "Mass. Higher = more resistance to force.", 140,
+        scroll_weight_control, NULL);
+    row(f, "list", "Scroll smoothing",
+        "Force smoothing time (s). 0 = instant, higher = smoother.", 140,
+        scroll_smooth_control, NULL);
 
     space(0, 8);
 
     heading("Background");
+    row(f, "monitor", "Display", "Choose which display to configure. \"All displays\" sets the default.", 520, wall_display_control, NULL);
     per = (int)((f->w + 12) / 172);
     if (per < 2) per = 2;
     float tw = fminf(160, (f->w - (per - 1) * 12) / per), th = tw * 9 / 16;
@@ -398,6 +563,8 @@ static void page_personal(Flow *f)
     space(0, 4);
     row(f, "image", "Choose a picture", "WebP, PNG or JPEG — also picks up files in Pictures", 108, browse_control,
         NULL);
+    row(f, "image", "Wallpaper fit", "Fill crops to cover. Fit shows the whole image. Crop H crops left/right, Crop V crops top/bottom.", 300, wall_mode_control, NULL);
+    toggle_row(f, "image", "Show wallpaper", "Display the wallpaper background", ID_SHOW_WALLPAPER, wall_show_cur(), true);
 }
 
 static void align_control(float width, const void *data)
@@ -579,6 +746,7 @@ static void page_icons(Flow *f)
     toggle_row(f, "palette", "Theme icons in menus and toolbars",
                icons_themed() ? "The taskbar, menus and toolbars use the theme's symbols" : "Choose an icon theme first",
                ID_SYMBOLS, cfg.theme_symbols && icons_themed(), icons_themed());
+    toggle_row(f, "monitor", "Show desktop icons", "Show icons and folders on the desktop", ID_SHOW_DESKTOP, cfg.show_desktop, true);
     row(f, "monitor", "Desktop icon size", NULL, 224, desk_size_control, NULL);
 
     space(0, 8);
@@ -621,6 +789,17 @@ static void reset_all(void)
     shell_send("reload");
 }
 
+static void clock_format_control(float width, const void *data)
+{
+    (void)data;
+    if (!clock_fmt_focus) {
+        if (strcmp(clock_fmt_field.text, cfg.clock_date_format) != 0) tf_set(&clock_fmt_field, cfg.clock_date_format);
+    }
+    LayField field = { .field = &clock_fmt_field, .placeholder = "%d.%m.%Y", .focused = clock_fmt_focus,
+                       .size = 13, .pad = 10 };
+    lay_field(fminf(width, 220), 32, ID_CLOCK_FORMAT, field);
+}
+
 static void page_taskbar(Flow *f)
 {
     heading("Layout");
@@ -634,6 +813,11 @@ static void page_taskbar(Flow *f)
     toggle_row(f, "taskview", "Task view", "Overview button (Super+Tab)", ID_TASKVIEW, cfg.show_taskview, true);
     toggle_row(f, "widgets", "Widgets", "Live system stats (Super+W)", ID_WIDGETS, cfg.show_widgets, true);
     toggle_row(f, "clock", "24-hour clock", NULL, ID_CLOCK, cfg.clock24, true);
+    toggle_row(f, "clock", "Show seconds", "Display seconds in the taskbar clock", ID_CLOCK_SECONDS, cfg.clock_seconds, true);
+    toggle_row(f, "clock", "Show date", "Display the date under the clock in the taskbar", ID_CLOCK_DATE, cfg.clock_date, true);
+    toggle_row(f, "clock", "Show era label", TextFormat("Year offset %+lld%s%s", cfg.clock_year_offset,
+               cfg.clock_era[0] ? ", " : "", cfg.clock_era[0] ? cfg.clock_era : ""), ID_CLOCK_ERA, cfg.clock_show_era, true);
+    row(f, "edit", "Date format", "strftime format, e.g. %d.%m.%Y (empty = default)", 240, clock_format_control, NULL);
 }
 
 /* ------------------------------------------------------------------ start */
@@ -860,11 +1044,40 @@ static void open_page(int i)
 {
     page = i;
     scroll = 0;
-    if (page == PAGE_PERSONAL) load_walls();
+    if (page == PAGE_PERSONAL) { detect_displays(); load_walls(); }
+}
+
+static void apply_clock_format(void)
+{
+    str_copy(cfg.clock_date_format, sizeof cfg.clock_date_format, clock_fmt_field.text);
+    save();
 }
 
 static bool key(const Event *e)
 {
+    if (clock_fmt_focus) {
+        if (e->sym == XKB_KEY_Escape || e->sym == XKB_KEY_Return || e->sym == XKB_KEY_KP_Enter) {
+            apply_clock_format();
+            clock_fmt_focus = false;
+            return true;
+        }
+        if (tf_key(&clock_fmt_field, e)) return true;
+    }
+    if (scroll_force_focus || scroll_drag_focus || scroll_weight_focus || scroll_smooth_focus) {
+        TextField *f = scroll_force_focus ? &scroll_force_field
+                     : scroll_drag_focus ? &scroll_drag_field
+                     : scroll_weight_focus ? &scroll_weight_field : &scroll_smooth_field;
+        if (e->sym == XKB_KEY_Escape || e->sym == XKB_KEY_Return || e->sym == XKB_KEY_KP_Enter) {
+            apply_scroll_field(&scroll_force_field, &cfg.scroll_force);
+            apply_scroll_field(&scroll_drag_field, &cfg.scroll_drag);
+            apply_scroll_field(&scroll_weight_field, &cfg.scroll_weight);
+            apply_scroll_field(&scroll_smooth_field, &cfg.scroll_smooth);
+            scroll_force_focus = scroll_drag_focus = scroll_weight_focus = scroll_smooth_focus = false;
+            save();
+            return true;
+        }
+        return tf_key(f, e);
+    }
     if (!find_focus) {
         if ((e->mods & MOD_CTRL) && e->sym == XKB_KEY_f) return find_focus = true;
         return false;
@@ -941,7 +1154,24 @@ static void draw(Win *w, Ui *u)
 
 static void click(Ui *u, const Hit *h, const Event *e)
 {
+    bool was_scroll_focus = scroll_force_focus || scroll_drag_focus || scroll_weight_focus || scroll_smooth_focus;
+    bool was_clock_fmt_focus = clock_fmt_focus;
     find_focus = h->id == ID_FIND;
+    scroll_force_focus = h->id == ID_SCROLL_FORCE;
+    scroll_drag_focus = h->id == ID_SCROLL_DRAG;
+    scroll_weight_focus = h->id == ID_SCROLL_WEIGHT;
+    scroll_smooth_focus = h->id == ID_SCROLL_SMOOTH;
+    clock_fmt_focus = h->id == ID_CLOCK_FORMAT;
+    if (was_scroll_focus && !(scroll_force_focus || scroll_drag_focus || scroll_weight_focus || scroll_smooth_focus)) {
+        apply_scroll_field(&scroll_force_field, &cfg.scroll_force);
+        apply_scroll_field(&scroll_drag_field, &cfg.scroll_drag);
+        apply_scroll_field(&scroll_weight_field, &cfg.scroll_weight);
+        apply_scroll_field(&scroll_smooth_field, &cfg.scroll_smooth);
+        save();
+    }
+    if (was_clock_fmt_focus && !clock_fmt_focus) {
+        apply_clock_format();
+    }
     switch (h->id) {
     case ID_NAV: open_page(h->arg); break;
     case ID_MUTE: sys_toggle_mute(); break;
@@ -955,7 +1185,10 @@ static void click(Ui *u, const Hit *h, const Event *e)
     case ID_THEME: cfg.dark = h->arg == 1; save(); break;
     case ID_ACCENT: cfg.accent = accents[h->arg]; save(); break;
     case ID_WALL:
-        str_copy(cfg.wallpaper, sizeof cfg.wallpaper, walls[h->arg].value);
+        if (selected_display >= 0 && selected_display < ndisplay_cfgs)
+            str_copy(display_cfgs[selected_display].wallpaper, sizeof display_cfgs[selected_display].wallpaper, walls[h->arg].value);
+        else
+            str_copy(cfg.wallpaper, sizeof cfg.wallpaper, walls[h->arg].value);
         save();
         break;
     case ID_BROWSE: {
@@ -970,6 +1203,9 @@ static void click(Ui *u, const Hit *h, const Event *e)
     case ID_TASKVIEW: cfg.show_taskview = !cfg.show_taskview; save(); break;
     case ID_WIDGETS: cfg.show_widgets = !cfg.show_widgets; save(); break;
     case ID_CLOCK: cfg.clock24 = !cfg.clock24; save(); break;
+    case ID_CLOCK_SECONDS: cfg.clock_seconds = !cfg.clock_seconds; save(); break;
+    case ID_CLOCK_DATE: cfg.clock_date = !cfg.clock_date; save(); break;
+    case ID_CLOCK_ERA: cfg.clock_show_era = !cfg.clock_show_era; save(); break;
     case ID_DND: cfg.dnd = !cfg.dnd; save(); break;
     case ID_ICONTHEME: {
         const IconTheme *t;
@@ -992,6 +1228,31 @@ static void click(Ui *u, const Hit *h, const Event *e)
         icons_reload();
         break;
     case ID_DESKSIZE: cfg.desktop_icons = h->arg; save(); break;
+    case ID_SHOW_DESKTOP: cfg.show_desktop = !cfg.show_desktop; save(); break;
+    case ID_SHOW_WALLPAPER:
+        if (selected_display >= 0 && selected_display < ndisplay_cfgs) {
+            bool on = wall_show_cur();
+            str_copy(display_cfgs[selected_display].show_wallpaper, sizeof display_cfgs[selected_display].show_wallpaper, on ? "false" : "true");
+        } else {
+            cfg.show_wallpaper = !cfg.show_wallpaper;
+        }
+        save();
+        break;
+    case ID_WALL_MODE: {
+        static const char *const values[] = { "fill", "fit", "crop-h", "crop-v" };
+        if (h->arg >= 0 && h->arg < 4) {
+            if (selected_display >= 0 && selected_display < ndisplay_cfgs)
+                str_copy(display_cfgs[selected_display].wallpaper_mode, sizeof display_cfgs[selected_display].wallpaper_mode, values[h->arg]);
+            else
+                str_copy(cfg.wallpaper_mode, sizeof cfg.wallpaper_mode, values[h->arg]);
+            save();
+        }
+        break;
+    }
+    case ID_WALL_DISPLAY:
+        selected_display = h->arg;
+        if (selected_display >= ndisplay_cfgs) selected_display = -1;
+        break;
     case ID_FONT_RENDER: {
         static const char *const values[] = { "system", "sharp", "smooth" };
         if (h->arg >= 0 && h->arg < 3) {
@@ -1004,6 +1265,20 @@ static void click(Ui *u, const Hit *h, const Event *e)
     }
     case ID_FONT_FAMILY:
         spawn("exec winlose-app fontpick");
+        break;
+    case ID_SCROLL_MODE: {
+        static const char *const values[] = { "inertia", "smooth" };
+        if (h->arg >= 0 && h->arg < 2) {
+            str_copy(cfg.scroll_mode, sizeof cfg.scroll_mode, values[h->arg]);
+            save();
+        }
+        break;
+    }
+    case ID_SCROLL_FORCE:
+    case ID_SCROLL_DRAG:
+    case ID_SCROLL_WEIGHT:
+    case ID_SCROLL_SMOOTH:
+        /* focus handled above; value applied on blur/enter */
         break;
     case ID_ICON: icons_choose(fixed_icons[h->arg]); break;
     case ID_RESET: {

@@ -35,7 +35,13 @@ static void changed(void)
         Window a = active_window();
         if (a) {
             for (Toplevel *t = toplevels; t; t = t->next)
-                if ((Window)(uintptr_t)t->handle == a && t->activated) { popup_close(); break; }
+                if ((Window)(uintptr_t)t->handle == a && t->activated) {
+                    // Don't close a popup when a fullscreen toplevel holds/reclaims
+                    // focus (e.g. Start menu opened over a fullscreen X11 window).
+                    if (t->fullscreen) break;
+                    popup_close();
+                    break;
+                }
         }
     }
 }
@@ -332,9 +338,13 @@ bool x11_toplevel_fullscreen_focused(void)
 bool x11_toplevel_fullscreen_on_output(struct wl_output *output)
 {
     ShellOutput out;
-    if (!shell_output_for(output, &out)) return x11_toplevel_fullscreen_focused();
+    if (!shell_output_for(output, &out)) {
+        for (Toplevel *t = toplevels; t; t = t->next)
+            if (t->fullscreen && !t->minimized) return true;
+        return false;
+    }
     for (Toplevel *t = toplevels; t; t = t->next) {
-        if (!t->activated || !t->fullscreen || t->minimized) continue;
+        if (!t->fullscreen || t->minimized) continue;
         Window w = (Window)(uintptr_t)t->handle;
         XWindowAttributes a;
         if (!xdpy || !XGetWindowAttributes(xdpy, w, &a)) continue;

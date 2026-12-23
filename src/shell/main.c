@@ -3,6 +3,7 @@
 //   winlose-shell              run the shell
 //   winlose-shell <command>    send a command to the running shell
 #define _GNU_SOURCE
+#include <dirent.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -146,7 +147,7 @@ static int shown_w, shown_h, shown_s; // screen the wallpaper was last prepared 
 
 static void apply_wallpaper(void)
 {
-    wallpaper_load(screen_width, screen_height, screen_scale);
+    /* Per-output wallpapers are (re)loaded by each background on draw. */
     shown_w = screen_width;
     shown_h = screen_height;
     shown_s = screen_scale;
@@ -160,10 +161,25 @@ void shell_redraw_all(void)
     toasts_update();
 }
 
+static void sync_backgrounds(void)
+{
+    bool any_wp = cfg.show_wallpaper;
+    for (int i = 0; !any_wp && i < ndisplay_cfgs; i++)
+        if (display_cfgs[i].show_wallpaper[0] && !strcmp(display_cfgs[i].show_wallpaper, "true")) any_wp = true;
+    if (!any_wp && !cfg.show_desktop) {
+        desktop_remove_all();
+        return;
+    }
+    WlOutputInfo outputs[8];
+    int n = wl_output_list(outputs, 8);
+    for (int i = 0; i < n; i++) desktop_add_output(outputs[i].handle);
+}
+
 void shell_reload(void)
 {
     theme_set(cfg.dark, config_accent());
     theme_write_labwc();
+    sync_backgrounds();
     apply_wallpaper();
     desktop_refresh();
     if (floating_now != cfg.floating_taskbar) { // exclusive zone changes
@@ -176,10 +192,48 @@ void shell_reload(void)
 void shell_launch(const char *id) { shell_note_launch(); apps_launch_id(id); }
 void shell_open_path(const char *path) { open_path(path); }
 
+static int x11_wm_pid(void)
+{
+    const char *id = getenv("WINLOSE_WM_PID");
+    if (id && atoi(id) > 1) return atoi(id);
+
+    DIR *d = opendir("/proc");
+    if (!d) return 0;
+    int self = getpid(), found = 0;
+    for (struct dirent *e; (e = readdir(d)); ) {
+        char *end;
+        long pid = strtol(e->d_name, &end, 10);
+        if (*end || pid <= 1) continue;
+        char path[64], buf[512], comm[64] = {0};
+        snprintf(path, sizeof path, "/proc/%ld/stat", pid);
+        FILE *f = fopen(path, "r");
+        if (!f) continue;
+        int ppid = 0;
+        if (fgets(buf, sizeof buf, f)) {
+            char *r = strrchr(buf, ')');
+            if (r) sscanf(r + 2, "%*c %d", &ppid);
+        }
+        fclose(f);
+        if (ppid != self) continue;
+        snprintf(path, sizeof path, "/proc/%ld/comm", pid);
+        f = fopen(path, "r");
+        if (f) {
+            if (fgets(comm, sizeof comm, f)) comm[strcspn(comm, "\n")] = 0;
+            fclose(f);
+        }
+        if (!strcmp(comm, "openbox") || !strcmp(comm, "jwm") || !strcmp(comm, "xfwm4") ||
+            !strcmp(comm, "marco") || !strcmp(comm, "metacity") || !strcmp(comm, "fluxbox") ||
+            !strcmp(comm, "icewm")) { found = (int)pid; break; }
+    }
+    closedir(d);
+    return found;
+}
+
 bool shell_power_available(const char *a)
 {
     if (!strcmp(a, "lock")) return have_cmd("swaylock") || have_cmd("gtklock");
-    if (!strcmp(a, "signout")) return getenv("LABWC_PID") != NULL;
+    if (!strcmp(a, "signout")) return getenv("LABWC_PID") != NULL || x11_wm_pid() > 0;
+    if (!strcmp(a, "restart-shell")) return true;
     if (!strcmp(a, "switch")) // another user's sign-in, through the display manager
         return (getenv("XDG_SEAT_PATH") && have_cmd("dbus-send")) || have_cmd("gdmflexiserver");
     return dir_exists("/run/systemd/system") && have_cmd("systemctl");
@@ -206,14 +260,26 @@ void shell_power(const char *a)
     } else if (!strcmp(a, "sleep")) spawn("exec systemctl suspend");
     else if (!strcmp(a, "restart")) spawn("exec systemctl reboot");
     else if (!strcmp(a, "shutdown")) spawn("exec systemctl poweroff");
-    else if (!strcmp(a, "switch")) {
+    else if (!strcmp(a, "restart-shell")) {
+        char exe[4096];
+        ssize_t n = readlink("/proc/self/exe", exe, sizeof exe - 1);
+        if (n > 0) {
+            exe[n] = 0;
+            char *const argv[] = { exe, NULL };
+            execv(exe, argv);
+        }
+        execlp("winlose-shell", "winlose-shell", (char *)NULL);
+        _exit(127);
+    } else if (!strcmp(a, "switch")) {
         if (getenv("XDG_SEAT_PATH") && have_cmd("dbus-send"))
             spawn("exec dbus-send --system --type=method_call --dest=org.freedesktop.DisplayManager "
                   "\"$XDG_SEAT_PATH\" org.freedesktop.DisplayManager.Seat.SwitchToGreeter");
         else spawn("exec gdmflexiserver");
     }
     else if (!strcmp(a, "signout")) {
-        int pid = atoi(getenv("LABWC_PID"));
+        const char *id = getenv("LABWC_PID");
+        int pid = id ? atoi(id) : 0;
+        if (pid <= 1) pid = x11_wm_pid();
         if (pid > 1) kill(pid, SIGTERM);
     }
 }
@@ -296,7 +362,7 @@ void shell_command(const char *line)
     else if (!strcmp(cmd, "taskbar") && arg) taskbar_activate(atoi(arg));
     else if (!strcmp(cmd, "new") && arg) taskbar_new_window(atoi(arg));
     else if (!strcmp(cmd, "lock") || !strcmp(cmd, "sleep") || !strcmp(cmd, "restart") || !strcmp(cmd, "shutdown") ||
-               !strcmp(cmd, "signout") || !strcmp(cmd, "switch"))
+               !strcmp(cmd, "signout") || !strcmp(cmd, "switch") || !strcmp(cmd, "restart-shell"))
         shell_power(cmd);
     else if (!strcmp(cmd, "reload")) {
         bool night = cfg.night_light;
@@ -459,8 +525,8 @@ int main(int argc, char **argv)
             sys_sample_load();
             bool new_minute = current_minute() != minute;
             minute = current_minute();
-            if (cfg.show_widgets || new_minute) taskbar_redraw();
-            if (popup_kind() == POP_WIDGETS || (new_minute && popup_kind() == POP_CENTER)) popup_redraw();
+            if (cfg.show_widgets || cfg.clock_seconds || new_minute) taskbar_redraw();
+            if (popup_kind() == POP_WIDGETS || ((new_minute || cfg.clock_seconds) && (popup_kind() == POP_CENTER || popup_kind() == POP_CALENDAR))) popup_redraw();
             if (popup_kind() == POP_START) start_tick();
             desktop_tick(); // only rescans when the folder changed
         }

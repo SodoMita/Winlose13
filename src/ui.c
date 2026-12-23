@@ -8,6 +8,7 @@
 #include "layout.h"
 #include "ui.h"
 #include "util.h"
+#include "config.h"
 
 void ui_reset(Ui *u) { u->nhit = 0; }
 
@@ -186,10 +187,10 @@ void ui_scrollbar(Rectangle view, float content_h, float scroll)
 
 /* ---------------------------------------------------------------- scrolling */
 
-#define WHEEL_PX 6.0f    // per wheel unit: 90px for a notch of 15
+#define WHEEL_PX 6.0f    // per wheel unit: 90px for a notch of 15 (smooth mode)
 #define FINGER_PX 2.0f   // per touchpad unit
-#define EASE_S 0.07f     // the time constants of easing
-#define COAST_S 0.325f   // and of coasting
+#define EASE_S 0.07f     // the time constant of ease-to-target
+#define STOP_PX_S 30.0f  // velocity cutoff
 
 static float within(float v, float max) { return v < 0 || max <= 0 ? 0 : v > max ? max : v; }
 
@@ -197,12 +198,14 @@ void scroll_jump(Scroll *s, float pos)
 {
     s->pos = s->target = pos;
     s->velocity = 0;
+    s->pending = 0;
     s->fingers = 0;
 }
 
 void scroll_to(Scroll *s, float pos, float max)
 {
     s->velocity = 0;
+    s->pending = 0;
     s->target = within(pos, max);
 }
 
@@ -231,8 +234,21 @@ void scroll_event(Scroll *s, const Event *e, float max)
         return;
     }
     if (e->stop) return;
-    if (s->velocity) s->target = s->pos;
-    scroll_to(s, s->target + e->scroll * WHEEL_PX, max);
+    if (strcmp(cfg.scroll_mode, "smooth") == 0) {
+        if (s->velocity) s->target = s->pos;
+        scroll_to(s, s->target + e->scroll * WHEEL_PX, max);
+        return;
+    }
+    /* Wheel: physics inertia (impulse + coast) instead of a fixed ease target. */
+    if (!s->velocity && !s->pending) s->target = s->pos;
+    float impulse = e->scroll * cfg.scroll_force / cfg.scroll_weight;
+    if (isfinite(impulse)) {
+        if (cfg.scroll_smooth > 0)
+            s->pending += impulse; /* applied gradually in scroll_step */
+        else
+            s->velocity += impulse;
+    }
+    s->target = s->pos;
 }
 
 bool scroll_step(Scroll *s, float max)
@@ -241,12 +257,30 @@ bool scroll_step(Scroll *s, float max)
     float dt = (float)(now - s->stepped);
     s->stepped = now;
     if (dt > 0.05f) dt = 1.0f / 60; // the first frame after a rest
-    if (s->velocity) {
+    if (s->velocity || s->pending) {
+        float drag = cfg.scroll_drag;
+        if (s->pending) {
+            float smooth = cfg.scroll_smooth;
+            if (smooth <= 0.0f) { s->velocity += s->pending; s->pending = 0; }
+            else {
+                float k = 1.0f - expf(-dt / smooth);
+                if (!isfinite(k)) k = 1.0f;
+                float apply = s->pending * k;
+                s->velocity += apply;
+                s->pending -= apply;
+                if (fabsf(s->pending) < STOP_PX_S * 0.25f) { s->velocity += s->pending; s->pending = 0; }
+            }
+        }
+        if (!isfinite(s->velocity)) s->velocity = 0;
+        if (!isfinite(s->pending)) s->pending = 0;
         float to = s->pos + s->velocity * dt;
-        s->velocity *= expf(-dt / COAST_S);
-        if (to <= 0 || to >= max || fabsf(s->velocity) < 30) s->velocity = 0;
+        s->velocity *= expf(-dt * drag);
+        if (!isfinite(s->velocity)) s->velocity = 0;
+        if (to <= 0 || to >= max) { s->velocity = 0; s->pending = 0; }
+        if (fabsf(s->velocity) < STOP_PX_S && !s->pending) s->velocity = 0;
         s->pos = s->target = within(to, max);
-        return s->velocity != 0;
+        if (!isfinite(s->pos)) { s->pos = s->target = 0; s->velocity = 0; s->pending = 0; }
+        return s->velocity != 0 || s->pending != 0;
     }
     s->target = within(s->target, max);
     s->pos = within(s->pos, max);
@@ -275,7 +309,7 @@ void smooth_event(Smooth *m, float *offset, const Event *e, float max)
 bool smooth_step(Smooth *m, float *offset, float max)
 {
     smooth_sync(m, *offset);
-    if (!m->s.velocity && m->s.pos == m->s.target) return false; // at rest: `max` may be stale
+    if (!m->s.velocity && !m->s.pending && m->s.pos == m->s.target) return false; // at rest: `max` may be stale
     bool moving = scroll_step(&m->s, max);
     *offset = m->seen = m->s.pos;
     return moving;
@@ -545,26 +579,27 @@ int menu_key(Ui *u, const Event *e, const MenuItem *items, int n, int hit_id, bo
     return 0;
 }
 
-void menu_draw(Ui *u, Rectangle r, const MenuItem *items, int n, int hit_id)
+void menu_draw(Ui *u, Rectangle r, const MenuItem *items, int n, int hit_id, float scroll)
 {
-    // A window too short for the menu passes a smaller r: the rows shrink to fit.
-    int rows = 0, seps = 0;
-    for (int i = 0; i < n; i++) items[i].separator ? seps++ : rows++;
-    float rh = rows ? fminf(MENU_ROW, (r.height - MENU_PAD * 2 - seps * MENU_SEP) / rows) : MENU_ROW;
+    float full_h = menu_height(items, n);
+    bool scrolled = full_h > r.height + 1;
 
     lay_begin(u, r.x + r.width, r.y + r.height);
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(r.width), FIXED(r.height) },
                                .padding = CLAY_PADDING_ALL(MENU_PAD) },
                    .floating = AT(r.x, r.y),
                    .custom = lay_decor((Decor){ .radius = 10, .shadow = 18, .shadow_dy = 6, .glass = 1 }) }) {
-        for (int i = 0; i < n; i++) {
-            if (!items[i].separator) {
-                menu_row(u, &items[i], rh, hit_id);
-                continue;
-            }
-            CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(MENU_SEP) },
-                                       .padding = { MENU_PAD, MENU_PAD, MENU_SEP / 2, 0 } } }) {
-                lay_line();
+        CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, GROW } },
+                       .clip = { .vertical = scrolled, .childOffset = { 0, -scroll } } }) {
+            for (int i = 0; i < n; i++) {
+                if (!items[i].separator) {
+                    menu_row(u, &items[i], MENU_ROW, hit_id);
+                    continue;
+                }
+                CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(MENU_SEP) },
+                                           .padding = { MENU_PAD, MENU_PAD, MENU_SEP / 2, 0 } } }) {
+                    lay_line();
+                }
             }
         }
     }

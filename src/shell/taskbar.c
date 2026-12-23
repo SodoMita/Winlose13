@@ -5,8 +5,10 @@
 #include <time.h>
 
 #include "shell.h"
+#include "../pins.h"
+#include "../recent.h"
 
-enum { TB_START = 10, TB_SEARCH, TB_TASKVIEW, TB_APP, TB_TRAY, TB_CLOCK, TB_WIDGETS, TB_DESKTOP, TB_PANEL, TB_MORE,
+enum { TB_START = 10, TB_SEARCH, TB_TASKVIEW, TB_APP, TB_TRAY, TB_CLOCK, TB_BELL, TB_WIDGETS, TB_DESKTOP, TB_PANEL, TB_MORE,
        TB_LAYOUT };
 
 #define BTN_W 44
@@ -42,6 +44,13 @@ static int nentries;
 static int nshown; // entries on the bar; the rest are behind the overflow button
 static int menu_entry = -1;
 static char menu_app[128];
+
+#define MAX_JUMPS 8
+#define MAX_TASKS 8
+static char jumps[MAX_JUMPS][1024];
+static int njumps;
+static AppAction tasks[MAX_TASKS];
+static int ntasks;
 
 static char order[MAX_ENTRIES * 2][128]; // the buttons as the user arranged them
 static int norder;
@@ -190,7 +199,7 @@ static void save_order(void)
 static int last_hover_id, last_hover_arg;
 static double hover_since;
 
-static void hover_preview(void)
+static void hover_preview(float mx)
 {
     if (ui.hover_id != last_hover_id || ui.hover_arg != last_hover_arg) {
         last_hover_id = ui.hover_id; last_hover_arg = ui.hover_arg;
@@ -201,7 +210,7 @@ static void hover_preview(void)
     else if (i < 0) clicked[0] = 0;
     if (drag.active || popup_kind() != POP_NONE || (i >= 0 && clicked[0])) return;
     if (i >= 0 && entries[i].nwin)
-        preview_over(entries[i].key, entries[i].uids, entries[i].nwin, entries[i].x);
+        preview_over(entries[i].key, entries[i].uids, entries[i].nwin, mx, cur ? cur->output : NULL);
     else
         preview_off();
 }
@@ -248,9 +257,14 @@ static Clay_ElementDeclaration button(int id, int arg, float width, bool open)
 static Clay_ElementDeclaration island(float height, Clay_Padding padding, uint16_t gap)
 {
     Decor d = { .hit = TB_PANEL };
-    if (cfg.floating_taskbar)
-        d = (Decor){ .hit = TB_PANEL, .radius = 8, .shadow = 14, .shadow_dy = 5,
-                     .shadow_color = gfx_fade(T.shadow, 0.8f), .glass = 0.97f };
+    if (cfg.floating_taskbar) {
+        if (wl_is_x11()) {
+            Color fill = T.panel;
+            fill.a = 255;
+            d = (Decor){ .hit = TB_PANEL, .radius = 8, .fill = fill, .border = 1, .line = T.stroke };
+        } else
+            d = (Decor){ .hit = TB_PANEL, .radius = 8, .glass = 0.97f };
+    }
     if (nislands < 3) d.out = &islands[nislands++];
     return (Clay_ElementDeclaration){
         .layout = { .sizing = { FIT, FIXED(height) }, .padding = padding, .childGap = gap,
@@ -368,33 +382,60 @@ static void clock_button(bool show_date)
     time_t t = time(NULL);
     struct tm tm;
     localtime_r(&t, &tm);
-    char hm[16], date[24];
-    strftime(hm, sizeof hm, cfg.clock24 ? "%H:%M" : "%I:%M %p", &tm);
-    strftime(date, sizeof date, "%d.%m.%Y", &tm);
-    bool badge = nnotes || cfg.dnd;
-    float width = (show_date ? (cfg.clock24 ? 80 : 84) : (cfg.clock24 ? 50 : 70)) + (badge ? 24 : 0);
+    char hm[24], date[80] = "";
+    const char *fmt = cfg.clock_seconds ? (cfg.clock24 ? "%H:%M:%S" : "%I:%M:%S %p")
+                                        : (cfg.clock24 ? "%H:%M" : "%I:%M %p");
+    strftime(hm, sizeof hm, fmt, &tm);
 
-    Clay_ElementDeclaration b = button(TB_CLOCK, 0, width, popup_is(POP_CENTER));
+    bool show = show_date && cfg.clock_date;
+    if (show) {
+        long long year = (long long)tm.tm_year + 1900 + cfg.clock_year_offset;
+        struct tm dm = tm;
+        bool big = year < -1900 || year > 8000;
+        if (!big) dm.tm_year = (int)(year - 1900);
+        if (cfg.clock_date_format[0] && !big) strftime(date, sizeof date, cfg.clock_date_format, &dm);
+        else if (!cfg.clock_date_format[0] && !big) strftime(date, sizeof date, "%d.%m.%Y", &dm);
+        else snprintf(date, sizeof date, "%02d.%02d.%lld", tm.tm_mday, tm.tm_mon + 1, year);
+        if (cfg.clock_show_era && cfg.clock_era[0]) {
+            size_t l = strlen(date);
+            snprintf(date + l, sizeof date - l, " %s", cfg.clock_era);
+        }
+    }
+
+    float tw = show ? gfx_text_w(FW_REGULAR, 12, date) : 0;
+    float hw = gfx_text_w(FW_REGULAR, 12, hm);
+    float width = fmaxf(hw, tw) + 16;
+    if (width < 50) width = 50;
+
+    Clay_ElementDeclaration b = button(TB_CLOCK, 0, width, popup_is(POP_CALENDAR));
     b.layout.layoutDirection = TTB;
     b.layout.childAlignment = (Clay_ChildAlignment){ CLAY_ALIGN_X_RIGHT, CENTER_Y };
-    b.layout.padding = (Clay_Padding){ 0, badge ? 32 : 8, 0, 0 };
+    b.layout.padding = (Clay_Padding){ 0, 8, 0, 0 };
     b.layout.childGap = 4;
     CLAY_AUTO_ID(b) {
         lay_text(FW_REGULAR, 12, T.text, hm);
-        if (show_date) lay_text(FW_REGULAR, 12, T.text, date);
-        if (badge) {
+        if (show) lay_text(FW_REGULAR, 12, T.text, date);
+    }
+}
+
+// Notifications are opened from the bell, like the tray in Windows 11.
+static void bell_button(void)
+{
+    if (nnotes <= 0) return;
+    Clay_ElementDeclaration b = button(TB_BELL, 0, 40, popup_is(POP_CENTER));
+    b.layout.childGap = 0;
+    CLAY_AUTO_ID(b) {
+        if (cfg.dnd) {
+            lay_glyph("bell-off", 16, T.text);
+        } else {
+            lay_glyph("bell", 16, T.text);
             Clay_FloatingElementConfig at = { .attachTo = CLAY_ATTACH_TO_PARENT,
-                                              .attachPoints = { CLAY_ATTACH_POINT_RIGHT_CENTER,
-                                                                CLAY_ATTACH_POINT_RIGHT_CENTER } };
-            if (cfg.dnd) {
-                at.offset = (Clay_Vector2){ -8, 0 };
-                CLAY_AUTO_ID({ .floating = at }) { lay_glyph("bell-off", 16, T.text); }
-            } else {
-                at.offset = (Clay_Vector2){ -7, 0 };
-                const char *n = lay_str(TextFormat("%d", nnotes > 9 ? 9 : nnotes));
-                CLAY_AUTO_ID({ .layout.sizing = { FIXED(18), FIXED(18) }, .floating = at,
-                               .custom = lay_decor((Decor){ .paint = paint_badge, .data = n }) }) {}
-            }
+                                              .offset = { -4, 6 },
+                                              .attachPoints = { CLAY_ATTACH_POINT_RIGHT_TOP,
+                                                                CLAY_ATTACH_POINT_RIGHT_TOP } };
+            const char *n = lay_str(TextFormat("%d", nnotes > 9 ? 9 : nnotes));
+            CLAY_AUTO_ID({ .layout.sizing = { FIXED(18), FIXED(18) }, .floating = at,
+                           .custom = lay_decor((Decor){ .paint = paint_badge, .data = n }) }) {}
         }
     }
 }
@@ -414,7 +455,7 @@ static void paint_desktop_strip(Rectangle r, const void *data)
     gfx_fill((Rectangle){ r.x + 1, r.y + 16, 1, r.height - 32 }, T.stroke_strong);
 }
 
-// Layout indicator, tray, clock and the "show desktop" sliver.
+// Layout indicator, tray, clock, bell and the "show desktop" sliver.
 static void right_island(const BarLayout *l, float height)
 {
     CLAY(CLAY_ID("bar-right"), island(height, (Clay_Padding){ 6, 0, 0, 0 }, 0)) {
@@ -422,6 +463,7 @@ static void right_island(const BarLayout *l, float height)
         tray_button();
         lay_space(FIXED(2), FIXED(0));
         clock_button(l->date);
+        bell_button();
         lay_space(FIXED(4), FIXED(0));
         CLAY_AUTO_ID({ .layout.sizing = { FIXED(8), FIXED(height) },
                        .custom = lay_decor((Decor){ .hit = TB_DESKTOP, .paint = paint_desktop_strip }) }) {}
@@ -472,10 +514,11 @@ static void tooltip(const char *text, float cx, float island_y)
     if (x < 6) x = 6;
     if (x + w > bar->width - 6) x = bar->width - 6 - w;
     lay_begin(&ui, (float)bar->width, (float)bar->height);
+    Decor td = { .radius = 7, .glass = 1 };
+    if (wl_is_x11()) { Color fill = T.panel; fill.a = 255; td.glass = 0; td.fill = fill; td.border = 1; td.line = T.stroke; }
     CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(w), FIXED(28) }, .padding = { 12, 8, 8, 0 } },
                    .floating = { .attachTo = CLAY_ATTACH_TO_ROOT, .offset = { x, island_y - 38 } },
-                   .custom = lay_decor((Decor){ .radius = 7, .shadow = 8, .shadow_dy = 3,
-                                                .shadow_color = gfx_fade(T.shadow, 0.7f), .glass = 1 }) }) {
+                   .custom = lay_decor(td) }) {
         lay_label(FW_REGULAR, 12, T.text, text);
     }
     lay_end();
@@ -539,12 +582,16 @@ static const char *tooltip_text(const BarLayout *l)
 static void bar_draw(Win *w)
 {
     cur = w->user;
-    if (toplevel_fullscreen_on_output(cur ? cur->output : NULL)) {
+    struct wl_output *wlout = cur ? cur->output : NULL;
+    bool popup_here = popup_kind() != POP_NONE && popup_output_handle() == wlout;
+    if (toplevel_fullscreen_on_output(wlout) && !popup_here) {
         Rectangle none = {0,0,0,0};
         win_input_region(w, &none, 0);
         w->shape_age = 0; /* shape once to empty/invisible */
         return;
     }
+    bool hard_edges = wl_is_x11();
+    if (hard_edges) gfx_set_hard_edges(true);
     collect();
     ui_reset(&ui);
     float W = (float)w->width, H = (float)w->height;
@@ -624,6 +671,7 @@ static void bar_draw(Win *w)
             tooltip(tip, tx, iy);
         }
     }
+    if (hard_edges) gfx_set_hard_edges(false);
 }
 
 /* ---------------------------------------------------------------- actions */
@@ -646,29 +694,163 @@ static void activate_entry(Entry *en)
         if (t && t->activated && !t->minimized) active = i;
     }
     Toplevel *t;
-    if (active >= 0 && en->nwin == 1) {
-        t = toplevel_by_uid(en->uids[0]);
+    if (active >= 0) {
+        t = toplevel_by_uid(en->uids[active]);
         if (t) toplevel_minimize(t);
-    } else if (active >= 0) {
-        t = toplevel_by_uid(en->uids[(active + 1) % en->nwin]);
-        if (t) toplevel_activate(t);
     } else {
         int best = 0;
         for (int i = 1; i < en->nwin; i++)
             if (by_focus(en->uids[i]) > by_focus(en->uids[best])) best = i;
         t = toplevel_by_uid(en->uids[best]);
-        if (t) toplevel_activate(t);
+        if (t) {
+            Toplevel *focused = toplevel_last_focused();
+            if (focused && focused == t)
+                toplevel_minimize(t);
+            else
+                toplevel_activate(t);
+        }
     }
 }
 
 enum { M_PIN = 1, M_UNPIN, M_NEW, M_CLOSE, M_FILES, M_TERMINAL, M_TASKMGR, M_SETTINGS, M_SLEEP, M_RESTART,
-       M_SHUTDOWN, M_SIGNOUT, M_LOCK, M_SHOWDESK, M_SYSTEM, M_SEARCH, M_RUN, M_POWER, M_ICON, M_OVERFLOW = 100 };
+       M_SHUTDOWN, M_SIGNOUT, M_LOCK, M_SHOWDESK, M_SYSTEM, M_SEARCH, M_RUN, M_POWER, M_ICON, M_RESTART_SHELL,
+       M_PIN_START, M_UNPIN_START, M_ADMIN, M_LOCATION, M_UNINSTALL, M_CLOCK_COPY, M_CLOCK_COPY_DATE, M_CLOCK_COPY_TIME, M_CLOCK_24H, M_CLOCK_SECONDS, M_CLOCK_DATE, M_CLOCK_ERA, M_CLOCK_ERA_OFF, M_CLOCK_SETTINGS,
+    M_NOTIF_DND, M_NOTIF_CLEAR, M_NOTIF_SETTINGS,
+       M_OVERFLOW = 100, M_JUMP = 200, M_TASK = 300, M_ERA = 400 };
+
+static void without_field_codes(const char *exec, char *out, size_t n)
+{
+    size_t j = 0;
+    for (const char *p = exec; *p && j + 1 < n; p++) {
+        if (*p == '%' && p[1]) { p++; continue; }
+        out[j++] = *p;
+    }
+    out[j] = 0;
+}
+
+static void run_as_admin_app(const App *a)
+{
+    char exec[600], q[800], cmd[1200];
+    without_field_codes(a->exec, exec, sizeof exec);
+    shell_quote(q, sizeof q, exec);
+    const char *sudo =
+        "sudo --preserve-env=WAYLAND_DISPLAY,XDG_RUNTIME_DIR,DISPLAY,XAUTHORITY sh -c \"$0\"";
+    if (!strcmp(a->id, "winlose-terminal") || strstr(a->categories, "TerminalEmulator")) sudo = "sudo -i";
+    else if (a->terminal) sudo = "sudo sh -c \"$0\"";
+    snprintf(cmd, sizeof cmd,
+             "exec winlose-terminal -e sh -c '%s || { printf \"\\nPress Enter to close.\"; read -r _; }' %s",
+             sudo, q);
+    spawn(cmd);
+}
+
+static void open_location_app(const App *a)
+{
+    char dir[1400];
+    const char *slash = strrchr(a->path, '/');
+    snprintf(dir, sizeof dir, "%.*s", slash ? (int)(slash - a->path) : 1, slash ? a->path : "/");
+    char q[2900], cmd[3000];
+    shell_quote(q, sizeof q, dir[0] ? dir : "/");
+    snprintf(cmd, sizeof cmd, "exec winlose-app files %s", q);
+    spawn(cmd);
+}
+
+static bool opened_by(const Recent *r, const App *a)
+{
+    if (!strcasecmp(r->app, a->id) || !strcasecmp(r->app, a->name)) return true;
+    const char *exec = a->exec + strspn(a->exec, "\"'");
+    size_t n = strcspn(exec, " \"'");
+    const char *base = exec;
+    for (const char *p = exec; p < exec + n; p++)
+        if (*p == '/') base = p + 1;
+    return strlen(r->app) == (size_t)(exec + n - base) && !strncasecmp(r->app, base, exec + n - base);
+}
+
+static const char *base_name(const char *path)
+{
+    const char *s = strrchr(path, '/');
+    return s && s[1] ? s + 1 : path;
+}
+
+static void build_jumps(const App *a)
+{
+    njumps = 0;
+    ntasks = apps_actions(a, tasks, MAX_TASKS);
+    if (!cfg.start_recent_files) return;
+    Recent recs[128];
+    int n = recent_files(recs, 128);
+    for (int i = 0; i < n && njumps < MAX_JUMPS; i++) {
+        if (!opened_by(&recs[i], a)) continue;
+        bool again = false;
+        for (int k = 0; k < njumps; k++) again |= !strcmp(jumps[k], recs[i].path);
+        if (!again) str_copy(jumps[njumps++], sizeof jumps[0], recs[i].path);
+    }
+}
 
 static char hidden_keys[16][128]; // entries listed in the overflow menu
 
 static float quick_x; // where the Win+X menu opens
 
 static void menu_action(int id);
+
+static const struct { const char *name; long long offset; const char *label; } era_presets[] = {
+    { "Anno Domini (AD)", 0, "AD" },
+    { "Ab urbe condita (Rome)", 753, "AUC" },
+    { "Byzantine era", 5508, "AM" },
+    { "Reiwa era", -2018, "R" },
+    { "Hebrew calendar", 3760, "HE" },
+    { "Islamic calendar (Hijri)", -579, "AH" },
+    { "Persian calendar (Solar Hijri)", -622, "SH" },
+    { "Buddhist calendar (Thai)", 543, "BE" },
+    { "Ethiopian calendar", -8, "EC" },
+    { "Coptic calendar", -284, "Coptic" },
+    { "Bahá'í calendar", -1844, "B.E." },
+    { "Vikram Samvat", 57, "VS" },
+    { "Saka era", -78, "Saka" },
+    { "Kali Yuga", 3102, "KY" },
+    { "Nanakshahi calendar", -1468, "NS" },
+    { "Seleucid era", 311, "SE" },
+    { "Armenian calendar", -551, "AMT" },
+    { "French Republican calendar", -1792, "An" },
+    { "Masonic era (Anno Lucis)", 4000, "AL" },
+    { "Dangi calendar", 2333, "Dangi" },
+    { "Minguo calendar", -1911, "Minguo" },
+    { "Juche era", -1911, "Juche" },
+    { "Bengali calendar", -594, "BS" },
+    { "Malayalam calendar (Kollam)", -825, "KE" },
+    { "Burmese calendar", -638, "ME" },
+    { "Holocene calendar", 10000, "Holo" },
+    { "Unix epoch", -1970, "Unix" },
+    { "Discordian calendar (YOLD)", 1166, "YOLD" },
+    { "Assyrian calendar", 4750, "AE" },
+    { "First Olympiad (776 BC)", 776, "Olympiad" },
+    { "Roman Republic (509 BC)", 509, "Republic" },
+    { "Fall of the Western Roman Empire", -476, "Rome" },
+    { "Big Bang", 13787000000LL, "BB" },
+    { "Formation of the Solar System", 4567000000LL, "SS" },
+    { "Formation of Earth", 4540000000LL, "Earth" },
+    { "Formation of the Moon", 4510000000LL, "Moon" },
+    { "Cambrian explosion", 538800000LL, "Cambrian" },
+    { "Permian–Triassic extinction", 251900000LL, "P-T" },
+    { "Chicxulub impact (K-Pg)", 66043000LL, "K-Pg" },
+    { "Tunguska event", -1908, "Tunguska" },
+    { "Supernova 1054 (Crab Nebula)", -1054, "SN1054" },
+    { "Supernova 1572 (Tycho)", -1572, "SN1572" },
+    { "Supernova 1604 (Kepler)", -1604, "SN1604" },
+};
+
+static void clock_era_menu(void)
+{
+    MenuItem m[64];
+    int n = 0;
+    m[n++] = (MenuItem){ "None", !cfg.clock_show_era ? "check" : NULL, NULL, M_CLOCK_ERA_OFF };
+    m[n++] = (MenuItem){ .separator = true };
+    for (int i = 0; i < (int)(sizeof era_presets / sizeof era_presets[0]) && n < 63; i++) {
+        bool on = cfg.clock_show_era && cfg.clock_year_offset == era_presets[i].offset &&
+                  !strcmp(cfg.clock_era, era_presets[i].label);
+        m[n++] = (MenuItem){ era_presets[i].name, on ? "check" : NULL, NULL, M_ERA + i };
+    }
+    menu_show(quick_x, 100000, m, n, menu_action);
+}
 
 // "Shut down or sign out" in the Win+X menu.
 static void power_submenu(void)
@@ -678,6 +860,7 @@ static void power_submenu(void)
         { "Sleep", "sleep", NULL, M_SLEEP, 's', .disabled = !shell_power_available("sleep") },
         { "Shut down", "power", NULL, M_SHUTDOWN, 'u', .disabled = !shell_power_available("shutdown") },
         { "Restart", "restart", NULL, M_RESTART, 'r', .disabled = !shell_power_available("restart") },
+        { "Restart shell", "refresh", NULL, M_RESTART_SHELL, 'e' },
     };
     menu_show(quick_x, 100000, m, sizeof m / sizeof m[0], menu_action);
 }
@@ -685,7 +868,32 @@ static void power_submenu(void)
 static void menu_action(int id)
 {
     collect();
-    if (id >= M_OVERFLOW) {
+    if (id >= M_ERA && id < M_ERA + (int)(sizeof era_presets / sizeof era_presets[0])) {
+        int i = id - M_ERA;
+        cfg.clock_show_era = true;
+        cfg.clock_year_offset = era_presets[i].offset;
+        str_copy(cfg.clock_era, sizeof cfg.clock_era, era_presets[i].label);
+        config_save();
+        taskbar_redraw();
+        return;
+    }
+    if (id >= M_TASK && id < M_TASK + MAX_TASKS) {
+        Entry *en = entry_for(menu_app);
+        if (en && en->app && id - M_TASK < ntasks) apps_run(en->app, tasks[id - M_TASK].exec);
+        taskbar_redraw();
+        return;
+    }
+    if (id >= M_JUMP && id < M_JUMP + MAX_JUMPS) {
+        Entry *en = entry_for(menu_app);
+        if (en && en->app && id - M_JUMP < njumps) {
+            char path[1024];
+            str_copy(path, sizeof path, jumps[id - M_JUMP]);
+            apps_open(en->app, path);
+        }
+        taskbar_redraw();
+        return;
+    }
+    if (id >= M_OVERFLOW && id < M_JUMP) {
         Entry *hidden = entry_for(hidden_keys[id - M_OVERFLOW]);
         if (hidden) activate_entry(hidden);
         taskbar_redraw();
@@ -699,6 +907,29 @@ static void menu_action(int id)
         for (size_t i = 0; i < sizeof browser_ids / sizeof *browser_ids; i++)
             if (!strcmp(browser_ids[i], menu_app)) config_set_pinned("winlose-browser", false);
         config_save();
+        break;
+    case M_PIN_START:
+        if (en && en->app) { pins_add('a', en->app->id, NULL); pins_save(); }
+        break;
+    case M_UNPIN_START: {
+        int kid = -1, at = pins_find('a', menu_app, &kid);
+        if (at >= 0) { pins_remove(at, kid); pins_save(); }
+        break;
+    }
+    case M_ADMIN:
+        if (en && en->app) run_as_admin_app(en->app);
+        break;
+    case M_LOCATION:
+        if (en && en->app) open_location_app(en->app);
+        break;
+    case M_UNINSTALL:
+        if (en && en->app && strncmp(en->app->id, "winlose-", 8) != 0) {
+            char f[800], n[300], cmd[1200];
+            shell_quote(f, sizeof f, en->app->path);
+            shell_quote(n, sizeof n, en->app->name);
+            snprintf(cmd, sizeof cmd, "exec winlose-terminal -e winlose-uninstall %s %s", f, n);
+            spawn(cmd);
+        }
         break;
     case M_ICON:
         if (en && en->app) {
@@ -721,9 +952,46 @@ static void menu_action(int id)
     case M_TERMINAL: shell_launch("winlose-terminal"); break;
     case M_TASKMGR: shell_launch("winlose-monitor"); break;
     case M_SETTINGS: shell_launch("winlose-settings"); break;
+    case M_CLOCK_COPY:
+    case M_CLOCK_COPY_DATE:
+    case M_CLOCK_COPY_TIME: {
+        time_t t = time(NULL);
+        struct tm tm;
+        localtime_r(&t, &tm);
+        char hm[24], date[80] = "", out[160];
+        const char *fmt = cfg.clock_seconds ? (cfg.clock24 ? "%H:%M:%S" : "%I:%M:%S %p")
+                                            : (cfg.clock24 ? "%H:%M" : "%I:%M %p");
+        strftime(hm, sizeof hm, fmt, &tm);
+        long long year = (long long)tm.tm_year + 1900 + cfg.clock_year_offset;
+        struct tm dm = tm;
+        bool big = year < -1900 || year > 8000;
+        if (!big) dm.tm_year = (int)(year - 1900);
+        if (cfg.clock_date_format[0] && !big) strftime(date, sizeof date, cfg.clock_date_format, &dm);
+        else if (!cfg.clock_date_format[0] && !big) strftime(date, sizeof date, "%Y-%m-%d", &dm);
+        else snprintf(date, sizeof date, "%02d.%02d.%lld", tm.tm_mday, tm.tm_mon + 1, year);
+        if (cfg.clock_show_era && cfg.clock_era[0]) {
+            size_t l = strlen(date);
+            snprintf(date + l, sizeof date - l, " %s", cfg.clock_era);
+        }
+        if (id == M_CLOCK_COPY_DATE) str_copy(out, sizeof out, date);
+        else if (id == M_CLOCK_COPY_TIME) str_copy(out, sizeof out, hm);
+        else snprintf(out, sizeof out, "%s %s", date, hm);
+        wl_copy(out);
+        break;
+    }
+    case M_CLOCK_24H: cfg.clock24 = !cfg.clock24; config_save(); break;
+    case M_CLOCK_SECONDS: cfg.clock_seconds = !cfg.clock_seconds; config_save(); break;
+    case M_CLOCK_DATE: cfg.clock_date = !cfg.clock_date; config_save(); break;
+    case M_CLOCK_ERA: clock_era_menu(); return;
+    case M_CLOCK_ERA_OFF: cfg.clock_show_era = false; cfg.clock_year_offset = 0; cfg.clock_era[0] = 0; config_save(); break;
+    case M_CLOCK_SETTINGS: spawn("exec winlose-app settings taskbar"); break;
+    case M_NOTIF_DND: cfg.dnd = !cfg.dnd; config_save(); toasts_update(); break;
+    case M_NOTIF_CLEAR: note_clear(); break;
+    case M_NOTIF_SETTINGS: spawn("exec winlose-app settings notifications"); break;
     case M_LOCK: shell_power("lock"); break;
     case M_SLEEP: shell_power("sleep"); break;
     case M_RESTART: shell_power("restart"); break;
+    case M_RESTART_SHELL: shell_power("restart-shell"); break;
     case M_SHUTDOWN: shell_power("shutdown"); break;
     case M_SIGNOUT: shell_power("signout"); break;
     case M_SHOWDESK: toplevel_show_desktop(); break;
@@ -735,26 +1003,51 @@ static void menu_action(int id)
     taskbar_redraw();
 }
 
-static void app_menu(int i)
+static void app_menu(int i, float x)
 {
     Entry *en = &entries[i];
     menu_entry = i;
     str_copy(menu_app, sizeof menu_app, en->key);
-    MenuItem m[8];
+    njumps = ntasks = 0;
+    if (en->app) build_jumps(en->app);
+
+    MenuItem m[32];
     int n = 0;
     m[n++] = (MenuItem){ en->app ? en->app->name : en->key, NULL, NULL, 0, .disabled = true };
+    if (en->app && (njumps || ntasks)) {
+        if (njumps) {
+            m[n++] = (MenuItem){ .separator = true };
+            m[n++] = (MenuItem){ "Recent", NULL, NULL, 0, .disabled = true };
+            for (int k = 0; k < njumps && n < 30; k++)
+                m[n++] = (MenuItem){ base_name(jumps[k]), "document", NULL, M_JUMP + k };
+        }
+        if (ntasks) {
+            m[n++] = (MenuItem){ .separator = true };
+            m[n++] = (MenuItem){ "Tasks", NULL, NULL, 0, .disabled = true };
+            for (int k = 0; k < ntasks && n < 30; k++)
+                m[n++] = (MenuItem){ tasks[k].name, "external", NULL, M_TASK + k };
+        }
+    }
     m[n++] = (MenuItem){ .separator = true };
     if (en->app) {
-        m[n++] = (MenuItem){ "New window", "plus", NULL, M_NEW };
+        m[n++] = (MenuItem){ "Run as administrator", "shield", NULL, M_ADMIN };
         bool pinned = en->pinned;
         m[n++] = pinned ? (MenuItem){ "Unpin from taskbar", "unpin", NULL, M_UNPIN }
                         : (MenuItem){ "Pin to taskbar", "pin", NULL, M_PIN };
+        bool start_pinned = pins_find('a', en->app->id, NULL) >= 0;
+        m[n++] = start_pinned ? (MenuItem){ "Unpin from Start", "unpin", NULL, M_UNPIN_START }
+                              : (MenuItem){ "Pin to Start", "pin", NULL, M_PIN_START };
         m[n++] = (MenuItem){ "Change icon…", "image", NULL, M_ICON };
+        m[n++] = (MenuItem){ "Open file location", "folder", NULL, M_LOCATION };
+        if (strncmp(en->app->id, "winlose-", 8) != 0)
+            m[n++] = (MenuItem){ "Uninstall", "trash", NULL, M_UNINSTALL, .danger = true };
     }
-    if (en->nwin)
+    if (en->nwin) {
+        m[n++] = (MenuItem){ .separator = true };
         m[n++] = (MenuItem){ en->nwin > 1 ? "Close all windows" : "Close window", "close", NULL, M_CLOSE,
                              .danger = true };
-    menu_show(en->x - 110, 100000, m, n, menu_action);
+    }
+    menu_show(x - 110, 100000, m, n, menu_action);
 }
 
 static void overflow_icon(int id, float x, float y, float size)
@@ -773,6 +1066,35 @@ static void overflow_menu(float x)
         m[n] = (MenuItem){ en->app ? en->app->name : en->key, NULL, en->nwin ? "Open" : NULL, M_OVERFLOW + n, .icon = overflow_icon };
     }
     menu_show(x - 100, 100000, m, n, menu_action);
+}
+
+static void clock_menu(float x)
+{
+    quick_x = x;
+    MenuItem m[] = {
+        { "Adjust date and time", "clock", NULL, M_CLOCK_SETTINGS },
+        { "Copy date and time", "copy", NULL, M_CLOCK_COPY },
+        { "Copy date", "copy", NULL, M_CLOCK_COPY_DATE },
+        { "Copy time", "copy", NULL, M_CLOCK_COPY_TIME },
+        { .separator = true },
+        { "24-hour clock", cfg.clock24 ? "check" : NULL, NULL, M_CLOCK_24H },
+        { "Show seconds", cfg.clock_seconds ? "check" : NULL, NULL, M_CLOCK_SECONDS },
+        { "Show date", cfg.clock_date ? "check" : NULL, NULL, M_CLOCK_DATE },
+        { .separator = true },
+        { "Era", "calendar", "›", M_CLOCK_ERA },
+    };
+    menu_show(x - 110, 100000, m, (int)(sizeof m / sizeof m[0]), menu_action);
+}
+
+static void bell_menu(float x)
+{
+    MenuItem m[] = {
+        { cfg.dnd ? "Turn off do not disturb" : "Turn on do not disturb", cfg.dnd ? "bell" : "bell-off", NULL, M_NOTIF_DND },
+        { "Clear all notifications", "trash", NULL, M_NOTIF_CLEAR, .disabled = nnotes == 0 },
+        { .separator = true },
+        { "Notification settings", "gear", NULL, M_NOTIF_SETTINGS },
+    };
+    menu_show(x - 110, 100000, m, (int)(sizeof m / sizeof m[0]), menu_action);
 }
 
 // Win+X, or a right click on Start.
@@ -866,8 +1188,9 @@ static void bar_event(Win *w, const Event *e)
             return;
         }
     }
-    if (e->type == EV_ENTER || e->type == EV_MOTION || e->type == EV_LEAVE) hover_preview();
+    if (e->type == EV_ENTER || e->type == EV_MOTION || e->type == EV_LEAVE) hover_preview(e->x);
     if ((e->type == EV_ENTER || e->type == EV_MOTION) && h.id == TB_SEARCH && popup_kind() != POP_SEARCH) {
+        if (popup_just_focus_closed(POP_SEARCH)) return;
         preview_hide();
         popup_open(POP_SEARCH);
         win_redraw(w);
@@ -888,8 +1211,10 @@ static void bar_event(Win *w, const Event *e)
     }
     if (r == UI_CONTEXT) {
         popup_close();
-        if (h.id == TB_APP && h.arg < nentries) app_menu(h.arg);
+        if (h.id == TB_APP && h.arg < nentries) app_menu(h.arg, e->x);
         else if (h.id == TB_START) quicklink_at(h.r.x);
+        else if (h.id == TB_CLOCK) clock_menu(e->x);
+        else if (h.id == TB_BELL) bell_menu(e->x);
         else if (h.id == TB_PANEL) {
             MenuItem m[] = {
                 { "Task Manager", "cpu", NULL, M_TASKMGR },
@@ -903,13 +1228,28 @@ static void bar_event(Win *w, const Event *e)
     if (r == UI_PRESS && popup_kind() == POP_MENU) popup_close();
     if (r != UI_CLICK) return;
     switch (h.id) {
-    case TB_START: popup_toggle(POP_START); break;
+    case TB_START:
+        if (!popup_just_focus_closed(POP_START)) popup_toggle(POP_START);
+        break;
     case TB_MORE: overflow_menu(h.r.x); break;
-    case TB_SEARCH: popup_toggle(POP_SEARCH); break;
-    case TB_TASKVIEW: popup_toggle(POP_TASKVIEW); break;
-    case TB_TRAY: popup_toggle(POP_QUICK); break;
-    case TB_CLOCK: popup_toggle(POP_CENTER); break;
-    case TB_WIDGETS: popup_toggle(POP_WIDGETS); break;
+    case TB_SEARCH:
+        if (!popup_just_focus_closed(POP_SEARCH)) popup_toggle(POP_SEARCH);
+        break;
+    case TB_TASKVIEW:
+        if (!popup_just_focus_closed(POP_TASKVIEW)) popup_toggle(POP_TASKVIEW);
+        break;
+    case TB_TRAY:
+        if (!popup_just_focus_closed(POP_QUICK)) popup_toggle(POP_QUICK);
+        break;
+    case TB_BELL:
+        if (!popup_just_focus_closed(POP_CENTER)) popup_toggle(POP_CENTER);
+        break;
+    case TB_CLOCK:
+        if (!popup_just_focus_closed(POP_CALENDAR)) popup_toggle(POP_CALENDAR);
+        break;
+    case TB_WIDGETS:
+        if (!popup_just_focus_closed(POP_WIDGETS)) popup_toggle(POP_WIDGETS);
+        break;
     case TB_DESKTOP:
         popup_close();
         toplevel_show_desktop();
@@ -919,8 +1259,11 @@ static void bar_event(Win *w, const Event *e)
         if (h.arg < nentries) activate_entry(&entries[h.arg]);
         break;
     case TB_PANEL:
+        popup_close();
+        break;
     case TB_LAYOUT:
         popup_close();
+        wl_layout_next();
         break;
     }
 }

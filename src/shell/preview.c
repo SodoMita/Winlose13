@@ -11,7 +11,7 @@
 #define PAD 6.0f
 #define CARD_GAP 4.0f
 #define SHADOW 24.0f
-#define LIFT 12.0f // gap above the taskbar
+#define LIFT (cfg.floating_taskbar ? 14.0f : 0.0f) // match the bar's gap from the screen edge
 #define MAX_CARDS 16
 
 enum { ID_CARD = 10, ID_CLOSE };
@@ -23,12 +23,14 @@ static int uids[MAX_CARDS];
 static int nuids;
 static float card_w, center_x;
 static double opened_at;
+static struct wl_output *out_handle;
 
 // What the pointer asked for, applied after a short delay.
 static char next_key[128];
 static int next_uids[MAX_CARDS];
 static int next_n;
 static float next_x;
+static struct wl_output *next_out;
 static double show_at, hide_at;
 static bool over; // the pointer is on the flyout
 
@@ -90,12 +92,14 @@ static void draw(Win *w)
     float ease = 1 - (1 - t) * (1 - t);
     ui_reset(&ui);
     if (!n) return;
-    ShellOutput out; if (!shell_output_for(shell_active_output(), &out)) shell_output_primary(&out);
+    ShellOutput out;
+    if (!(out_handle && shell_output_for(out_handle, &out)) && !shell_output_for(shell_active_output(), &out))
+        shell_output_primary(&out);
     float pw = panel_width(n);
     Rectangle p = { SHADOW, SHADOW + (1 - ease) * 8, pw, PANEL_H };
     float left = center_x - pw / 2;
     left = fmaxf(8, fminf(left, out.w - 8 - pw));
-    gfx_set_origin(left - SHADOW, out.h - TASKBAR_ZONE - LIFT - PANEL_H - SHADOW);
+    gfx_set_origin(out.x + left - SHADOW, out.y + out.h - TASKBAR_ZONE - LIFT - PANEL_H - SHADOW);
     gfx_alpha = ease;
     gfx_shadow(p, 8, 16, 6, T.shadow);
     gfx_glass(p, 8, 1.0f);
@@ -146,10 +150,13 @@ static void show(void)
     memcpy(uids, next_uids, sizeof uids);
     nuids = next_n;
     center_x = next_x;
+    out_handle = next_out;
     Toplevel *list[MAX_CARDS];
     int n = live(list);
     if (!n) return;
-    ShellOutput out; if (!shell_output_for(shell_active_output(), &out)) shell_output_primary(&out);
+    ShellOutput out;
+    if (!(out_handle && shell_output_for(out_handle, &out)) && !shell_output_for(shell_active_output(), &out))
+        shell_output_primary(&out);
     card_w = floorf(fminf(CARD_W, (out.w - 16 - PAD * 2 - (n - 1) * CARD_GAP) / n));
     float pw = panel_width(n);
     float left = fmaxf(8, fminf(roundf(center_x - pw / 2), out.w - 8 - pw));
@@ -171,14 +178,15 @@ static void show(void)
     opened_at = now_s();
 }
 
-void preview_over(const char *k, const int *list, int n, float cx)
+void preview_over(const char *k, const int *list, int n, float cx, struct wl_output *output)
 {
     hide_at = 0;
-    if (surface && !strcmp(k, key)) {
+    next_out = output;
+    if (surface && !strcmp(k, key) && out_handle == output) {
         show_at = 0;
         return;
     }
-    bool same = show_at && !strcmp(k, next_key);
+    bool same = show_at && !strcmp(k, next_key) && next_out == output;
     str_copy(next_key, sizeof next_key, k);
     next_n = n < MAX_CARDS ? n : MAX_CARDS;
     memcpy(next_uids, list, sizeof *list * next_n);

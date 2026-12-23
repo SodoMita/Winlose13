@@ -14,9 +14,12 @@
 
 static bool thumb_dir(char *out, size_t n)
 {
-    const char *rt = getenv("XDG_RUNTIME_DIR"), *wd = getenv("WAYLAND_DISPLAY");
+    const char *rt = getenv("XDG_RUNTIME_DIR");
     if (!rt) return false;
-    snprintf(out, n, "%s/winlose13-thumbs-%s", rt, wd ? wd : "wayland-0");
+    const char *wd = getenv("WAYLAND_DISPLAY");
+    const char *dp = getenv("DISPLAY");
+    const char *key = (wd && *wd) ? wd : (dp && *dp ? dp : "default");
+    snprintf(out, n, "%s/winlose13-thumbs-%s", rt, key);
     return true;
 }
 

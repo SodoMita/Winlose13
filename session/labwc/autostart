@@ -1,3 +1,15 @@
+# Secret service (passwords/tokens for apps such as Authenticator).
+if command -v gnome-keyring-daemon >/dev/null 2>&1; then
+    eval "$(gnome-keyring-daemon --start --components=secrets 2>/dev/null)" 2>/dev/null || true
+    export GNOME_KEYRING_CONTROL SSH_AUTH_SOCK
+elif command -v ksecretd >/dev/null 2>&1; then
+    ksecretd >/dev/null 2>&1 &
+elif command -v kwalletd6 >/dev/null 2>&1; then
+    kwalletd6 >/dev/null 2>&1 &
+elif command -v kwalletd5 >/dev/null 2>&1; then
+    kwalletd5 >/dev/null 2>&1 &
+fi
+
 # Run by labwc at startup: keep the shell running, restarting it if it crashes.
 (
     tries=0

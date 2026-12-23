@@ -378,6 +378,11 @@ const char *wayland_layout_code(void) { return layout_code; }
 int wayland_layout_count(void) { return layout_count; }
 int wayland_layout_group(void) { return (int)kb_group; }
 
+void wayland_layout_next(void)
+{
+    // The compositor owns the active layout on Wayland.
+}
+
 void wayland_layout_languages(char *out, size_t n)
 {
     // Looked up in evdev.xml again only when the layouts change.
@@ -1310,3 +1315,9 @@ void wayland_disconnect(void)
 
 
 void wayland_win_focus(Win *w) { (void)w; }
+
+Image wayland_capture_window(void *handle)
+{
+    (void)handle;
+    return (Image){0};
+}

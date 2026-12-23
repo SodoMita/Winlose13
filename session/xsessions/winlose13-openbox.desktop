@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=Winlose13 (Openbox)
+Comment=Glass desktop on X11 (Openbox)
+Exec=winlose-session-x11 openbox
+Type=Application

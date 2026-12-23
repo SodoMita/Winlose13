@@ -43,6 +43,8 @@ extern int wayland_layout_count(void);
 extern int x11_layout_count(void);
 extern int wayland_layout_group(void);
 extern int x11_layout_group(void);
+extern void wayland_layout_next(void);
+extern void x11_layout_next(void);
 extern void wayland_layout_languages(char *out, size_t n);
 extern void x11_layout_languages(char *out, size_t n);
 extern bool wayland_relayout(const char *in, int from, int to, char *out, size_t n);
@@ -65,6 +67,9 @@ extern char * wayland_paste_data(const char *mime, size_t *len);
 extern char * x11_paste_data(const char *mime, size_t *len);
 extern char * wayland_paste(void);
 extern char * x11_paste(void);
+
+extern Image wayland_capture_window(void *handle);
+extern Image x11_capture_window(void *handle);
 extern int wayland_outputs(struct wl_output **out, int max);
 extern int x11_outputs(struct wl_output **out, int max);
 extern const char * wayland_output_describe(int index, int *w, int *h, int *hz, int *scale);

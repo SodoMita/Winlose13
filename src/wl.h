@@ -84,6 +84,10 @@ struct Win {
     int view_x, view_y, view_w, view_h;
     struct Csd *csd;                // toplevels: the frame the app draws (csd.h)
     int margin;                     // popups: room around the content for a shadow
+    char app_id[64];                // X11: toplevel identity for thumbnail publishing
+    char title[256];
+    long long thumb_at;
+    bool thumb_due;
     void (*draw)(Win *);
     void (*event)(Win *, const Event *);
     void *user;
@@ -156,6 +160,7 @@ const char *wl_layout_name(void);
 const char *wl_layout_code(void);
 int wl_layout_count(void);
 int wl_layout_group(void); // the active layout group
+void wl_layout_next(void); // switch to the next keyboard layout
 void wl_layout_languages(char *out, size_t n); // those the layouts type, such as "en,ru"
 // The text as it would read had it been typed on layout `to` instead of
 // `from`; false if a character is not on those keys or nothing changes.
@@ -177,6 +182,7 @@ bool wl_clipboard_empty(void);
 bool wl_paste_offers(const char *mime);
 char *wl_paste_data(const char *mime, size_t *len); // caller frees; NUL terminated; NULL if not offered
 char *wl_paste(void);                               // the text; caller frees
+Image wl_capture_window(void *handle);              // screenshot a foreign toplevel; .data NULL on failure
 // Set by the shell, whose clipboard history can hold the selection itself:
 // -1 if it does not, else whether it has `mime`, with the data.
 extern int (*wl_paste_hook)(const char *mime, const char **data, size_t *len);

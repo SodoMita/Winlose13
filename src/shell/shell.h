@@ -23,6 +23,7 @@ typedef struct Toplevel {
     bool maximized, minimized, activated, fullscreen, ready;
     uint64_t focus_seq;
     int uid;
+    struct wl_output *output; // last reported output
     struct Toplevel *next;
 } Toplevel;
 
@@ -44,9 +45,18 @@ void toplevel_minimize_others(void);
 void toplevel_restore_all(void);
 
 /* ---- wallpaper ---- */
-void wallpaper_load(int screen_w, int screen_h, int scale);
-void wallpaper_draw(int width, int height);
-float wallpaper_luma(void); // 0..1 brightness behind the desktop icons
+typedef struct Wallpaper {
+    Texture2D full;
+    Texture2D blurred;
+    char path[700];
+    char mode[16];
+    int w, h;
+    float icon_luma;
+} Wallpaper;
+void wallpaper_load(Wallpaper *wp, int screen_w, int screen_h, int scale, const char *output_name, bool primary);
+void wallpaper_draw(const Wallpaper *wp, int width, int height);
+void wallpaper_unload(Wallpaper *wp);
+float wallpaper_luma(void); // 0..1 brightness behind the desktop icons (primary)
 extern int screen_width, screen_height;   // logical size of the primary output
 
 // Output helpers (multi-display).
@@ -69,6 +79,7 @@ void shell_consume_launch(void);
 
 /* ---- desktop ---- */
 void desktop_add_output(struct wl_output *output);
+void desktop_remove_all(void);
 void desktop_refresh(void);
 void desktop_redraw(void);
 void desktop_tick(void);    // notices changes in ~/Desktop
@@ -90,7 +101,7 @@ bool taskbar_pinned(const App *a);
 void taskbar_pin(const App *a, bool pin);
 
 /* ---- taskbar previews ---- */
-void preview_over(const char *key, const int *uids, int n, float center_x); // the pointer is on a button
+void preview_over(const char *key, const int *uids, int n, float center_x, struct wl_output *output); // the pointer is on a button
 void preview_off(void);                                                    // it left the buttons
 void preview_hide(void);
 bool preview_visible(void);
@@ -100,7 +111,7 @@ bool preview_pending(void);
 
 /* ---- popups ---- */
 typedef enum {
-    POP_NONE, POP_START, POP_SEARCH, POP_QUICK, POP_CENTER, POP_WIDGETS, POP_MENU, POP_TASKVIEW, POP_SNAP, POP_RUN,
+    POP_NONE, POP_START, POP_SEARCH, POP_QUICK, POP_CENTER, POP_CALENDAR, POP_WIDGETS, POP_MENU, POP_TASKVIEW, POP_SNAP, POP_RUN,
     POP_CLIPBOARD, POP_SECURITY, POP_ASSIST
 } PopupKind;
 
@@ -123,7 +134,7 @@ typedef struct {
     bool on_dark;     // the flyout is dark whatever the theme: a white focus ring
 } PopupClass;
 
-extern const PopupClass start_popup, quick_popup, center_popup, widgets_popup, menu_popup, taskview_popup,
+extern const PopupClass start_popup, quick_popup, center_popup, calendar_popup, widgets_popup, menu_popup, taskview_popup,
     snap_popup, run_popup, clipboard_popup, security_popup, assist_popup;
 
 #define ID_PANEL 1          // background of a popup panel: clicks inside keep it open
@@ -131,6 +142,11 @@ extern const PopupClass start_popup, quick_popup, center_popup, widgets_popup, m
 // The frosted, shadowed panel of a flyout.
 static inline Decor panel_decor(float radius)
 {
+    if (wl_is_x11()) {
+        Color fill = T.panel;
+        fill.a = 255;
+        return (Decor){ .radius = radius, .fill = fill, .border = 1, .line = T.stroke, .hit = ID_PANEL };
+    }
     return (Decor){ .radius = radius, .shadow = 30, .shadow_dy = 10, .glass = 1, .hit = ID_PANEL };
 }
 
@@ -138,6 +154,7 @@ PopupKind popup_kind(void);
 void popup_open(PopupKind kind);
 void popup_toggle(PopupKind kind);
 void popup_close(void);
+bool popup_just_focus_closed(PopupKind kind);
 void popup_redraw(void);
 void popup_focus_hide(void);              // drop the keyboard focus ring
 bool popup_focus(int *id, int *arg);      // what it is on, if shown
@@ -247,7 +264,7 @@ bool clipboard_pending(void);
 /* ---- misc ---- */
 void shell_reload(void);
 void shell_redraw_all(void);
-void shell_power(const char *action);   // lock, sleep, restart, shutdown, signout
+void shell_power(const char *action);   // lock, sleep, restart, shutdown, signout, restart-shell
 bool shell_power_available(const char *action);
 void shell_command(const char *line);
 void shell_launch(const char *id);

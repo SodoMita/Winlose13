@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=Winlose13 (XFWM4)
+Comment=Glass desktop on X11 (XFWM4)
+Exec=winlose-session-x11 xfwm4
+Type=Application

@@ -483,9 +483,11 @@ bool shell_socket_path(char *out, size_t n)
         return true;
     }
     const char *rt = getenv("XDG_RUNTIME_DIR");
-    const char *wd = getenv("WAYLAND_DISPLAY");
     if (!rt) return false;
-    snprintf(out, n, "%s/winlose13-%s.sock", rt, wd ? wd : "wayland-0");
+    const char *wd = getenv("WAYLAND_DISPLAY");
+    const char *dp = getenv("DISPLAY");
+    const char *key = (wd && *wd) ? wd : (dp && *dp ? dp : "default");
+    snprintf(out, n, "%s/winlose13-%s.sock", rt, key);
     return true;
 }
 

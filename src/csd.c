@@ -209,8 +209,7 @@ void csd_end(Win *w)
                           : (w->activated ? gfx_rgb(0xB4B4B4) : gfx_rgb(0xD0D0D0));
     bool bare = !c->mx;
     if (!bare)
-        gfx_window_frame(r, 8, border, (Color){ 0, 0, 0, w->activated ? 96 : 52 }, w->activated ? 26 : 14,
-                         w->activated ? 10 : 5);
+        gfx_window_frame(r, 8, border, BLANK, 0, 0);
     else if (!w->maximized && !w->fullscreen)
         gfx_box(r, 0, BLANK, 1, border);
 
@@ -268,7 +267,6 @@ static void fly_draw(Win *f)
     Win *parent = f->user;
     Csd *c = parent->csd;
     Rectangle r = { 0, 0, (float)f->width, (float)f->height };
-    gfx_shadow(r, 8, 18, 6, (Color){ 0, 0, 0, 70 });
     gfx_box(r, 8, T.dark ? gfx_rgb(0x2C2C2C) : gfx_rgb(0xF9F9F9), 1, T.dark ? gfx_rgb(0x454545) : gfx_rgb(0xDADADA));
     bool portrait = portrait_screen();
     for (int l = 0; l < NLAYOUT; l++)

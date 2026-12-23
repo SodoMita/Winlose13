@@ -149,11 +149,12 @@ endif()
 set(SHARE ${CMAKE_INSTALL_DATADIR}/winlose13)
 install(TARGETS winlose-shell winlose-app)
 install(PROGRAMS session/winlose-session session/winlose-session-x11 session/bin/winlose-terminal session/bin/winlose-screenshot
-    session/bin/winlose-fonts session/bin/winlose-phone session/bin/winlose-uninstall
+    session/bin/winlose-fonts session/bin/winlose-phone session/bin/winlose-uninstall session/bin/winlose-filechooser
     DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY assets/fonts assets/wallpapers DESTINATION ${SHARE}/assets)
 install(DIRECTORY assets/icons/apps ${ASSETS}/icons/webp DESTINATION ${SHARE}/assets/icons)
-install(DIRECTORY session/labwc session/cursors DESTINATION ${SHARE})
+install(DIRECTORY session/labwc session/cursors session/xdg-desktop-portal DESTINATION ${SHARE})
+install(FILES session/xdg-desktop-portal/winlose13-portals.conf DESTINATION ${CMAKE_INSTALL_DATADIR}/xdg-desktop-portal)
 install(DIRECTORY session/applications/ DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
     FILES_MATCHING PATTERN "*.desktop")
 install(FILES session/winlose13.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/wayland-sessions)

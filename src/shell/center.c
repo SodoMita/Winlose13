@@ -6,9 +6,10 @@
 
 #include "shell.h"
 
-enum { ID_NOTE = 400, ID_NOTE_X, ID_CLEAR, ID_DND, ID_PREV, ID_NEXT, ID_TODAY, ID_DAY, ID_FOCUS };
+enum { ID_NOTE = 400, ID_NOTE_X, ID_CLEAR, ID_DND, ID_PREV, ID_NEXT, ID_TODAY, ID_DAY, ID_FOCUS, ID_CAL_TOGGLE };
 
 static int cal_year, cal_month, sel_day;
+static bool cal_collapsed;
 static float scroll, scroll_max;
 static Smooth smooth;
 static Rectangle cal_rect;
@@ -23,10 +24,14 @@ static void today(int *y, int *m, int *d)
     *d = tm.tm_mday;
 }
 
-static void open_center(void)
+static void open_notes(void)
+{
+    scroll = 0;
+}
+
+static void open_calendar(void)
 {
     today(&cal_year, &cal_month, &sel_day);
-    scroll = 0;
 }
 
 static int days_in(int year, int month)
@@ -118,10 +123,12 @@ static void notification_panel(Ui *u, float max_h, float list_h)
                 }
         }
         if (!nnotes) {
-            CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(80) }, .padding = { 1, 1, 8, 32 },
-                                       .childAlignment.y = CENTER_Y } }) {
+            CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(96) },
+                                       .padding = { 1, 1, 18, 18 }, .childGap = 10,
+                                       .childAlignment = { .x = CENTER_X, .y = CENTER_Y } } }) {
+                lay_glyph("bell", 22, T.text3);
                 lay_label_center(FW_REGULAR, 13, T.text3,
-                                 cfg.dnd ? "Focus is on — alerts are silent" : "No new notifications");
+                                 cfg.dnd ? "Do not disturb is on" : "No new notifications");
             }
         } else {
             CLAY(CLAY_ID("note-list"), { .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(list_h) },
@@ -186,28 +193,40 @@ static void month_grid(Ui *u)
     }
 }
 
-static void calendar_panel(Ui *u, float height)
+static void calendar_panel(Ui *u, float height, bool collapsed)
 {
     static const char *months[] = { "January", "February", "March", "April", "May", "June", "July", "August",
                                     "September", "October", "November", "December" };
     time_t now = time(NULL);
-    char head[64];
-    strftime(head, sizeof head, "%A, %d %B", localtime(&now));
+    struct tm tm_now;
+    localtime_r(&now, &tm_now);
+    long long year = (long long)tm_now.tm_year + 1900 + cfg.clock_year_offset;
+    struct tm dm = tm_now;
+    bool big = year < -1900 || year > 8000;
+    if (!big) dm.tm_year = (int)(year - 1900);
+    char head[96];
+    if (cfg.clock_date_format[0] && !big) strftime(head, sizeof head, cfg.clock_date_format, &dm);
+    else if (!cfg.clock_date_format[0] && !big) strftime(head, sizeof head, "%A, %B %d", &dm);
+    else snprintf(head, sizeof head, "%02d.%02d.%lld", tm_now.tm_mday, tm_now.tm_mon + 1, year);
+    if (cfg.clock_show_era && cfg.clock_era[0]) {
+        size_t l = strlen(head);
+        snprintf(head + l, sizeof head - l, " %s", cfg.clock_era);
+    }
 
     Decor panel = panel_decor(16);
     panel.out = &cal_rect;
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(PANEL_W), FIXED(height) } },
                    .custom = lay_decor(panel) }) {
-        if (height <= 60) { // short screens: header only
-            CLAY_AUTO_ID({ .layout.padding = { 20, 20, 16, 0 } }) { lay_text(FW_SEMIBOLD, 13.5f, T.text, head); }
-        } else {
-            CLAY_AUTO_ID({ .layout.padding = { 12, 0, 8, 6 } }) {
-                CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(220), FIXED(30) }, .padding = { 8, 8, 8, 0 } },
-                               .custom = lay_decor((Decor){ .radius = 7, .hit = ID_TODAY,
-                                                            .fill = ui_hot(u, ID_TODAY, 0) ? T.card_hover : BLANK }) }) {
-                    lay_label(FW_SEMIBOLD, 13.5f, T.text, head);
-                }
+        CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(52) }, .padding = { 12, 12, 0, 0 },
+                                   .childGap = 8, .childAlignment.y = CENTER_Y } }) {
+            CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(30) }, .padding = { 8, 8, 8, 0 } },
+                           .custom = lay_decor((Decor){ .radius = 7, .hit = ID_TODAY,
+                                                        .fill = ui_hot(u, ID_TODAY, 0) ? T.card_hover : BLANK }) }) {
+                lay_label(FW_SEMIBOLD, 13.5f, T.text, head);
             }
+            lay_icon_button(32, 32, ID_CAL_TOGGLE, 0, collapsed ? "chevron-down" : "chevron-up", 14, true);
+        }
+        if (!collapsed && height > 60) {
             CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 1, 1, 0, 0 } } }) { lay_line(); }
             CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(41) }, .padding = { 20, 12, 5, 0 }, .childGap = 4 } }) {
                 CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 0, 0, 8, 0 } } }) {
@@ -221,34 +240,47 @@ static void calendar_panel(Ui *u, float height)
     }
 }
 
-static void draw_center(Win *w, Ui *u, float t)
+static void draw_notes(Win *w, Ui *u, float t)
 {
     float W = (float)win_view_w(w), H = (float)win_view_h(w);
-    float cal_h = 86 + 24 + 6 * 32 + 10;
-    if (H < cal_h + 200) cal_h = 45; // short screens: header only
-    float max_h = H - cal_h - 6 - 10 - 6;
+    float max_h = H - TASKBAR_ZONE - 16;
 
     float content = 0;
     for (int i = nnotes - 1; i >= 0; i--) content += note_height(&notes[i], PANEL_W - 24) + 8;
-    float panel_h = fminf(56 + (nnotes ? content : 70) + 6, max_h);
+    float panel_h = fminf(56 + (nnotes ? content : 96) + 6, max_h);
     float list_h = fmaxf(0, panel_h - 56);
     scroll_max = fmaxf(0, content + 6 - list_h);
     if (smooth_step(&smooth, &scroll, scroll_max)) win_redraw(w);
     if (scroll > scroll_max) scroll = scroll_max;
 
     lay_begin(u, W, H);
-    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .childGap = 10 },
-                   .floating = ANCHOR(RIGHT_BOTTOM, -8 + (1 - t) * 40, -(float)TASKBAR_ZONE - 8) }) {
+    CLAY_AUTO_ID({ .floating = ANCHOR(RIGHT_BOTTOM, -8 + (1 - t) * 40, -(float)TASKBAR_ZONE - 8) }) {
         notification_panel(u, max_h, list_h);
-        calendar_panel(u, cal_h);
     }
     lay_end();
     if (nnotes) ui_scrollbar(lay_rect(CLAY_ID("note-list")), content + 6, scroll);
-    popup_fit_rect((Rectangle){ W - 8 - PANEL_W - 20, H - TASKBAR_ZONE - 8 - cal_h - 10 - panel_h - 20, PANEL_W + 60, panel_h + 10 + cal_h + 42 });
+    popup_fit_rect((Rectangle){ W - 8 - PANEL_W - 20, H - TASKBAR_ZONE - 8 - panel_h - 20, PANEL_W + 60, panel_h + 42 });
 }
 
-static void click_center(Ui *u, const Hit *h, const Event *e)
+static void draw_calendar(Win *w, Ui *u, float t)
 {
+    float W = (float)win_view_w(w), H = (float)win_view_h(w);
+    float full_cal_h = 52 + 1 + 41 + 24 + 6 * 32 + 10;
+    bool collapsed = cal_collapsed;
+    if (H < full_cal_h + 140) collapsed = true;
+    float cal_h = collapsed ? 52 : full_cal_h;
+
+    lay_begin(u, W, H);
+    CLAY_AUTO_ID({ .floating = ANCHOR(RIGHT_BOTTOM, -8 + (1 - t) * 40, -(float)TASKBAR_ZONE - 8) }) {
+        calendar_panel(u, cal_h, collapsed);
+    }
+    lay_end();
+    popup_fit_rect((Rectangle){ W - 8 - PANEL_W - 20, H - TASKBAR_ZONE - 8 - cal_h - 20, PANEL_W + 60, cal_h + 42 });
+}
+
+static void click_notes(Ui *u, const Hit *h, const Event *e)
+{
+    (void)u; (void)e;
     switch (h->id) {
     case ID_NOTE: {
         uint32_t id = (uint32_t)h->arg;
@@ -268,24 +300,34 @@ static void click_center(Ui *u, const Hit *h, const Event *e)
         toasts_update();
         taskbar_redraw();
         break;
+    }
+}
+
+static void click_calendar(Ui *u, const Hit *h, const Event *e)
+{
+    (void)u; (void)e;
+    switch (h->id) {
     case ID_PREV: shift_month(-1); break;
     case ID_NEXT: shift_month(1); break;
     case ID_TODAY: today(&cal_year, &cal_month, &sel_day); break;
     case ID_DAY: sel_day = h->arg; break;
+    case ID_CAL_TOGGLE: cal_collapsed = !cal_collapsed; break;
     }
 }
 
-static void scroll_center(const Event *e)
+static void scroll_notes(const Event *e)
 {
-    // Wheel over the calendar flips months, over the list it scrolls.
-    if (cal_rect.height > 60 && CheckCollisionPointRec((Vector2){ e->x, e->y }, cal_rect))
-    {
-        if (e->scroll) shift_month(e->scroll > 0 ? 1 : -1);
-    } else
-        smooth_event(&smooth, &scroll, e, scroll_max);
+    smooth_event(&smooth, &scroll, e, scroll_max);
 }
 
-static bool key_center(const Event *e)
+static void scroll_calendar(const Event *e)
+{
+    if (cal_rect.height > 60 && CheckCollisionPointRec((Vector2){ e->x, e->y }, cal_rect)) {
+        if (e->scroll) shift_month(e->scroll > 0 ? 1 : -1);
+    }
+}
+
+static bool key_calendar(const Event *e)
 {
     if (e->sym == XKB_KEY_Left || e->sym == XKB_KEY_Right) {
         shift_month(e->sym == XKB_KEY_Left ? -1 : 1);
@@ -295,5 +337,9 @@ static bool key_center(const Event *e)
 }
 
 const PopupClass center_popup = {
-    .open = open_center, .draw = draw_center, .click = click_center, .scroll = scroll_center, .key = key_center,
+    .open = open_notes, .draw = draw_notes, .click = click_notes, .scroll = scroll_notes,
+};
+
+const PopupClass calendar_popup = {
+    .open = open_calendar, .draw = draw_calendar, .click = click_calendar, .scroll = scroll_calendar, .key = key_calendar,
 };

@@ -28,8 +28,15 @@ static void h_app_id(void *d, struct zwlr_foreign_toplevel_handle_v1 *h, const c
 {
     str_copy(((Toplevel *)d)->app_id, sizeof((Toplevel *)d)->app_id, app_id);
 }
-static void h_output_enter(void *d, struct zwlr_foreign_toplevel_handle_v1 *h, struct wl_output *o) {}
-static void h_output_leave(void *d, struct zwlr_foreign_toplevel_handle_v1 *h, struct wl_output *o) {}
+static void h_output_enter(void *d, struct zwlr_foreign_toplevel_handle_v1 *h, struct wl_output *o)
+{
+    ((Toplevel *)d)->output = o;
+}
+static void h_output_leave(void *d, struct zwlr_foreign_toplevel_handle_v1 *h, struct wl_output *o)
+{
+    Toplevel *t = d;
+    if (t->output == o) t->output = NULL;
+}
 static void h_state(void *d, struct zwlr_foreign_toplevel_handle_v1 *h, struct wl_array *state)
 {
     Toplevel *t = d;
@@ -130,7 +137,11 @@ bool toplevel_fullscreen_focused(void) {
 bool toplevel_fullscreen_on_output(struct wl_output *output)
 {
     if (wl_is_x11()) { return x11_toplevel_fullscreen_on_output(output); }
-    return toplevel_fullscreen_focused();
+    for (Toplevel *t = toplevels; t; t = t->next) {
+        if (!t->fullscreen || t->minimized) continue;
+        if (!output || t->output == output || !t->output) return true;
+    }
+    return false;
 }
 
 // Minimises every window except keep (NULL: all of them), remembering which.

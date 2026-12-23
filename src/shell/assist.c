@@ -6,6 +6,7 @@
 #include "shell.h"
 #include "../snaplayouts.h"
 #include "../thumbs.h"
+#include "rlgl.h"
 
 enum { ID_WINDOW = 900 };
 
@@ -19,6 +20,9 @@ static double start_at;    // open once the snap has happened
 static bool probing;       // a drag: which half it went to shows with the pointer
 static double probe_until;
 
+static Texture2D cap_tex;
+static void *cap_handle;
+
 void window_preview(const Toplevel *t, Rectangle r, float radius)
 {
     const Texture2D *tex = thumb_find(t->app_id, t->title);
@@ -30,7 +34,26 @@ void window_preview(const Toplevel *t, Rectangle r, float radius)
         gfx_box(dst, radius, BLANK, 1, T.stroke_strong);
         return;
     }
-    // Other programs' windows cannot be captured: their icon on a plain card.
+    // Fallback: capture foreign X11 windows on demand.
+    if (t->handle && cap_handle != t->handle) {
+        Image img = wl_capture_window(t->handle);
+        if (img.data) {
+            if (cap_tex.id) { rlDrawRenderBatchActive(); UnloadTexture(cap_tex); }
+            cap_tex = LoadTextureFromImage(img);
+            SetTextureFilter(cap_tex, TEXTURE_FILTER_BILINEAR);
+            UnloadImage(img);
+            cap_handle = t->handle;
+        }
+    }
+    if (cap_handle == t->handle && cap_tex.id) {
+        float s = fminf(r.width / cap_tex.width, r.height / cap_tex.height);
+        float w = roundf(cap_tex.width * s), h = roundf(cap_tex.height * s);
+        Rectangle dst = { roundf(r.x + (r.width - w) / 2), roundf(r.y + (r.height - h) / 2), w, h };
+        gfx_image(cap_tex, (Rectangle){ 0, 0, (float)cap_tex.width, (float)cap_tex.height }, dst, radius, WHITE);
+        gfx_box(dst, radius, BLANK, 1, T.stroke_strong);
+        return;
+    }
+    // No preview available: icon on a plain card.
     float w = fminf(r.width, r.height * 1.5f);
     Rectangle card = { roundf(r.x + (r.width - w) / 2), r.y, roundf(w), r.height };
     gfx_box(card, radius, T.window, 1, T.stroke);

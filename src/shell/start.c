@@ -100,6 +100,7 @@ static const struct {
     { "Lock", "lock", "lock", "screen" },
     { "Sleep", "sleep", "sleep", "suspend" },
     { "Restart", "restart", "restart", "reboot" },
+    { "Restart shell", "refresh", "restart-shell", "shell panel" },
     { "Shut down", "power", "shutdown", "turn off poweroff" },
     { "Sign out", "logout", "signout", "log off" },
 };
@@ -1233,7 +1234,7 @@ static void uninstall(const App *a)
 enum {
     A_OPEN = 1, A_PIN, A_UNPIN, A_TASKBAR, A_UNTASKBAR, A_LOCATION, A_COPYPATH, A_COPYLINK, A_HIDE, A_FRONT, A_LEFT,
     A_RIGHT, A_RENAME, A_UNGROUP, A_OUT, A_ADMIN, A_UNINSTALL, A_UNINSTALL_YES, A_CANCEL, A_HIDEAPP, A_ACCOUNT, A_LOCK,
-    A_SIGNOUT, A_SWITCH, A_SLEEP, A_SHUTDOWN, A_RESTART, A_CATEGORY, A_GRID, A_LIST, A_ICON, A_SETTINGS,
+    A_SIGNOUT, A_SWITCH, A_SLEEP, A_SHUTDOWN, A_RESTART, A_RESTART_SHELL, A_CATEGORY, A_GRID, A_LIST, A_ICON, A_SETTINGS,
     A_MORE_KIND = 40, // + MORE_*
     A_JUMP = 50,      // + the recent file
     A_TASK = 60,      // + the task
@@ -1404,6 +1405,7 @@ static void act(int id)
     case A_SLEEP: shell_power("sleep"); break;
     case A_SHUTDOWN: shell_power("shutdown"); break;
     case A_RESTART: shell_power("restart"); break;
+    case A_RESTART_SHELL: shell_power("restart-shell"); break;
     case A_CATEGORY:
     case A_GRID:
     case A_LIST:
@@ -2652,7 +2654,6 @@ static void open_start(void)
     memset(&drag, 0, sizeof drag);
     phone_here = cfg.start_phone && phone_available();
     if (phone_here) phone_refresh();
-    if (search_mode) popup_focus_set(ID_QUERY, 0);
 }
 
 void start_tick(void)
@@ -2787,8 +2788,9 @@ static void click_start(Ui *u, const Hit *h, const Event *e)
             { "Sleep", "sleep", NULL, A_SLEEP, .disabled = !shell_power_available("sleep") },
             { "Shut down", "power", NULL, A_SHUTDOWN, .disabled = !shell_power_available("shutdown") },
             { "Restart", "restart", NULL, A_RESTART, .disabled = !shell_power_available("restart") },
+            { "Restart shell", "refresh", NULL, A_RESTART_SHELL },
         };
-        menu_above(h->r, m, 4);
+        menu_above(h->r, m, 5);
         break;
     }
     case ID_PHONE:

@@ -26,7 +26,10 @@ static bool clip_path(char *out, size_t n)
 {
     const char *rt = getenv("XDG_RUNTIME_DIR");
     if (!rt) return false;
-    snprintf(out, n, "%s/winlose13-clip", rt);
+    const char *wd = getenv("WAYLAND_DISPLAY");
+    const char *dp = getenv("DISPLAY");
+    const char *key = (wd && *wd) ? wd : (dp && *dp ? dp : "default");
+    snprintf(out, n, "%s/winlose13-clip-%s", rt, key);
     return true;
 }
 

@@ -33,6 +33,8 @@
 #include "csd.h"
 #include "gfx.h"
 #include "util.h"
+#include "config.h"
+#include "thumbs.h"
 
 static Display *x11_display;
 void *wl_x11_display(void) { return (void *)x11_display; }
@@ -196,6 +198,26 @@ const char *x11_layout_name(void) { return layout_name; }
 const char *x11_layout_code(void) { return layout_code; }
 int x11_layout_count(void) { return layout_count; }
 int x11_layout_group(void) { return (int)kb_group; }
+
+void x11_layout_next(void)
+{
+    if (!x11_display || !xkb_map) return;
+    int count = (int)xkb_keymap_num_layouts(xkb_map);
+    if (count < 2) return;
+    XkbStateRec st;
+    if (XkbGetState(x11_display, XkbUseCoreKbd, &st) != Success) return;
+    unsigned next = (st.group + 1) % (unsigned)count;
+    XkbLockGroup(x11_display, XkbUseCoreKbd, next);
+    if (xkb_st) {
+        xkb_state_update_mask(xkb_st,
+                              xkb_state_serialize_mods(xkb_st, XKB_STATE_MODS_DEPRESSED),
+                              xkb_state_serialize_mods(xkb_st, XKB_STATE_MODS_LATCHED),
+                              xkb_state_serialize_mods(xkb_st, XKB_STATE_MODS_LOCKED),
+                              0, 0, next);
+        layout_update();
+    }
+    XFlush(x11_display);
+}
 
 void x11_layout_languages(char *out, size_t n)
 {
@@ -604,6 +626,10 @@ static void apply_layer_hints(Win *w, const LayerDesc *d)
     } else if (nouts > 0) {
         ox = outs[0].x; oy = outs[0].y; ow = outs[0].w; oh = outs[0].h;
     }
+    // Match layer-shell: non-exclusive surfaces sit inside the usable area left
+    // by other surfaces' exclusive zones. The taskbar reserves the bottom edge.
+    if (d->layer != ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND && d->exclusive_zone <= 0)
+        oh -= cfg.floating_taskbar ? 62 : 48;
     // Layer-shell anchor values: TOP=1, BOTTOM=2, LEFT=4, RIGHT=8.
     uint32_t a = d->anchor;
     bool top = a & ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP;
@@ -626,8 +652,9 @@ static void apply_layer_hints(Win *w, const LayerDesc *d)
 
     // Desktop background vs panel/dock.
     bool desktop = d->layer == ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND;
+    bool panel = !desktop && d->exclusive_zone > 0;
     if (desktop) set_window_type(w->xwin, XInternAtom(x11_display, "_NET_WM_WINDOW_TYPE_DESKTOP", False));
-    else set_window_type(w->xwin, A_NET_WM_WINDOW_TYPE_DOCK);
+    else if (panel) set_window_type(w->xwin, A_NET_WM_WINDOW_TYPE_DOCK);
     // Keep layer surfaces out of taskbars/pagers and unmanaged by ordinary
     // window placement where the WM understands EWMH state hints.
     Atom st = XInternAtom(x11_display, "_NET_WM_STATE", False);
@@ -640,7 +667,7 @@ static void apply_layer_hints(Win *w, const LayerDesc *d)
     // surface (which may be taller to host tooltips). Clamp to the root window
     // so a stale/mismatched output geometry can't produce negative CARDINALs.
     long strut[12] = {0};
-    if (d->exclusive_zone > 0) {
+    if (panel) {
         int sw = DisplayWidth(x11_display, screen_idx);
         int sh = DisplayHeight(x11_display, screen_idx);
         int zone = d->exclusive_zone;
@@ -888,6 +915,8 @@ Win *x11_win_toplevel(const char *app_id, const char *title, int width, int heig
     Win *w = win_new_common();
     w->req_width = width; w->req_height = height;
     w->width = width; w->height = height;
+    str_copy(w->app_id, sizeof w->app_id, app_id ? app_id : "");
+    str_copy(w->title, sizeof w->title, title ? title : (app_id ? app_id : ""));
     unsigned long events = ExposureMask | StructureNotifyMask | ButtonPressMask | ButtonReleaseMask |
                            PointerMotionMask | EnterWindowMask | LeaveWindowMask | KeyPressMask | KeyReleaseMask |
                            FocusChangeMask | PropertyChangeMask;
@@ -918,6 +947,7 @@ Win *x11_win_toplevel(const char *app_id, const char *title, int width, int heig
 void x11_win_set_title(Win *w, const char *title)
 {
     if (!w || !x11_display) return;
+    str_copy(w->title, sizeof w->title, title ? title : "");
     set_wm_name(w->xwin, title);
     csd_set_title(w, title);
 }
@@ -934,6 +964,51 @@ static void send_netwm_state(Win *w, int action, Atom first, Atom second)
     ev.xclient.data.l[2] = (long)second;
     ev.xclient.data.l[3] = 1; // normal source
     XSendEvent(x11_display, root_win, False, SubstructureRedirectMask | SubstructureNotifyMask, &ev);
+}
+
+Image x11_capture_window(void *handle)
+{
+    Image img = (Image){0};
+    if (!x11_display || !handle) return img;
+    Window win = (Window)(uintptr_t)handle;
+    XWindowAttributes a;
+    if (!XGetWindowAttributes(x11_display, win, &a) || a.map_state != IsViewable || a.width <= 0 || a.height <= 0)
+        return img;
+
+    XImage *xi = XGetImage(x11_display, win, 0, 0, (unsigned)a.width, (unsigned)a.height, AllPlanes, ZPixmap);
+    if (!xi) return img;
+
+    img.data = malloc((size_t)a.width * a.height * 4);
+    if (!img.data) { XDestroyImage(xi); return (Image){0}; }
+    img.width = a.width;
+    img.height = a.height;
+    img.mipmaps = 1;
+    img.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+
+    unsigned long rmask = xi->red_mask, gmask = xi->green_mask, bmask = xi->blue_mask;
+    int rshift = 0, gshift = 0, bshift = 0, rbits = 0, gbits = 0, bbits = 0;
+    for (unsigned long m = rmask; m && !(m & 1); m >>= 1) rshift++;
+    for (unsigned long m = gmask; m && !(m & 1); m >>= 1) gshift++;
+    for (unsigned long m = bmask; m && !(m & 1); m >>= 1) bshift++;
+    for (unsigned long m = rmask >> rshift; m; m >>= 1) rbits++;
+    for (unsigned long m = gmask >> gshift; m; m >>= 1) gbits++;
+    for (unsigned long m = bmask >> bshift; m; m >>= 1) bbits++;
+
+    unsigned char *p = img.data;
+    for (int y = 0; y < a.height; y++) {
+        for (int x = 0; x < a.width; x++) {
+            unsigned long px = XGetPixel(xi, x, y);
+            unsigned long rv = rmask ? (px & rmask) >> rshift : 0;
+            unsigned long gv = gmask ? (px & gmask) >> gshift : 0;
+            unsigned long bv = bmask ? (px & bmask) >> bshift : 0;
+            *p++ = (unsigned char)(rbits ? (rv * 255 / ((1UL << rbits) - 1)) : 0);
+            *p++ = (unsigned char)(gbits ? (gv * 255 / ((1UL << gbits) - 1)) : 0);
+            *p++ = (unsigned char)(bbits ? (bv * 255 / ((1UL << bbits) - 1)) : 0);
+            *p++ = 255;
+        }
+    }
+    XDestroyImage(xi);
+    return img;
 }
 
 void x11_win_set_fullscreen(Win *w, bool on)
@@ -1102,13 +1177,6 @@ static void render(Win *w)
     if (bw <= 0 || bh <= 0 || !w->draw) return;
     if (!w->egl_surface) return;
     eglMakeCurrent(egl_dpy, w->egl_surface, w->egl_surface, egl_ctx);
-    // Ensure the X window size matches.
-    XWindowAttributes attrs;
-    if (XGetWindowAttributes(x11_display, w->xwin, &attrs)) {
-        if (attrs.width != bw || attrs.height != bh) {
-            // for toplevels with csd the window includes frame; we control it
-        }
-    }
     w->dirty = false;
     gfx_frame_begin(sw, sh, w->scale);
     if (w->csd) csd_begin(w);
@@ -1122,6 +1190,22 @@ static void render(Win *w)
     else if (!w->dead && w->margin > 0) {
         Rectangle in = { (float)w->margin, (float)w->margin, (float)w->width, (float)w->height };
         x11_win_input_region(w, &in, 1);
+    } else if (!w->dead && w->app_id[0]) {
+        // No CSD on X11, but still publish previews for the taskbar.
+        long long now = now_ms();
+        if (now - w->thumb_at >= 900) {
+            w->thumb_at = now;
+            w->thumb_due = false;
+            int s = w->scale;
+            rlDrawRenderBatchActive();
+            unsigned char *px = rlReadScreenPixels(sw * s, sh * s);
+            if (px) {
+                Image img = { px, sw * s, sh * s, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 };
+                thumb_publish(w->app_id, w->title, &img);
+                UnloadImage(img);
+            }
+        } else
+            w->thumb_due = true;
     }
     gfx_frame_end();
     if (w->dead) return;
@@ -1667,6 +1751,15 @@ static void setup_xkb(void)
     if (xkb_st) layout_update();
 }
 
+static int xerr_ignore(Display *dpy, XErrorEvent *e)
+{
+    /* Windows can be destroyed by the WM while we still have queued events
+     * or a pending render; a fatal X error would take the whole app down. */
+    (void)dpy;
+    (void)e;
+    return 0;
+}
+
 static void setup_cursors(void)
 {
     cur_default = XCreateFontCursor(x11_display, XC_left_ptr);
@@ -1689,6 +1782,7 @@ bool x11_connect(GlobalHook hook)
         fprintf(stderr, "winlose: cannot open X display (DISPLAY=%s)\n", d ? d : "(unset)");
         return false;
     }
+    XSetErrorHandler(xerr_ignore);
     screen_idx = DefaultScreen(x11_display);
     root_win = RootWindow(x11_display, screen_idx);
     setup_atoms();

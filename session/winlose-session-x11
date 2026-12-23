@@ -1,0 +1,85 @@
+#!/bin/sh
+# Start a Winlose13 session on an X11 window manager (openbox, jwm, xfwm4, ...).
+# Works from the source tree and after `cmake --install`.
+# Usage: winlose-session-x11 [WM]
+
+here=$(dirname "$(readlink -f "$0")")
+
+if [ -x "$here/../build/bin/winlose-shell" ]; then
+    root=$(readlink -f "$here/..")
+    share="$root/session"
+    export PATH="$root/build/bin:$root/session:$root/session/bin:$PATH"
+    export WINLOSE_ASSETS="$root/build/assets"
+    export XDG_DATA_DIRS="$root/session:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+else
+    share=$(readlink -f "$here/../share/winlose13")
+    export PATH="$here:$PATH"
+    export WINLOSE_ASSETS="$share/assets"
+    # A custom PREFIX has to be searched for our .desktop files too.
+    data_dir=$(readlink -f "$here/../share")
+    dirs=${XDG_DATA_DIRS:-/usr/local/share:/usr/share}
+    case ":$dirs:" in *":$data_dir:"*) ;; *) dirs="$data_dir:$dirs" ;; esac
+    export XDG_DATA_DIRS="$dirs"
+fi
+
+# Our pointer theme, next to the user's own ones.
+export XCURSOR_PATH="$share/cursors:${XCURSOR_PATH:-$HOME/.local/share/icons:$HOME/.icons:/usr/share/icons:/usr/share/pixmaps}"
+
+# Terminals and toolkits want a UTF-8 locale.
+case "${LC_ALL:-${LC_CTYPE:-$LANG}}" in "" | C | POSIX) export LANG=C.UTF-8 ;; esac
+export XDG_CURRENT_DESKTOP=Winlose13:x11
+export XDG_SESSION_TYPE=x11
+# This launcher is for X11 sessions: force the X11 backend even if a Wayland
+# session variable leaks in.
+export WINLOSE_BACKEND=x11
+
+# Let titlebars, the terminal and other toolkits find the bundled font and app icons.
+data="${XDG_DATA_HOME:-$HOME/.local/share}"
+mkdir -p "$data/fonts" "$data/icons/hicolor/scalable/apps"
+[ -e "$data/fonts/winlose13" ] || ln -sfn "$WINLOSE_ASSETS/fonts" "$data/fonts/winlose13"
+for name in files terminal notepad calc photos monitor settings; do
+    cp -u "$WINLOSE_ASSETS/icons/apps/$name.svg" "$data/icons/hicolor/scalable/apps/winlose-$name.svg" 2>/dev/null
+done
+
+# File open/save dialogs (xdg-desktop-portal file chooser).
+export GTK_USE_PORTAL=1
+chooser_cmd="$share/bin/winlose-filechooser"
+[ -x "$chooser_cmd" ] || chooser_cmd="$here/winlose-filechooser"
+if [ -x "$chooser_cmd" ]; then
+    confdir="${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal-termfilechooser"
+    mkdir -p "$confdir"
+    cat > "$confdir/config" <<CONF
+[filechooser]
+cmd=$chooser_cmd
+default_dir=$HOME
+CONF
+fi
+portaldir="${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal"
+mkdir -p "$portaldir"
+if [ -f "$share/xdg-desktop-portal/winlose13-portals.conf" ]; then
+    cp -f "$share/xdg-desktop-portal/winlose13-portals.conf" "$portaldir/winlose13-portals.conf"
+fi
+
+# Apps launched from the desktop start in the home folder.
+cd "$HOME" || cd /
+
+if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null 2>&1; then
+    exec dbus-run-session -- "$0" "$@"
+fi
+
+# Secret service (passwords/tokens for apps such as Authenticator).
+if command -v gnome-keyring-daemon >/dev/null 2>&1; then
+    eval "$(gnome-keyring-daemon --start --components=secrets 2>/dev/null)" 2>/dev/null || true
+    export GNOME_KEYRING_CONTROL SSH_AUTH_SOCK
+elif command -v ksecretd >/dev/null 2>&1; then
+    ksecretd >/dev/null 2>&1 &
+fi
+
+# The window manager to start: openbox, jwm or xfwm4 (from the .desktop Exec).
+wm="${1:-openbox}"
+command -v "$wm" >/dev/null 2>&1 || { echo "winlose-session-x11: $wm not found" >&2; exit 1; }
+
+# Start the window manager in the background, then run the shell.
+"$wm" &
+export WINLOSE_WM_PID=$!
+exec winlose-shell

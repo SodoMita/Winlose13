@@ -240,6 +240,11 @@ int wl_layout_group(void)
     if (backend == BE_X11) { return x11_layout_group();  }
     return wayland_layout_group();
 }
+void wl_layout_next(void)
+{
+    if (backend == BE_X11) { x11_layout_next(); return; }
+    wayland_layout_next();
+}
 void wl_layout_languages(char *out, size_t n)
 {
     if (backend == BE_X11) { x11_layout_languages(out, n); return; }
@@ -294,6 +299,11 @@ char * wl_paste(void)
 {
     if (backend == BE_X11) { return x11_paste();  }
     return wayland_paste();
+}
+Image wl_capture_window(void *handle)
+{
+    if (backend == BE_X11) { return x11_capture_window(handle);  }
+    return wayland_capture_window(handle);
 }
 int wl_outputs(struct wl_output **out, int max)
 {

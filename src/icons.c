@@ -692,9 +692,23 @@ static bool is_symbolic(const char *path)
 // An icon file as a picture; symbolic icons take the text colour.
 static bool draw_path(const char *path, float x, float y, float size)
 {
-    bool symbol = is_symbolic(path);
-    const Texture2D *t = texture(path, size, symbol ? SYMBOL : AS_IS);
-    if (t) draw_texture(t, x, y, size, symbol ? T.text : WHITE);
+    if (is_symbolic(path)) {
+        // Some themes (e.g. Windows XP SVG sets) name colourful icons "*-symbolic";
+        // only recolour an icon that is actually a plain symbol.
+        const Texture2D *t = texture(path, size, SYMBOL_IF_PLAIN);
+        if (t) {
+            draw_texture(t, x, y, size, T.text);
+            return true;
+        }
+        t = texture(path, size, AS_IS);
+        if (t) {
+            draw_texture(t, x, y, size, WHITE);
+            return true;
+        }
+        return false;
+    }
+    const Texture2D *t = texture(path, size, AS_IS);
+    if (t) draw_texture(t, x, y, size, WHITE);
     return t != NULL;
 }
 
@@ -1252,7 +1266,9 @@ void gfx_glyph(const char *name, float x, float y, float size, Color tint)
         ensure();
         const char *path = st.builtin ? NULL : symbol_path(name, size);
         if (path) {
-            const Texture2D *t = texture(path, size, is_symbolic(path) ? SYMBOL : SYMBOL_IF_PLAIN);
+            // Only recolour icons that are actually plain symbols; colourful icons
+            // (some themes misname them *-symbolic) must not be flattened to a tint.
+            const Texture2D *t = texture(path, size, SYMBOL_IF_PLAIN);
             if (t) {
                 draw_texture(t, x, y, size, tint);
                 return;

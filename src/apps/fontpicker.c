@@ -221,7 +221,6 @@ static void init(int argc, char **argv)
 {
     (void)argc; (void)argv;
     config_load();
-    tf_init(&search);
 }
 
 const AppDef fontpicker_app = {

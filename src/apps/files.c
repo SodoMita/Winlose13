@@ -34,7 +34,7 @@ typedef struct {
 enum {
     ID_BACK = 10, ID_FWD, ID_UP, ID_RELOAD, ID_CRUMB, ID_PATH, ID_SEARCH, ID_NEW, ID_CUT, ID_COPY, ID_PASTE,
     ID_RENAME, ID_DELETE, ID_VIEW, ID_SORT_MENU, ID_RESTORE, ID_EMPTY, ID_PLACE, ID_ITEM, ID_CONTENT, ID_SORT,
-    ID_RENAME_FIELD
+    ID_RENAME_FIELD, ID_PICK_CANCEL, ID_PICK_OK, ID_PICK_NAME
 };
 
 enum {
@@ -76,6 +76,16 @@ static struct {
     Vector2 start, at;
     float start_scroll;   // so the rectangle stays put while scrolling
 } pull = { .untoggle = -1 };
+
+// File chooser mode (xdg-desktop-portal / file dialogs): pick a path and write it out.
+static struct {
+    bool active, save, directory, multiple;
+    char out[1400];
+    TextField name;         // save name
+} chooser;
+static bool chooser_name_focus;
+
+static float chooser_bar_h(void) { return chooser.active ? 46 : 0; }
 
 /* ---------------------------------------------------------------- model */
 
@@ -211,9 +221,11 @@ static void show_folder(const char *path)
     tf_set(&search, "");
     search_focus = false;
     renaming[0] = 0;
-    char title[300];
-    snprintf(title, sizeof title, "%s — Files", place_name(cwd));
-    app_set_title(title);
+    if (!chooser.active) {
+        char title[300];
+        snprintf(title, sizeof title, "%s — Files", place_name(cwd));
+        app_set_title(title);
+    }
     scan();
 }
 
@@ -301,20 +313,102 @@ static void select_name(const char *name)
 
 /* ---------------------------------------------------------------- actions */
 
+static bool valid_name(const char *s);
+
+static void chooser_write(const char *text)
+{
+    if (chooser.out[0]) {
+        FILE *f = fopen(chooser.out, "w");
+        if (f) {
+            fputs(text ? text : "", f);
+            fclose(f);
+        }
+    }
+    app_quit();
+}
+
+static void chooser_cancel(void)
+{
+    chooser_write("");
+}
+
+static void chooser_confirm(void)
+{
+    if (chooser.save) {
+        char name[256];
+        str_copy(name, sizeof name, chooser.name.text);
+        // trim spaces
+        while (name[0] && name[strlen(name) - 1] == ' ') name[strlen(name) - 1] = 0;
+        if (!name[0] || !valid_name(name)) return;
+        char path[1600];
+        snprintf(path, sizeof path, "%s/%s", cwd, name);
+        chooser_write(path);
+        return;
+    }
+
+    if (chooser.directory) {
+        if (chooser.multiple) {
+            char text[8192] = "";
+            for (int i = 0; i < nentries; i++)
+                if (entries[i].selected && entries[i].is_dir) {
+                    size_t len = strlen(text);
+                    snprintf(text + len, sizeof text - len, "%s%s", len ? "\n" : "", entries[i].path);
+                }
+            if (!text[0]) chooser_write(cwd);
+            else chooser_write(text);
+            return;
+        }
+        Entry *e = first_selected();
+        if (e && e->is_dir) chooser_write(e->path);
+        else chooser_write(cwd);
+        return;
+    }
+
+    // open file(s)
+    char text[8192] = "";
+    int n = 0;
+    for (int i = 0; i < nentries; i++)
+        if (entries[i].selected && !entries[i].is_dir) {
+            size_t len = strlen(text);
+            snprintf(text + len, sizeof text - len, "%s%s", len ? "\n" : "", entries[i].path);
+            n++;
+            if (!chooser.multiple) break;
+        }
+    if (n) chooser_write(text);
+}
+
 static void open_entry(const Entry *e)
 {
     if (in_trash()) {
         app_alert(e->name, "Restore this item to open it.");
         return;
     }
-    if (e->is_dir) go(e->path);
-    else open_path(e->path);
+    if (e->is_dir) {
+        go(e->path);
+        return;
+    }
+    if (chooser.active) {
+        if (chooser.save) {
+            tf_set(&chooser.name, e->name);
+            chooser_name_focus = true;
+            return;
+        } else if (!chooser.directory) {
+            select_only((int)(e - entries));
+            chooser_confirm();
+        }
+        return;
+    }
+    open_path(e->path);
 }
 
 static void open_selected(void)
 {
     Entry *e = first_selected();
-    if (e) open_entry(e);
+    if (!e) {
+        if (chooser.active && chooser.directory && !chooser.save) chooser_confirm();
+        return;
+    }
+    open_entry(e);
 }
 
 static void clip_set(bool cut)
@@ -1034,7 +1128,7 @@ static Rectangle item_rect(int k)
 static Rectangle content_view(void)
 {
     float W = (float)app_win->width, side = side_width(W), top = TOOL_H + CMD_H + (list_view ? LIST_TOP : 0);
-    return (Rectangle){ side, top, W - side, app_win->height - STATUS_H - top };
+    return (Rectangle){ side, top, W - side, app_win->height - STATUS_H - chooser_bar_h() - top };
 }
 
 static Rectangle band_rect(void)
@@ -1146,10 +1240,37 @@ static void draw_drag(Ui *u)
     gfx_text_fit(FW_REGULAR, 12, tip.x + 10, tip.y + 7, w - 18, T.text, label);
 }
 
+static void chooser_bar(Ui *u, float width)
+{
+    (void)u;
+    const char *ok = chooser.save ? "Save" : chooser.directory ? "Select Folder" : "Open";
+
+    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(width), FIXED(chooser_bar_h()) } },
+                   .custom = lay_decor((Decor){ .fill = T.layer }) }) {
+        lay_line();
+        CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 12, 12, 8, 8 }, .childGap = 8,
+                                   .childAlignment = { .y = CLAY_ALIGN_Y_CENTER } } }) {
+            if (chooser.save) {
+                lay_text(FW_REGULAR, 12, T.text2, "File name:");
+                lay_field(fmaxf(120, width - 320), 28, ID_PICK_NAME,
+                          (LayField){ .field = &chooser.name, .focused = chooser_name_focus, .size = 12, .pad = 6 });
+            } else {
+                const char *hint = chooser.directory ? "Choose a folder, or select one and press Select Folder."
+                                                    : "Select a file to open.";
+                lay_text(FW_REGULAR, 12, T.text3, hint);
+            }
+            lay_space(GROW, FIXED(0));
+            lay_button(90, 30, ID_PICK_CANCEL, 0, "Cancel", NULL, false);
+            lay_button(chooser.directory ? 120 : 90, 30, ID_PICK_OK, 0, ok, NULL, true);
+        }
+    }
+}
+
 static void draw(Win *w, Ui *u)
 {
     float W = (float)w->width, H = (float)w->height;
     float side = side_width(W), body = H - TOOL_H - CMD_H;
+    float pick = chooser_bar_h();
 
     lay_begin(u, W, H);
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(W), FIXED(H) } } }) {
@@ -1158,7 +1279,8 @@ static void draw(Win *w, Ui *u)
         CLAY_AUTO_ID({ .layout.sizing = { FIXED(W), FIXED(body) } }) {
             sidebar(u, W, body);
             CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(W - side), FIXED(body) } } }) {
-                content(u, W - side, body - STATUS_H);
+                content(u, W - side, body - STATUS_H - pick);
+                if (chooser.active) chooser_bar(u, W - side);
                 status_bar(W - side);
             }
         }
@@ -1167,7 +1289,7 @@ static void draw(Win *w, Ui *u)
 
     ui_scrollbar((Rectangle){ 0, TOOL_H + CMD_H, side, body }, side_max + body, side_scroll);
     float top = TOOL_H + CMD_H + (list_view ? LIST_TOP : 0);
-    float view_h = body - STATUS_H - (list_view ? LIST_TOP : 0);
+    float view_h = body - STATUS_H - pick - (list_view ? LIST_TOP : 0);
     ui_scrollbar((Rectangle){ side, top, W - side, view_h }, scroll_max + view_h, scroll);
     if (pull.band) {
         gfx_push_clip(content_view());
@@ -1186,10 +1308,12 @@ static void press(Ui *u, const Hit *h, const Event *e)
         finish_rename(true);
     }
     search_focus = h->id == ID_SEARCH;
+    chooser_name_focus = (chooser.active && h->id == ID_PICK_NAME);
     pull.armed = pull.band = pull.dragging = false;
     pull.untoggle = -1;
     pull.start = pull.at = (Vector2){ e->x, e->y };
     pull.start_scroll = scroll;
+    if (chooser.active && (h->id == ID_PICK_NAME || h->id == ID_PICK_OK || h->id == ID_PICK_CANCEL)) return;
     if (h->id == ID_ITEM && h->arg < nentries) {
         int i = h->arg;
         if (e->mods & MOD_CTRL) {
@@ -1268,9 +1392,13 @@ static void click(Ui *u, const Hit *h, const Event *e)
         sort_key = h->arg;
         scan();
         break;
+    case ID_PICK_CANCEL: chooser_cancel(); break;
+    case ID_PICK_OK: chooser_confirm(); break;
     case ID_ITEM:
         if (!(e->mods & (MOD_CTRL | MOD_SHIFT))) {
             select_only(h->arg);
+            if (chooser.active && chooser.save && !entries[h->arg].is_dir)
+                tf_set(&chooser.name, entries[h->arg].name);
             if (e->clicks >= 2) open_entry(&entries[h->arg]);
         }
         break;
@@ -1440,6 +1568,11 @@ static bool key(const Event *e)
         }
         return used;
     }
+    if (chooser.active && chooser_name_focus) {
+        if (e->sym == XKB_KEY_Return || e->sym == XKB_KEY_KP_Enter) { chooser_confirm(); return true; }
+        if (e->sym == XKB_KEY_Escape) { chooser_name_focus = false; return true; }
+        if (tf_key(&chooser.name, e)) return true;
+    }
     if (ctrl) {
         switch (e->sym) {
         case XKB_KEY_c:
@@ -1536,10 +1669,51 @@ static void tick(void)
 
 static void init(int argc, char **argv)
 {
-    char path[1200];
-    str_copy(path, sizeof path, argc > 0 ? argv[0] : home_dir());
+    char path[1200] = "", suggest[256] = "";
+    str_copy(path, sizeof path, home_dir());
+
+    for (int i = 0; i < argc; i++) {
+        const char *a = argv[i];
+        if (!strcmp(a, "--chooser") && i + 1 < argc) {
+            chooser.active = true;
+            str_copy(chooser.out, sizeof chooser.out, argv[++i]);
+        } else if (!strcmp(a, "--save")) {
+            chooser.active = true;
+            chooser.save = true;
+            if (i + 1 < argc && (argv[i + 1][0] == '0' || argv[i + 1][0] == '1') && !argv[i + 1][1])
+                chooser.save = argv[++i][0] == '1';
+        } else if (!strcmp(a, "--directory")) {
+            chooser.active = true;
+            chooser.directory = true;
+            if (i + 1 < argc && (argv[i + 1][0] == '0' || argv[i + 1][0] == '1') && !argv[i + 1][1])
+                chooser.directory = argv[++i][0] == '1';
+        } else if (!strcmp(a, "--multiple")) {
+            chooser.active = true;
+            chooser.multiple = true;
+            if (i + 1 < argc && (argv[i + 1][0] == '0' || argv[i + 1][0] == '1') && !argv[i + 1][1])
+                chooser.multiple = argv[++i][0] == '1';
+        } else if (!strcmp(a, "--name") && i + 1 < argc) {
+            str_copy(suggest, sizeof suggest, argv[++i]);
+        } else if (!strcmp(a, "--path") && i + 1 < argc) {
+            str_copy(path, sizeof path, argv[++i]);
+        } else if (a[0] != '-') {
+            str_copy(path, sizeof path, a);
+        }
+    }
+
     if (!strncmp(path, "file://", 7)) memmove(path, path + 7, strlen(path + 7) + 1);
-    if (strcmp(path, TRASH) && !dir_exists(path)) str_copy(path, sizeof path, home_dir());
+    if (strcmp(path, TRASH) && !dir_exists(path)) {
+        // for save dialogs the path may be a suggested file name
+        if (chooser.save) {
+            char *slash = strrchr(path, '/');
+            if (slash && slash[1]) {
+                if (!suggest[0]) str_copy(suggest, sizeof suggest, slash + 1);
+                *slash = 0;
+                if (!path[0]) str_copy(path, sizeof path, "/");
+            }
+        }
+        if (strcmp(path, TRASH) && !dir_exists(path)) str_copy(path, sizeof path, home_dir());
+    }
     if (strcmp(path, TRASH)) {
         char *real = realpath(path, NULL);
         if (real) {
@@ -1547,7 +1721,13 @@ static void init(int argc, char **argv)
             free(real);
         }
     }
+    if (chooser.save) tf_set(&chooser.name, suggest);
+    chooser_name_focus = chooser.save;
     show_folder(path);
+    if (chooser.active) {
+        const char *title = chooser.save ? "Save File" : chooser.directory ? "Select Folder" : "Open File";
+        app_set_title(title);
+    }
 }
 
 const AppDef files_app = {

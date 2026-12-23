@@ -297,7 +297,7 @@ static void draw(Win *w)
         gfx_shadow(menu.r, 10, 18, 6, T.shadow);
         gfx_rect(menu.r, 10, T.dark ? gfx_rgb(0x2C2C2C) : gfx_rgb(0xF9F9F9));
         ui_hit(&ui, menu.r, ID_DIALOG, 0);
-        menu_draw(&ui, menu.r, menu.items, menu.n, ID_MENU);
+        menu_draw(&ui, menu.r, menu.items, menu.n, ID_MENU, 0);
     }
 }
 

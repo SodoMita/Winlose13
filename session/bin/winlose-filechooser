@@ -1,0 +1,16 @@
+#!/bin/sh
+# File chooser dialog for xdg-desktop-portal-termfilechooser.
+# Args: multiple directory save path outfile
+multiple="${1:-0}"
+directory="${2:-0}"
+save="${3:-0}"
+path="${4:-$HOME}"
+out="${5:-}"
+
+# Some portal versions pass "1"/"0", some pass "true"/"false".
+case "$multiple"  in 1|true|yes) multiple=1 ;; *) multiple=0 ;; esac
+case "$directory" in 1|true|yes) directory=1 ;; *) directory=0 ;; esac
+case "$save"      in 1|true|yes) save=1 ;; *) save=0 ;; esac
+
+[ -n "$out" ] || out=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/winlose-chooser.XXXXXX")
+exec winlose-app files --chooser "$out" --multiple "$multiple" --directory "$directory" --save "$save" --path "$path"

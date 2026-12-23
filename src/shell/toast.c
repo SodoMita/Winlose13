@@ -158,6 +158,10 @@ static void toast_card(const Note *n, float height, Rectangle *out)
     bool hot = ui_hot(&ui, ID_TOAST, id) || ui_hot(&ui, ID_TOAST_X, id);
     Decor card = { .radius = 14, .shadow = 12, .shadow_dy = 4, .shadow_color = gfx_fade(T.shadow, 0.9f),
                    .glass = 1, .hit = ID_TOAST, .arg = id, .out = out };
+    if (wl_is_x11()) {
+        Color fill = T.panel; fill.a = 255;
+        card = (Decor){ .radius = 14, .fill = fill, .border = 1, .line = T.stroke, .hit = ID_TOAST, .arg = id, .out = out };
+    }
     CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(TOAST_W - 16), FIXED(height) }, .padding = { 14, 8, 0, 0 },
                                .childGap = 12 },
                    .custom = lay_decor(card) }) {
@@ -186,6 +190,8 @@ static void toast_draw(Win *w)
     Rectangle regions[MAX_TOASTS] = { 0 };
     bool animating = false;
     ShellOutput out; if (!shell_output_for(popup_output_handle(), &out)) shell_output_primary(&out);
+    bool hard_edges = wl_is_x11();
+    if (hard_edges) gfx_set_hard_edges(true);
     gfx_set_origin(out.w - w->width, out.h - TASKBAR_ZONE - w->height); // for the glass
     lay_begin(&ui, (float)w->width, (float)w->height);
     // Stacked upwards from the bottom, the newest one lowest.
@@ -207,6 +213,7 @@ static void toast_draw(Win *w)
     lay_end();
     win_input_region(w, regions, count);
     if (animating) win_redraw(w);
+    if (hard_edges) gfx_set_hard_edges(false);
 }
 
 static void toast_event(Win *w, const Event *e)

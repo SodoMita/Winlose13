@@ -36,6 +36,9 @@ typedef struct {
 typedef struct Background {
     Win *win;
     Ui ui;
+    int ox, oy; // global output position
+    char output_name[64];
+    Wallpaper wp;
     struct Background *next;
 } Background;
 
@@ -50,6 +53,7 @@ static int untoggle = -1; // Ctrl pressed on a selected icon: unselect on releas
 static int menu_item = -1;
 static int key_item = -1;           // where the arrow keys are
 static int rows = 1, grid_cols = 1; // the icon grid
+static int desk_ox, desk_oy;        // primary output origin, base of the icon grid
 
 // Where the user put the icons, by path ("computer" and so on for the others).
 // Until one is moved there are none, and the icons stay arranged in order.
@@ -199,7 +203,18 @@ static void customize(void)
 
 static Rectangle cell_rect(int col, int row)
 {
-    return (Rectangle){ 10 + col * CELL_W, 10 + row * CELL_H, CELL_W - 4, CELL_H - 4 };
+    return (Rectangle){ desk_ox + 10 + col * CELL_W, desk_oy + 10 + row * CELL_H, CELL_W - 4, CELL_H - 4 };
+}
+
+static Rectangle local_cell(const Background *b, Rectangle c)
+{
+    return (Rectangle){ c.x - b->ox, c.y - b->oy, c.width, c.height };
+}
+
+static void bg_origin(Background *b)
+{
+    ShellOutput out;
+    if (shell_output_for(b->win->output, &out)) { b->ox = out.x; b->oy = out.y; }
 }
 
 static int item_at_path(const char *path)
@@ -238,6 +253,10 @@ void desktop_refresh(void)
         if (items[i].selected) str_copy(sel[nsel++], sizeof sel[0], items[i].label);
     for (int i = 0; i < nitems; i++) free(items[i].app);
     nitems = 0;
+    if (!cfg.show_desktop) {
+        desktop_redraw();
+        return;
+    }
     char trash[700];
     snprintf(trash, sizeof trash, "%s/Trash/files", xdg_data_home());
     DIR *t = opendir(trash);
@@ -291,6 +310,7 @@ void desktop_redraw(void)
 
 void desktop_tick(void)
 {
+    if (!cfg.show_desktop) return;
     static long long clip_seen;
     if (fileclip_stamp() != clip_seen) { // cut icons fade
         clip_seen = fileclip_stamp();
@@ -352,6 +372,10 @@ static void icon_cell(Background *b, int i)
 {
     DeskItem *d = &items[i];
     d->cell = cell_rect(d->col, d->row);
+    Rectangle cell = local_cell(b, d->cell);
+    if (cell.x + cell.width < -CELL_W || cell.y + cell.height < -CELL_H ||
+        cell.x > b->win->width + CELL_W || cell.y > b->win->height + CELL_H)
+        return;
     Decor box = { .radius = 8, .hit = ID_ICON, .arg = i };
     float size = icon_sizes[cfg.desktop_icons].icon;
     if (d->selected) {
@@ -366,7 +390,7 @@ static void icon_cell(Background *b, int i)
     }
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(CELL_W - 4), FIXED(CELL_H - 4) },
                                .padding = { 0, 0, 8, 0 }, .childAlignment.x = CENTER_X },
-                   .floating = AT(d->cell.x, d->cell.y), .custom = lay_decor(box) }) {
+                   .floating = AT(cell.x, cell.y), .custom = lay_decor(box) }) {
         if (d->app) lay_app(d->app, d->label, size);
         else if (d->kind == D_ENTRY) lay_file_alpha(d->path, d->is_dir, size, fileclip_is_cut(d->path) ? 0.5f : 1);
         else lay_appicon(d->icon, size);
@@ -377,13 +401,14 @@ static void icon_cell(Background *b, int i)
 }
 
 // The folder or Trash under the pointer, for the icons being dragged.
-static int drop_target(void)
+static int drop_target(Background *b)
 {
     bool files = false;
     for (int i = 0; i < nitems; i++) files |= items[i].selected && items[i].kind == D_ENTRY;
     for (int i = 0; files && i < nitems; i++) {
         const DeskItem *d = &items[i];
-        if (d->selected || !CheckCollisionPointRec(move.at, d->cell)) continue;
+        Rectangle cell = local_cell(b, d->cell);
+        if (d->selected || !CheckCollisionPointRec(move.at, cell)) continue;
         if (d->kind == D_TRASH || d->kind == D_HOME || (d->kind == D_ENTRY && d->is_dir && !d->app)) return i;
     }
     return -1;
@@ -392,13 +417,13 @@ static int drop_target(void)
 // The dragged icons follow the pointer, with where a drop would take them.
 static void draw_drag(Background *b)
 {
-    int t = drop_target();
-    if (t >= 0) gfx_box(items[t].cell, 8, gfx_fade(T.accent, 0.3f), 1, T.accent);
+    int t = drop_target(b);
+    if (t >= 0) gfx_box(local_cell(b, items[t].cell), 8, gfx_fade(T.accent, 0.3f), 1, T.accent);
     float size = icon_sizes[cfg.desktop_icons].icon, a = gfx_alpha;
     gfx_alpha *= 0.6f;
     for (int i = 0; i < nitems; i++) {
         if (!items[i].selected) continue;
-        Rectangle c = items[i].cell;
+        Rectangle c = local_cell(b, items[i].cell);
         c.x += move.at.x - move.start.x;
         c.y += move.at.y - move.start.y;
         draw_icon(&items[i], c.x + (c.width - size) / 2, c.y + 8, size);
@@ -419,15 +444,42 @@ static void draw_drag(Background *b)
 static void bg_draw(Win *w)
 {
     Background *b = w->user;
-    wallpaper_draw(w->width, w->height);
+    bg_origin(b);
+    bool primary = is_primary(b);
+    if (b->output_name[0] == 0) {
+        ShellOutput out;
+        if (shell_output_for(b->win->output, &out)) str_copy(b->output_name, sizeof b->output_name, out.name);
+    }
+    bool show_wp = config_show_wallpaper_for(b->output_name);
+    if (show_wp) {
+        wallpaper_load(&b->wp, w->width, w->height, w->scale > 0 ? w->scale : 1, b->output_name, primary);
+        wallpaper_draw(&b->wp, w->width, w->height);
+    } else {
+        if (b->wp.full.id) { wallpaper_unload(&b->wp); if (primary) gfx_set_backdrop((Texture2D){0}, 0, 0); }
+        ClearBackground(cfg.dark ? (Color){ 16, 16, 16, 255 } : (Color){ 32, 32, 32, 255 });
+    }
     ui_reset(&b->ui);
     ui_hit(&b->ui, (Rectangle){ 0, 0, (float)w->width, (float)w->height }, ID_DESK, 0);
-    if (!is_primary(b)) return;
-    rows = (w->height - TASKBAR_ZONE - 16) / CELL_H;
-    rows = rows < 1 ? 1 : rows > 40 ? 40 : rows;
-    grid_cols = (w->width - 16) / CELL_W;
-    grid_cols = grid_cols < 1 ? 1 : grid_cols > 64 ? 64 : grid_cols;
-    place_items();
+    if (!cfg.show_desktop) return;
+    if (primary) {
+        ShellOutput outs[8];
+        int n = shell_outputs(outs, 8);
+        int minx = b->ox, miny = b->oy, maxx = b->ox + w->width, maxy = b->oy + w->height - TASKBAR_ZONE;
+        for (int i = 0; i < n; i++) {
+            if (outs[i].x < minx) minx = outs[i].x;
+            if (outs[i].y < miny) miny = outs[i].y;
+            if (outs[i].x + outs[i].w > maxx) maxx = outs[i].x + outs[i].w;
+            int bottom = outs[i].y + outs[i].h - TASKBAR_ZONE;
+            if (bottom > maxy) maxy = bottom;
+        }
+        desk_ox = minx;
+        desk_oy = miny;
+        rows = (maxy - miny - 16) / CELL_H;
+        rows = rows < 1 ? 1 : rows > 40 ? 40 : rows;
+        grid_cols = (maxx - minx - 16) / CELL_W;
+        grid_cols = grid_cols < 1 ? 1 : grid_cols > 64 ? 64 : grid_cols;
+        place_items();
+    }
 
     lay_begin(&b->ui, (float)w->width, (float)w->height);
     CLAY_AUTO_ID({ .layout.sizing = { FIXED(w->width), FIXED(w->height) } }) {
@@ -435,7 +487,7 @@ static void bg_draw(Win *w)
     }
     int named = renaming[0] ? item_at_path(renaming) : -1;
     if (named >= 0) { // as wide as the name, within reason
-        Rectangle c = items[named].cell;
+        Rectangle c = local_cell(b, items[named].cell);
         float fw = fminf(fmaxf(CELL_W - 4, gfx_text_w(FW_REGULAR, 12, name_field.text) + 18), 240);
         float x = fmaxf(2, c.x + (c.width - fw) / 2), y = c.y + 8 + icon_sizes[cfg.desktop_icons].icon + 3;
         CLAY_AUTO_ID({ .layout.sizing = { FIXED(fw), FIXED(22) }, .floating = AT(x, y) }) {
@@ -904,11 +956,11 @@ static void desktop_key(const Event *e)
 
 // Dropped on a folder or the Trash the files go there; anywhere else the
 // icons move to the cells under them.
-static void finish_drag(const Event *e)
+static void finish_drag(Background *b, const Event *e)
 {
     move.active = move.armed = banding = false;
     move.at = (Vector2){ e->x, e->y };
-    int t = drop_target();
+    int t = drop_target(b);
     if (t >= 0 && items[t].kind == D_TRASH) {
         menu_action(M_TRASH_ITEM);
         return;
@@ -961,12 +1013,14 @@ static void bg_event(Win *w, const Event *e)
                 *pp = b->next;
                 break;
             }
+        wallpaper_unload(&b->wp);
         win_destroy(w);
         free(b);
         desktop_redraw();
         return;
     }
     if (e->type == EV_PRESS && popup_kind() != POP_NONE) popup_close();
+    if (!cfg.show_desktop) return;
     if (e->type == EV_KEY) {
         if (nitems) desktop_key(e);
         return;
@@ -993,7 +1047,7 @@ static void bg_event(Win *w, const Event *e)
     if (e->type == EV_RELEASE && e->button == MOUSE_BTN_LEFT) {
         move.armed = false;
         if (move.active) {
-            finish_drag(e);
+            finish_drag(b, e);
             return;
         }
     }
@@ -1031,7 +1085,7 @@ static void bg_event(Win *w, const Event *e)
         band_end = (Vector2){ e->x, e->y };
         Rectangle br = band_rect();
         for (int i = 0; i < nitems; i++)
-            items[i].selected = CheckCollisionRecs(br, items[i].cell) && br.width + br.height > 4;
+            items[i].selected = CheckCollisionRecs(br, local_cell(b, items[i].cell)) && br.width + br.height > 4;
         win_redraw(w);
     } else if (e->type == EV_RELEASE && e->button == MOUSE_BTN_LEFT) {
         banding = false;
@@ -1053,8 +1107,30 @@ static void bg_event(Win *w, const Event *e)
         win_redraw(w);
 }
 
+void desktop_remove_all(void)
+{
+    while (backgrounds) {
+        Background *b = backgrounds;
+        backgrounds = b->next;
+        wallpaper_unload(&b->wp);
+        win_destroy(b->win);
+        free(b);
+    }
+}
+
+static bool any_wallpaper_enabled(void)
+{
+    if (cfg.show_wallpaper) return true;
+    for (int i = 0; i < ndisplay_cfgs; i++)
+        if (display_cfgs[i].show_wallpaper[0] && !strcmp(display_cfgs[i].show_wallpaper, "true")) return true;
+    return false;
+}
+
 void desktop_add_output(struct wl_output *output)
 {
+    if (!any_wallpaper_enabled() && !cfg.show_desktop) return;
+    for (Background *b = backgrounds; b; b = b->next)
+        if (b->win->output == output) return;
     LayerDesc d = {
         .ns = "winlose-desktop",
         .layer = ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND,
@@ -1068,6 +1144,9 @@ void desktop_add_output(struct wl_output *output)
     if (!w) return;
     Background *b = calloc(1, sizeof *b);
     b->win = w;
+    ShellOutput out;
+    if (shell_output_for(output, &out)) str_copy(b->output_name, sizeof b->output_name, out.name);
+    if (b->output_name[0]) config_display_get(b->output_name, true);
     b->next = backgrounds;
     backgrounds = b;
     w->user = b;
