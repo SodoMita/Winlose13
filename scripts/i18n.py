@@ -264,7 +264,8 @@ def problems(path, found):
         e = entries.get(key)
         strs = [e["str"].get(i, "") for i in range(forms if m.plural else 1)] if e else []
         if not e or not all(strs) or e["fuzzy"]:
-            issues.append(f"untranslated: {m.msgid!r}")
+            context = f" [{m.context}]" if m.context else ""
+            issues.append(f"untranslated: {m.msgid!r}{context}")
             continue
         original = m.plural or m.msgid
         want = arguments(original)

@@ -8,6 +8,21 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
+#: src/apps/files.c:627 src/apps/files.c:979
+msgctxt "file time"
+msgid "%d.%m.%Y %H:%M"
+msgstr "%Y/%m/%d %H:%M"
+
+#: src/apps/notepad.c:465
+msgctxt "inserted time"
+msgid "%H:%M %d.%m.%Y"
+msgstr "%H:%M %Y/%-m/%-d"
+
+#: src/apps/notepad.c:465
+msgctxt "inserted time"
+msgid "%I:%M %p %d.%m.%Y"
+msgstr "%p%I:%M %Y/%-m/%-d"
+
 #: src/apps/settings.c:1071
 msgid "Display language"
 msgstr "显示语言"
@@ -21,12 +36,393 @@ msgstr "使用系统语言"
 msgid "Other apps started from the desktop use this language too."
 msgstr "从桌面启动的其他应用也使用此语言。"
 
+#: src/format.c:11
+msgctxt "month"
+msgid "January"
+msgstr "1月"
+
+#: src/format.c:11
+msgctxt "month"
+msgid "February"
+msgstr "2月"
+
+#: src/format.c:11
+msgctxt "month"
+msgid "March"
+msgstr "3月"
+
+#: src/format.c:12
+msgctxt "month"
+msgid "April"
+msgstr "4月"
+
+#: src/format.c:12
+msgctxt "month"
+msgid "May"
+msgstr "5月"
+
+#: src/format.c:12
+msgctxt "month"
+msgid "June"
+msgstr "6月"
+
+#: src/format.c:13
+msgctxt "month"
+msgid "July"
+msgstr "7月"
+
+#: src/format.c:13
+msgctxt "month"
+msgid "August"
+msgstr "8月"
+
+#: src/format.c:13
+msgctxt "month"
+msgid "September"
+msgstr "9月"
+
+#: src/format.c:14
+msgctxt "month"
+msgid "October"
+msgstr "10月"
+
+#: src/format.c:14
+msgctxt "month"
+msgid "November"
+msgstr "11月"
+
+#: src/format.c:14
+msgctxt "month"
+msgid "December"
+msgstr "12月"
+
+#: src/format.c:23
+msgctxt "month in a date"
+msgid "January"
+msgstr "1月"
+
+#: src/format.c:23
+msgctxt "month in a date"
+msgid "February"
+msgstr "2月"
+
+#: src/format.c:23
+msgctxt "month in a date"
+msgid "March"
+msgstr "3月"
+
+#: src/format.c:24
+msgctxt "month in a date"
+msgid "April"
+msgstr "4月"
+
+#: src/format.c:24
+msgctxt "month in a date"
+msgid "May"
+msgstr "5月"
+
+#: src/format.c:24
+msgctxt "month in a date"
+msgid "June"
+msgstr "6月"
+
+#: src/format.c:25
+msgctxt "month in a date"
+msgid "July"
+msgstr "7月"
+
+#: src/format.c:25
+msgctxt "month in a date"
+msgid "August"
+msgstr "8月"
+
+#: src/format.c:25
+msgctxt "month in a date"
+msgid "September"
+msgstr "9月"
+
+#: src/format.c:26
+msgctxt "month in a date"
+msgid "October"
+msgstr "10月"
+
+#: src/format.c:26
+msgctxt "month in a date"
+msgid "November"
+msgstr "11月"
+
+#: src/format.c:26
+msgctxt "month in a date"
+msgid "December"
+msgstr "12月"
+
+#: src/format.c:34
+msgctxt "short month"
+msgid "Jan"
+msgstr "1月"
+
+#: src/format.c:34
+msgctxt "short month"
+msgid "Feb"
+msgstr "2月"
+
+#: src/format.c:34
+msgctxt "short month"
+msgid "Mar"
+msgstr "3月"
+
+#: src/format.c:35
+msgctxt "short month"
+msgid "Apr"
+msgstr "4月"
+
+#: src/format.c:35
+msgctxt "short month"
+msgid "May"
+msgstr "5月"
+
+#: src/format.c:35
+msgctxt "short month"
+msgid "Jun"
+msgstr "6月"
+
+#: src/format.c:36
+msgctxt "short month"
+msgid "Jul"
+msgstr "7月"
+
+#: src/format.c:36
+msgctxt "short month"
+msgid "Aug"
+msgstr "8月"
+
+#: src/format.c:36
+msgctxt "short month"
+msgid "Sep"
+msgstr "9月"
+
+#: src/format.c:37
+msgctxt "short month"
+msgid "Oct"
+msgstr "10月"
+
+#: src/format.c:37
+msgctxt "short month"
+msgid "Nov"
+msgstr "11月"
+
+#: src/format.c:37
+msgctxt "short month"
+msgid "Dec"
+msgstr "12月"
+
+#: src/format.c:45
+msgctxt "weekday"
+msgid "Sunday"
+msgstr "星期日"
+
+#: src/format.c:45
+msgctxt "weekday"
+msgid "Monday"
+msgstr "星期一"
+
+#: src/format.c:45
+msgctxt "weekday"
+msgid "Tuesday"
+msgstr "星期二"
+
+#: src/format.c:46
+msgctxt "weekday"
+msgid "Wednesday"
+msgstr "星期三"
+
+#: src/format.c:46
+msgctxt "weekday"
+msgid "Thursday"
+msgstr "星期四"
+
+#: src/format.c:46
+msgctxt "weekday"
+msgid "Friday"
+msgstr "星期五"
+
+#: src/format.c:47
+msgctxt "weekday"
+msgid "Saturday"
+msgstr "星期六"
+
+#: src/format.c:55
+msgctxt "short weekday"
+msgid "Su"
+msgstr "日"
+
+#: src/format.c:55
+msgctxt "short weekday"
+msgid "Mo"
+msgstr "一"
+
+#: src/format.c:55
+msgctxt "short weekday"
+msgid "Tu"
+msgstr "二"
+
+#: src/format.c:56
+msgctxt "short weekday"
+msgid "We"
+msgstr "三"
+
+#: src/format.c:56
+msgctxt "short weekday"
+msgid "Th"
+msgstr "四"
+
+#: src/format.c:56
+msgctxt "short weekday"
+msgid "Fr"
+msgstr "五"
+
+#: src/format.c:57
+msgctxt "short weekday"
+msgid "Sa"
+msgstr "六"
+
+#: src/format.c:83
+msgctxt "time of day"
+msgid "AM"
+msgstr "上午"
+
+#: src/format.c:83
+msgctxt "time of day"
+msgid "PM"
+msgstr "下午"
+
+#. 12-hour clock; %p is AM or PM
+#: src/format.c:103
+msgctxt "time"
+msgid "%I:%M:%S %p"
+msgstr "%p%I:%M:%S"
+
+#. 12-hour clock; %p is AM or PM
+#: src/format.c:103
+msgctxt "time"
+msgid "%I:%M %p"
+msgstr "%p%I:%M"
+
+#. the decimal separator, such as "," in Russian
+#: src/format.c:112
+msgctxt "decimal separator"
+msgid "."
+msgstr "."
+
+#: src/format.c:118
+msgctxt "size"
+msgid "B"
+msgstr "B"
+
+#: src/format.c:118
+msgctxt "size"
+msgid "KB"
+msgstr "KB"
+
+#: src/format.c:118
+msgctxt "size"
+msgid "MB"
+msgstr "MB"
+
+#: src/format.c:118
+msgctxt "size"
+msgid "GB"
+msgstr "GB"
+
+#: src/format.c:119
+msgctxt "size"
+msgid "TB"
+msgstr "TB"
+
+#: src/shell/center.c:207
+msgctxt "calendar heading"
+msgid "%A, %B %d"
+msgstr "%B%-d日%A"
+
+#: src/shell/center.c:233
+msgctxt "calendar month"
+msgid "%1$s %2$d"
+msgstr "%2$d年%1$s"
+
+#: src/shell/start.c:605 src/util.c:459
+msgid "Just now"
+msgstr "刚刚"
+
+#: src/shell/start.c:609
+msgid "%lldm ago"
+msgstr "%lld分钟前"
+
+#: src/shell/start.c:619
+msgid "%lldh ago"
+msgstr "%lld小时前"
+
+#: src/shell/start.c:620
+msgid "Yesterday at %s"
+msgstr "昨天 %s"
+
+#. a weekday and a time, such as "Tuesday at 02:16"
+#: src/shell/start.c:625
+msgid "%s at %s"
+msgstr "%s %s"
+
+#: src/shell/start.c:627
+msgctxt "date"
+msgid "%-d %B"
+msgstr "%B%-d日"
+
+#: src/shell/start.c:627
+msgctxt "date"
+msgid "%-d %B %Y"
+msgstr "%Y年%B%-d日"
+
+#: src/shell/taskbar.c:395
+msgctxt "taskbar date"
+msgid "%d.%m.%Y"
+msgstr "%Y/%-m/%-d"
+
+#: src/shell/taskbar.c:572
+msgctxt "long date"
+msgid "%A, %d %B %Y"
+msgstr "%Y年%B%-d日 %A"
+
+#: src/shell/taskbar.c:966
+msgctxt "short date"
+msgid "%Y-%m-%d"
+msgstr "%Y/%-m/%-d"
+
+#: src/shell/widgets.c:69
+msgctxt "date"
+msgid "%A, %d %B"
+msgstr "%B%-d日%A"
+
+#: src/util.c:460
+msgid "%lld min ago"
+msgstr "%lld分钟前"
+
+#: src/util.c:461
+msgid "%lld h ago"
+msgstr "%lld小时前"
+
+#: src/util.c:462
+msgid "Yesterday"
+msgstr "昨天"
+
+#: src/util.c:465
+msgctxt "date"
+msgid "%d %b"
+msgstr "%B%-d日"
+
 #: session/applications/winlose-calc.desktop:3
 msgctxt "desktop"
 msgid "Calculator"
 msgstr "计算器"
 
-#: session/applications/winlose-calc.desktop:4
+#: session/applications/winlose-calc.desktop:8
 msgctxt "desktop"
 msgid "Everyday arithmetic"
 msgstr "日常运算"
@@ -36,7 +432,7 @@ msgctxt "desktop"
 msgid "Files"
 msgstr "文件资源管理器"
 
-#: session/applications/winlose-files.desktop:4
+#: session/applications/winlose-files.desktop:8
 msgctxt "desktop"
 msgid "Browse and manage files"
 msgstr "浏览和管理文件"
@@ -46,7 +442,7 @@ msgctxt "desktop"
 msgid "Task Manager"
 msgstr "任务管理器"
 
-#: session/applications/winlose-monitor.desktop:4
+#: session/applications/winlose-monitor.desktop:8
 msgctxt "desktop"
 msgid "Processes and performance"
 msgstr "进程和性能"
@@ -56,7 +452,7 @@ msgctxt "desktop"
 msgid "Notepad"
 msgstr "记事本"
 
-#: session/applications/winlose-notepad.desktop:4
+#: session/applications/winlose-notepad.desktop:8
 msgctxt "desktop"
 msgid "Edit text files"
 msgstr "编辑文本文件"
@@ -66,7 +462,7 @@ msgctxt "desktop"
 msgid "Photos"
 msgstr "照片"
 
-#: session/applications/winlose-photos.desktop:4
+#: session/applications/winlose-photos.desktop:8
 msgctxt "desktop"
 msgid "View pictures"
 msgstr "查看图片"
@@ -76,7 +472,7 @@ msgctxt "desktop"
 msgid "Settings"
 msgstr "设置"
 
-#: session/applications/winlose-settings.desktop:4
+#: session/applications/winlose-settings.desktop:8
 msgctxt "desktop"
 msgid "Personalise Winlose13"
 msgstr "个性化 Winlose13"
@@ -86,7 +482,7 @@ msgctxt "desktop"
 msgid "Terminal"
 msgstr "终端"
 
-#: session/applications/winlose-terminal.desktop:4
+#: session/applications/winlose-terminal.desktop:8
 msgctxt "desktop"
 msgid "Command line"
 msgstr "命令行"

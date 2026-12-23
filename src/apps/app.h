@@ -4,6 +4,7 @@
 
 #include <xkbcommon/xkbcommon-keysyms.h>
 
+#include "../format.h"
 #include "../i18n.h"
 #include "../apps.h"
 #include "../config.h"

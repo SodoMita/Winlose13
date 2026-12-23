@@ -624,7 +624,7 @@ static void properties(void)
     struct stat st;
     if (stat(e ? e->path : cwd, &st)) return;
     time_t mt = st.st_mtime;
-    strftime(when, sizeof when, "%d.%m.%Y %H:%M", localtime(&mt));
+    fmt_date(when, sizeof when, tr_c("file time", "%d.%m.%Y %H:%M"), localtime(&mt));
     if (S_ISDIR(st.st_mode)) {
         int count = 0;
         DIR *d = opendir(e ? e->path : cwd);
@@ -976,7 +976,7 @@ static void list_row(Ui *u, int i, const Columns *c)
         }
         char buf[64];
         time_t mt = (time_t)e->mtime;
-        strftime(buf, sizeof buf, "%d.%m.%Y %H:%M", localtime(&mt));
+        fmt_date(buf, sizeof buf, tr_c("file time", "%d.%m.%Y %H:%M"), localtime(&mt));
         if (c->date > 0) text_cell(c->type > 0 ? c->type - c->date : 120, 9, FW_REGULAR, T.text2, buf);
         if (c->type > 0) text_cell(80, 9, FW_REGULAR, T.text2, type_name(e, buf, sizeof buf));
         lay_space(GROW, FIXED(0));

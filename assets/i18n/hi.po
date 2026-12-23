@@ -8,6 +8,21 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: src/apps/files.c:627 src/apps/files.c:979
+msgctxt "file time"
+msgid "%d.%m.%Y %H:%M"
+msgstr "%d-%m-%Y %H:%M"
+
+#: src/apps/notepad.c:465
+msgctxt "inserted time"
+msgid "%H:%M %d.%m.%Y"
+msgstr "%H:%M %d-%m-%Y"
+
+#: src/apps/notepad.c:465
+msgctxt "inserted time"
+msgid "%I:%M %p %d.%m.%Y"
+msgstr "%I:%M %p %d-%m-%Y"
+
 #: src/apps/settings.c:1071
 msgid "Display language"
 msgstr "प्रदर्शन भाषा"
@@ -21,12 +36,393 @@ msgstr "सिस्टम की भाषा का उपयोग करे�
 msgid "Other apps started from the desktop use this language too."
 msgstr "डेस्कटॉप से शुरू किए गए अन्य ऐप भी इसी भाषा का उपयोग करते हैं।"
 
+#: src/format.c:11
+msgctxt "month"
+msgid "January"
+msgstr "जनवरी"
+
+#: src/format.c:11
+msgctxt "month"
+msgid "February"
+msgstr "फ़रवरी"
+
+#: src/format.c:11
+msgctxt "month"
+msgid "March"
+msgstr "मार्च"
+
+#: src/format.c:12
+msgctxt "month"
+msgid "April"
+msgstr "अप्रैल"
+
+#: src/format.c:12
+msgctxt "month"
+msgid "May"
+msgstr "मई"
+
+#: src/format.c:12
+msgctxt "month"
+msgid "June"
+msgstr "जून"
+
+#: src/format.c:13
+msgctxt "month"
+msgid "July"
+msgstr "जुलाई"
+
+#: src/format.c:13
+msgctxt "month"
+msgid "August"
+msgstr "अगस्त"
+
+#: src/format.c:13
+msgctxt "month"
+msgid "September"
+msgstr "सितंबर"
+
+#: src/format.c:14
+msgctxt "month"
+msgid "October"
+msgstr "अक्तूबर"
+
+#: src/format.c:14
+msgctxt "month"
+msgid "November"
+msgstr "नवंबर"
+
+#: src/format.c:14
+msgctxt "month"
+msgid "December"
+msgstr "दिसंबर"
+
+#: src/format.c:23
+msgctxt "month in a date"
+msgid "January"
+msgstr "जनवरी"
+
+#: src/format.c:23
+msgctxt "month in a date"
+msgid "February"
+msgstr "फ़रवरी"
+
+#: src/format.c:23
+msgctxt "month in a date"
+msgid "March"
+msgstr "मार्च"
+
+#: src/format.c:24
+msgctxt "month in a date"
+msgid "April"
+msgstr "अप्रैल"
+
+#: src/format.c:24
+msgctxt "month in a date"
+msgid "May"
+msgstr "मई"
+
+#: src/format.c:24
+msgctxt "month in a date"
+msgid "June"
+msgstr "जून"
+
+#: src/format.c:25
+msgctxt "month in a date"
+msgid "July"
+msgstr "जुलाई"
+
+#: src/format.c:25
+msgctxt "month in a date"
+msgid "August"
+msgstr "अगस्त"
+
+#: src/format.c:25
+msgctxt "month in a date"
+msgid "September"
+msgstr "सितंबर"
+
+#: src/format.c:26
+msgctxt "month in a date"
+msgid "October"
+msgstr "अक्तूबर"
+
+#: src/format.c:26
+msgctxt "month in a date"
+msgid "November"
+msgstr "नवंबर"
+
+#: src/format.c:26
+msgctxt "month in a date"
+msgid "December"
+msgstr "दिसंबर"
+
+#: src/format.c:34
+msgctxt "short month"
+msgid "Jan"
+msgstr "जन॰"
+
+#: src/format.c:34
+msgctxt "short month"
+msgid "Feb"
+msgstr "फ़र॰"
+
+#: src/format.c:34
+msgctxt "short month"
+msgid "Mar"
+msgstr "मार्च"
+
+#: src/format.c:35
+msgctxt "short month"
+msgid "Apr"
+msgstr "अप्रैल"
+
+#: src/format.c:35
+msgctxt "short month"
+msgid "May"
+msgstr "मई"
+
+#: src/format.c:35
+msgctxt "short month"
+msgid "Jun"
+msgstr "जून"
+
+#: src/format.c:36
+msgctxt "short month"
+msgid "Jul"
+msgstr "जुल॰"
+
+#: src/format.c:36
+msgctxt "short month"
+msgid "Aug"
+msgstr "अग॰"
+
+#: src/format.c:36
+msgctxt "short month"
+msgid "Sep"
+msgstr "सित॰"
+
+#: src/format.c:37
+msgctxt "short month"
+msgid "Oct"
+msgstr "अक्तू॰"
+
+#: src/format.c:37
+msgctxt "short month"
+msgid "Nov"
+msgstr "नव॰"
+
+#: src/format.c:37
+msgctxt "short month"
+msgid "Dec"
+msgstr "दिस॰"
+
+#: src/format.c:45
+msgctxt "weekday"
+msgid "Sunday"
+msgstr "रविवार"
+
+#: src/format.c:45
+msgctxt "weekday"
+msgid "Monday"
+msgstr "सोमवार"
+
+#: src/format.c:45
+msgctxt "weekday"
+msgid "Tuesday"
+msgstr "मंगलवार"
+
+#: src/format.c:46
+msgctxt "weekday"
+msgid "Wednesday"
+msgstr "बुधवार"
+
+#: src/format.c:46
+msgctxt "weekday"
+msgid "Thursday"
+msgstr "गुरुवार"
+
+#: src/format.c:46
+msgctxt "weekday"
+msgid "Friday"
+msgstr "शुक्रवार"
+
+#: src/format.c:47
+msgctxt "weekday"
+msgid "Saturday"
+msgstr "शनिवार"
+
+#: src/format.c:55
+msgctxt "short weekday"
+msgid "Su"
+msgstr "रवि"
+
+#: src/format.c:55
+msgctxt "short weekday"
+msgid "Mo"
+msgstr "सोम"
+
+#: src/format.c:55
+msgctxt "short weekday"
+msgid "Tu"
+msgstr "मंगल"
+
+#: src/format.c:56
+msgctxt "short weekday"
+msgid "We"
+msgstr "बुध"
+
+#: src/format.c:56
+msgctxt "short weekday"
+msgid "Th"
+msgstr "गुरु"
+
+#: src/format.c:56
+msgctxt "short weekday"
+msgid "Fr"
+msgstr "शुक्र"
+
+#: src/format.c:57
+msgctxt "short weekday"
+msgid "Sa"
+msgstr "शनि"
+
+#: src/format.c:83
+msgctxt "time of day"
+msgid "AM"
+msgstr "पूर्वाह्न"
+
+#: src/format.c:83
+msgctxt "time of day"
+msgid "PM"
+msgstr "अपराह्न"
+
+#. 12-hour clock; %p is AM or PM
+#: src/format.c:103
+msgctxt "time"
+msgid "%I:%M:%S %p"
+msgstr "%I:%M:%S %p"
+
+#. 12-hour clock; %p is AM or PM
+#: src/format.c:103
+msgctxt "time"
+msgid "%I:%M %p"
+msgstr "%I:%M %p"
+
+#. the decimal separator, such as "," in Russian
+#: src/format.c:112
+msgctxt "decimal separator"
+msgid "."
+msgstr "."
+
+#: src/format.c:118
+msgctxt "size"
+msgid "B"
+msgstr "B"
+
+#: src/format.c:118
+msgctxt "size"
+msgid "KB"
+msgstr "KB"
+
+#: src/format.c:118
+msgctxt "size"
+msgid "MB"
+msgstr "MB"
+
+#: src/format.c:118
+msgctxt "size"
+msgid "GB"
+msgstr "GB"
+
+#: src/format.c:119
+msgctxt "size"
+msgid "TB"
+msgstr "TB"
+
+#: src/shell/center.c:207
+msgctxt "calendar heading"
+msgid "%A, %B %d"
+msgstr "%A, %-d %B"
+
+#: src/shell/center.c:233
+msgctxt "calendar month"
+msgid "%1$s %2$d"
+msgstr "%1$s %2$d"
+
+#: src/shell/start.c:605 src/util.c:459
+msgid "Just now"
+msgstr "अभी"
+
+#: src/shell/start.c:609
+msgid "%lldm ago"
+msgstr "%lld मिनट पहले"
+
+#: src/shell/start.c:619
+msgid "%lldh ago"
+msgstr "%lld घंटे पहले"
+
+#: src/shell/start.c:620
+msgid "Yesterday at %s"
+msgstr "कल %s बजे"
+
+#. a weekday and a time, such as "Tuesday at 02:16"
+#: src/shell/start.c:625
+msgid "%s at %s"
+msgstr "%s %s बजे"
+
+#: src/shell/start.c:627
+msgctxt "date"
+msgid "%-d %B"
+msgstr "%-d %B"
+
+#: src/shell/start.c:627
+msgctxt "date"
+msgid "%-d %B %Y"
+msgstr "%-d %B %Y"
+
+#: src/shell/taskbar.c:395
+msgctxt "taskbar date"
+msgid "%d.%m.%Y"
+msgstr "%d-%m-%Y"
+
+#: src/shell/taskbar.c:572
+msgctxt "long date"
+msgid "%A, %d %B %Y"
+msgstr "%A, %-d %B %Y"
+
+#: src/shell/taskbar.c:966
+msgctxt "short date"
+msgid "%Y-%m-%d"
+msgstr "%d-%m-%Y"
+
+#: src/shell/widgets.c:69
+msgctxt "date"
+msgid "%A, %d %B"
+msgstr "%A, %-d %B"
+
+#: src/util.c:460
+msgid "%lld min ago"
+msgstr "%lld मिनट पहले"
+
+#: src/util.c:461
+msgid "%lld h ago"
+msgstr "%lld घंटे पहले"
+
+#: src/util.c:462
+msgid "Yesterday"
+msgstr "कल"
+
+#: src/util.c:465
+msgctxt "date"
+msgid "%d %b"
+msgstr "%-d %b"
+
 #: session/applications/winlose-calc.desktop:3
 msgctxt "desktop"
 msgid "Calculator"
 msgstr "कैलकुलेटर"
 
-#: session/applications/winlose-calc.desktop:4
+#: session/applications/winlose-calc.desktop:8
 msgctxt "desktop"
 msgid "Everyday arithmetic"
 msgstr "रोज़मर्रा की गणना"
@@ -36,7 +432,7 @@ msgctxt "desktop"
 msgid "Files"
 msgstr "फ़ाइलें"
 
-#: session/applications/winlose-files.desktop:4
+#: session/applications/winlose-files.desktop:8
 msgctxt "desktop"
 msgid "Browse and manage files"
 msgstr "फ़ाइलें देखें और प्रबंधित करें"
@@ -46,7 +442,7 @@ msgctxt "desktop"
 msgid "Task Manager"
 msgstr "कार्य प्रबंधक"
 
-#: session/applications/winlose-monitor.desktop:4
+#: session/applications/winlose-monitor.desktop:8
 msgctxt "desktop"
 msgid "Processes and performance"
 msgstr "प्रक्रियाएँ और प्रदर्शन"
@@ -56,7 +452,7 @@ msgctxt "desktop"
 msgid "Notepad"
 msgstr "नोटपैड"
 
-#: session/applications/winlose-notepad.desktop:4
+#: session/applications/winlose-notepad.desktop:8
 msgctxt "desktop"
 msgid "Edit text files"
 msgstr "टेक्स्ट फ़ाइलें संपादित करें"
@@ -66,7 +462,7 @@ msgctxt "desktop"
 msgid "Photos"
 msgstr "फ़ोटो"
 
-#: session/applications/winlose-photos.desktop:4
+#: session/applications/winlose-photos.desktop:8
 msgctxt "desktop"
 msgid "View pictures"
 msgstr "चित्र देखें"
@@ -76,7 +472,7 @@ msgctxt "desktop"
 msgid "Settings"
 msgstr "सेटिंग्स"
 
-#: session/applications/winlose-settings.desktop:4
+#: session/applications/winlose-settings.desktop:8
 msgctxt "desktop"
 msgid "Personalise Winlose13"
 msgstr "Winlose13 को अपने अनुसार बनाएँ"
@@ -86,7 +482,7 @@ msgctxt "desktop"
 msgid "Terminal"
 msgstr "टर्मिनल"
 
-#: session/applications/winlose-terminal.desktop:4
+#: session/applications/winlose-terminal.desktop:8
 msgctxt "desktop"
 msgid "Command line"
 msgstr "कमांड लाइन"

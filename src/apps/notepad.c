@@ -460,7 +460,9 @@ static void insert_time(void)
     time_t now = time(NULL);
     struct tm tm;
     localtime_r(&now, &tm);
-    strftime(s, sizeof s, cfg.clock24 ? "%H:%M %d.%m.%Y" : "%I:%M %p %d.%m.%Y", &tm);
+    // i18n: what Edit > Time/Date inserts
+    fmt_date(s, sizeof s,
+             cfg.clock24 ? tr_c("inserted time", "%H:%M %d.%m.%Y") : tr_c("inserted time", "%I:%M %p %d.%m.%Y"), &tm);
     insert(s, (int)strlen(s), 0);
 }
 

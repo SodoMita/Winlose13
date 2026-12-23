@@ -602,28 +602,29 @@ static void when(long long t, char *out, size_t n)
     time_t now = time(NULL), then = (time_t)t;
     long long d = (long long)now - t;
     if (d < 60) {
-        str_copy(out, n, "Just now");
+        str_copy(out, n, _("Just now"));
         return;
     }
     if (d < 3600) {
-        snprintf(out, n, "%lldm ago", d / 60);
+        snprintf(out, n, _("%lldm ago"), d / 60);
         return;
     }
     struct tm a = *localtime(&now), b = *localtime(&then);
-    char at[16];
-    strftime(at, sizeof at, cfg.clock24 ? "%H:%M" : "%I:%M %p", &b);
+    char at[32];
+    fmt_time(at, sizeof at, &b, cfg.clock24, false);
     struct tm a0 = a, b0 = b;
     a0.tm_hour = b0.tm_hour = 12;
     a0.tm_min = a0.tm_sec = b0.tm_min = b0.tm_sec = 0;
     long days = lround(difftime(mktime(&a0), mktime(&b0)) / 86400);
-    if (days <= 0) snprintf(out, n, "%lldh ago", d / 3600);
-    else if (days == 1) snprintf(out, n, "Yesterday at %s", at);
+    if (days <= 0) snprintf(out, n, _("%lldh ago"), d / 3600);
+    else if (days == 1) snprintf(out, n, _("Yesterday at %s"), at);
     else if (days < 7) {
-        char day[32];
-        strftime(day, sizeof day, "%A", &b);
-        snprintf(out, n, "%s at %s", day, at);
+        char day[64];
+        fmt_date(day, sizeof day, "%A", &b);
+        // i18n: a weekday and a time, such as "Tuesday at 02:16"
+        snprintf(out, n, _("%s at %s"), day, at);
     } else
-        strftime(out, n, a.tm_year == b.tm_year ? "%-d %B" : "%-d %B %Y", &b);
+        fmt_date(out, n, a.tm_year == b.tm_year ? tr_c("date", "%-d %B") : tr_c("date", "%-d %B %Y"), &b);
 }
 
 // A file's folder, relative to home.

@@ -160,7 +160,6 @@ static void paint_day(Rectangle c, const void *data)
 
 static void month_grid(Ui *u)
 {
-    static const char *days[] = { "Mo", "Tu", "We", "Th", "Fr", "Sa", "Su" };
     int ty, tm, td;
     today(&ty, &tm, &td);
     float cw = (PANEL_W - 24) / 7.0f;
@@ -172,7 +171,7 @@ static void month_grid(Ui *u)
         CLAY_AUTO_ID({ .layout.childAlignment.y = CENTER_Y }) {
             for (int i = 0; i < 7; i++)
                 CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(cw), FIXED(20) }, .childAlignment.y = CENTER_Y } }) {
-                    lay_label_center(FW_MEDIUM, 11.5f, T.text3, days[i]);
+                    lay_label_center(FW_MEDIUM, 11.5f, T.text3, fmt_weekday_short((i + 1) % 7)); // from Monday
                 }
         }
         lay_space(FIXED(0), FIXED(4));
@@ -195,8 +194,6 @@ static void month_grid(Ui *u)
 
 static void calendar_panel(Ui *u, float height, bool collapsed)
 {
-    static const char *months[] = { "January", "February", "March", "April", "May", "June", "July", "August",
-                                    "September", "October", "November", "December" };
     time_t now = time(NULL);
     struct tm tm_now;
     localtime_r(&now, &tm_now);
@@ -205,8 +202,9 @@ static void calendar_panel(Ui *u, float height, bool collapsed)
     bool big = year < -1900 || year > 8000;
     if (!big) dm.tm_year = (int)(year - 1900);
     char head[96];
-    if (cfg.clock_date_format[0] && !big) strftime(head, sizeof head, cfg.clock_date_format, &dm);
-    else if (!cfg.clock_date_format[0] && !big) strftime(head, sizeof head, "%A, %B %d", &dm);
+    if (cfg.clock_date_format[0] && !big) fmt_date(head, sizeof head, cfg.clock_date_format, &dm);
+    else if (!cfg.clock_date_format[0] && !big)
+        fmt_date(head, sizeof head, tr_c("calendar heading", "%A, %B %d"), &dm);
     else snprintf(head, sizeof head, "%02d.%02d.%lld", tm_now.tm_mday, tm_now.tm_mon + 1, year);
     if (cfg.clock_show_era && cfg.clock_era[0]) {
         size_t l = strlen(head);
@@ -230,7 +228,9 @@ static void calendar_panel(Ui *u, float height, bool collapsed)
             CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 1, 1, 0, 0 } } }) { lay_line(); }
             CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(41) }, .padding = { 20, 12, 5, 0 }, .childGap = 4 } }) {
                 CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIT }, .padding = { 0, 0, 8, 0 } } }) {
-                    lay_label(FW_MEDIUM, 13, T.text, TextFormat("%s %d", months[cal_month], cal_year));
+                    // i18n: the month shown in the calendar, then the year
+                    lay_label(FW_MEDIUM, 13, T.text,
+                              TextFormat(tr_c("calendar month", "%1$s %2$d"), fmt_month(cal_month), cal_year));
                 }
                 lay_icon_button(28, 28, ID_PREV, 0, "chevron-up", 14, true);
                 lay_icon_button(28, 28, ID_NEXT, 0, "chevron-down", 14, true);

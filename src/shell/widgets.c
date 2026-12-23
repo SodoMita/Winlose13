@@ -66,7 +66,7 @@ static void clock_card(const struct tm *tm)
 {
     char hm[16], date[96];
     strftime(hm, sizeof hm, cfg.clock24 ? "%H:%M" : "%I:%M", tm);
-    strftime(date, sizeof date, "%A, %d %B", tm);
+    fmt_date(date, sizeof date, tr_c("date", "%A, %d %B"), tm);
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(112) }, .padding = { 18, 0, 14, 0 } },
                    .custom = lay_decor((Decor){ .radius = 8, .border = 1, .line = T.stroke, .fill = T.card }) }) {
         lay_text(FW_LIGHT, 52, T.text, hm);

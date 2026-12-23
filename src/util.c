@@ -18,6 +18,8 @@
 #include <unistd.h>
 
 #include "apps.h"
+#include "format.h"
+#include "i18n.h"
 #include "recent.h"
 #include "util.h"
 
@@ -449,29 +451,18 @@ bool move_to_trash(const char *path)
     return false;
 }
 
-void format_size(long long bytes, char *out, size_t n)
-{
-    const char *u[] = { "B", "KB", "MB", "GB", "TB" };
-    double v = (double)bytes;
-    int i = 0;
-    while (v >= 1024 && i < 4) {
-        v /= 1024;
-        i++;
-    }
-    if (i == 0) snprintf(out, n, "%lld B", bytes);
-    else snprintf(out, n, v < 10 ? "%.1f %s" : "%.0f %s", v, u[i]);
-}
+void format_size(long long bytes, char *out, size_t n) { fmt_size(bytes, out, n); }
 
 void format_ago(long long t, char *out, size_t n)
 {
     long long d = (long long)time(NULL) - t;
-    if (d < 60) snprintf(out, n, "Just now");
-    else if (d < 3600) snprintf(out, n, "%lld min ago", d / 60);
-    else if (d < 86400) snprintf(out, n, "%lld h ago", d / 3600);
-    else if (d < 86400 * 2) snprintf(out, n, "Yesterday");
+    if (d < 60) snprintf(out, n, "%s", _("Just now"));
+    else if (d < 3600) snprintf(out, n, _("%lld min ago"), d / 60);
+    else if (d < 86400) snprintf(out, n, _("%lld h ago"), d / 3600);
+    else if (d < 86400 * 2) snprintf(out, n, "%s", _("Yesterday"));
     else {
         time_t tt = (time_t)t;
-        strftime(out, n, "%d %b", localtime(&tt));
+        fmt_date(out, n, tr_c("date", "%d %b"), localtime(&tt));
     }
 }
 

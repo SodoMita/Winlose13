@@ -383,9 +383,7 @@ static void clock_button(bool show_date)
     struct tm tm;
     localtime_r(&t, &tm);
     char hm[24], date[80] = "";
-    const char *fmt = cfg.clock_seconds ? (cfg.clock24 ? "%H:%M:%S" : "%I:%M:%S %p")
-                                        : (cfg.clock24 ? "%H:%M" : "%I:%M %p");
-    strftime(hm, sizeof hm, fmt, &tm);
+    fmt_time(hm, sizeof hm, &tm, cfg.clock24, cfg.clock_seconds);
 
     bool show = show_date && cfg.clock_date;
     if (show) {
@@ -393,8 +391,8 @@ static void clock_button(bool show_date)
         struct tm dm = tm;
         bool big = year < -1900 || year > 8000;
         if (!big) dm.tm_year = (int)(year - 1900);
-        if (cfg.clock_date_format[0] && !big) strftime(date, sizeof date, cfg.clock_date_format, &dm);
-        else if (!cfg.clock_date_format[0] && !big) strftime(date, sizeof date, "%d.%m.%Y", &dm);
+        if (cfg.clock_date_format[0] && !big) fmt_date(date, sizeof date, cfg.clock_date_format, &dm);
+        else if (!cfg.clock_date_format[0] && !big) fmt_date(date, sizeof date, tr_c("taskbar date", "%d.%m.%Y"), &dm);
         else snprintf(date, sizeof date, "%02d.%02d.%lld", tm.tm_mday, tm.tm_mon + 1, year);
         if (cfg.clock_show_era && cfg.clock_era[0]) {
             size_t l = strlen(date);
@@ -571,7 +569,7 @@ static const char *tooltip_text(const BarLayout *l)
         return buf;
     case TB_CLOCK: {
         time_t now = time(NULL);
-        strftime(buf, sizeof buf, "%A, %d %B %Y", localtime(&now));
+        fmt_date(buf, sizeof buf, tr_c("long date", "%A, %d %B %Y"), localtime(&now));
         return buf;
     }
     case TB_DESKTOP: return "Show desktop";
@@ -959,15 +957,13 @@ static void menu_action(int id)
         struct tm tm;
         localtime_r(&t, &tm);
         char hm[24], date[80] = "", out[160];
-        const char *fmt = cfg.clock_seconds ? (cfg.clock24 ? "%H:%M:%S" : "%I:%M:%S %p")
-                                            : (cfg.clock24 ? "%H:%M" : "%I:%M %p");
-        strftime(hm, sizeof hm, fmt, &tm);
+        fmt_time(hm, sizeof hm, &tm, cfg.clock24, cfg.clock_seconds);
         long long year = (long long)tm.tm_year + 1900 + cfg.clock_year_offset;
         struct tm dm = tm;
         bool big = year < -1900 || year > 8000;
         if (!big) dm.tm_year = (int)(year - 1900);
-        if (cfg.clock_date_format[0] && !big) strftime(date, sizeof date, cfg.clock_date_format, &dm);
-        else if (!cfg.clock_date_format[0] && !big) strftime(date, sizeof date, "%Y-%m-%d", &dm);
+        if (cfg.clock_date_format[0] && !big) fmt_date(date, sizeof date, cfg.clock_date_format, &dm);
+        else if (!cfg.clock_date_format[0] && !big) fmt_date(date, sizeof date, tr_c("short date", "%Y-%m-%d"), &dm);
         else snprintf(date, sizeof date, "%02d.%02d.%lld", tm.tm_mday, tm.tm_mon + 1, year);
         if (cfg.clock_show_era && cfg.clock_era[0]) {
             size_t l = strlen(date);

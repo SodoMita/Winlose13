@@ -8,6 +8,21 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
+#: src/apps/files.c:627 src/apps/files.c:979
+msgctxt "file time"
+msgid "%d.%m.%Y %H:%M"
+msgstr "%d.%m.%Y %H:%M"
+
+#: src/apps/notepad.c:465
+msgctxt "inserted time"
+msgid "%H:%M %d.%m.%Y"
+msgstr "%H:%M %d.%m.%Y"
+
+#: src/apps/notepad.c:465
+msgctxt "inserted time"
+msgid "%I:%M %p %d.%m.%Y"
+msgstr "%I:%M %p %d.%m.%Y"
+
 #: src/apps/settings.c:1071
 msgid "Display language"
 msgstr "Язык интерфейса"
@@ -21,12 +36,393 @@ msgstr "Как в системе"
 msgid "Other apps started from the desktop use this language too."
 msgstr "Другие приложения, запущенные с рабочего стола, тоже будут на этом языке."
 
+#: src/format.c:11
+msgctxt "month"
+msgid "January"
+msgstr "Январь"
+
+#: src/format.c:11
+msgctxt "month"
+msgid "February"
+msgstr "Февраль"
+
+#: src/format.c:11
+msgctxt "month"
+msgid "March"
+msgstr "Март"
+
+#: src/format.c:12
+msgctxt "month"
+msgid "April"
+msgstr "Апрель"
+
+#: src/format.c:12
+msgctxt "month"
+msgid "May"
+msgstr "Май"
+
+#: src/format.c:12
+msgctxt "month"
+msgid "June"
+msgstr "Июнь"
+
+#: src/format.c:13
+msgctxt "month"
+msgid "July"
+msgstr "Июль"
+
+#: src/format.c:13
+msgctxt "month"
+msgid "August"
+msgstr "Август"
+
+#: src/format.c:13
+msgctxt "month"
+msgid "September"
+msgstr "Сентябрь"
+
+#: src/format.c:14
+msgctxt "month"
+msgid "October"
+msgstr "Октябрь"
+
+#: src/format.c:14
+msgctxt "month"
+msgid "November"
+msgstr "Ноябрь"
+
+#: src/format.c:14
+msgctxt "month"
+msgid "December"
+msgstr "Декабрь"
+
+#: src/format.c:23
+msgctxt "month in a date"
+msgid "January"
+msgstr "января"
+
+#: src/format.c:23
+msgctxt "month in a date"
+msgid "February"
+msgstr "февраля"
+
+#: src/format.c:23
+msgctxt "month in a date"
+msgid "March"
+msgstr "марта"
+
+#: src/format.c:24
+msgctxt "month in a date"
+msgid "April"
+msgstr "апреля"
+
+#: src/format.c:24
+msgctxt "month in a date"
+msgid "May"
+msgstr "мая"
+
+#: src/format.c:24
+msgctxt "month in a date"
+msgid "June"
+msgstr "июня"
+
+#: src/format.c:25
+msgctxt "month in a date"
+msgid "July"
+msgstr "июля"
+
+#: src/format.c:25
+msgctxt "month in a date"
+msgid "August"
+msgstr "августа"
+
+#: src/format.c:25
+msgctxt "month in a date"
+msgid "September"
+msgstr "сентября"
+
+#: src/format.c:26
+msgctxt "month in a date"
+msgid "October"
+msgstr "октября"
+
+#: src/format.c:26
+msgctxt "month in a date"
+msgid "November"
+msgstr "ноября"
+
+#: src/format.c:26
+msgctxt "month in a date"
+msgid "December"
+msgstr "декабря"
+
+#: src/format.c:34
+msgctxt "short month"
+msgid "Jan"
+msgstr "янв."
+
+#: src/format.c:34
+msgctxt "short month"
+msgid "Feb"
+msgstr "февр."
+
+#: src/format.c:34
+msgctxt "short month"
+msgid "Mar"
+msgstr "мар."
+
+#: src/format.c:35
+msgctxt "short month"
+msgid "Apr"
+msgstr "апр."
+
+#: src/format.c:35
+msgctxt "short month"
+msgid "May"
+msgstr "мая"
+
+#: src/format.c:35
+msgctxt "short month"
+msgid "Jun"
+msgstr "июн."
+
+#: src/format.c:36
+msgctxt "short month"
+msgid "Jul"
+msgstr "июл."
+
+#: src/format.c:36
+msgctxt "short month"
+msgid "Aug"
+msgstr "авг."
+
+#: src/format.c:36
+msgctxt "short month"
+msgid "Sep"
+msgstr "сент."
+
+#: src/format.c:37
+msgctxt "short month"
+msgid "Oct"
+msgstr "окт."
+
+#: src/format.c:37
+msgctxt "short month"
+msgid "Nov"
+msgstr "нояб."
+
+#: src/format.c:37
+msgctxt "short month"
+msgid "Dec"
+msgstr "дек."
+
+#: src/format.c:45
+msgctxt "weekday"
+msgid "Sunday"
+msgstr "воскресенье"
+
+#: src/format.c:45
+msgctxt "weekday"
+msgid "Monday"
+msgstr "понедельник"
+
+#: src/format.c:45
+msgctxt "weekday"
+msgid "Tuesday"
+msgstr "вторник"
+
+#: src/format.c:46
+msgctxt "weekday"
+msgid "Wednesday"
+msgstr "среда"
+
+#: src/format.c:46
+msgctxt "weekday"
+msgid "Thursday"
+msgstr "четверг"
+
+#: src/format.c:46
+msgctxt "weekday"
+msgid "Friday"
+msgstr "пятница"
+
+#: src/format.c:47
+msgctxt "weekday"
+msgid "Saturday"
+msgstr "суббота"
+
+#: src/format.c:55
+msgctxt "short weekday"
+msgid "Su"
+msgstr "Вс"
+
+#: src/format.c:55
+msgctxt "short weekday"
+msgid "Mo"
+msgstr "Пн"
+
+#: src/format.c:55
+msgctxt "short weekday"
+msgid "Tu"
+msgstr "Вт"
+
+#: src/format.c:56
+msgctxt "short weekday"
+msgid "We"
+msgstr "Ср"
+
+#: src/format.c:56
+msgctxt "short weekday"
+msgid "Th"
+msgstr "Чт"
+
+#: src/format.c:56
+msgctxt "short weekday"
+msgid "Fr"
+msgstr "Пт"
+
+#: src/format.c:57
+msgctxt "short weekday"
+msgid "Sa"
+msgstr "Сб"
+
+#: src/format.c:83
+msgctxt "time of day"
+msgid "AM"
+msgstr "AM"
+
+#: src/format.c:83
+msgctxt "time of day"
+msgid "PM"
+msgstr "PM"
+
+#. 12-hour clock; %p is AM or PM
+#: src/format.c:103
+msgctxt "time"
+msgid "%I:%M:%S %p"
+msgstr "%I:%M:%S %p"
+
+#. 12-hour clock; %p is AM or PM
+#: src/format.c:103
+msgctxt "time"
+msgid "%I:%M %p"
+msgstr "%I:%M %p"
+
+#. the decimal separator, such as "," in Russian
+#: src/format.c:112
+msgctxt "decimal separator"
+msgid "."
+msgstr ","
+
+#: src/format.c:118
+msgctxt "size"
+msgid "B"
+msgstr "Б"
+
+#: src/format.c:118
+msgctxt "size"
+msgid "KB"
+msgstr "КБ"
+
+#: src/format.c:118
+msgctxt "size"
+msgid "MB"
+msgstr "МБ"
+
+#: src/format.c:118
+msgctxt "size"
+msgid "GB"
+msgstr "ГБ"
+
+#: src/format.c:119
+msgctxt "size"
+msgid "TB"
+msgstr "ТБ"
+
+#: src/shell/center.c:207
+msgctxt "calendar heading"
+msgid "%A, %B %d"
+msgstr "%A, %-d %B"
+
+#: src/shell/center.c:233
+msgctxt "calendar month"
+msgid "%1$s %2$d"
+msgstr "%1$s %2$d"
+
+#: src/shell/start.c:605 src/util.c:459
+msgid "Just now"
+msgstr "Только что"
+
+#: src/shell/start.c:609
+msgid "%lldm ago"
+msgstr "%lld мин назад"
+
+#: src/shell/start.c:619
+msgid "%lldh ago"
+msgstr "%lld ч назад"
+
+#: src/shell/start.c:620
+msgid "Yesterday at %s"
+msgstr "Вчера в %s"
+
+#. a weekday and a time, such as "Tuesday at 02:16"
+#: src/shell/start.c:625
+msgid "%s at %s"
+msgstr "%s в %s"
+
+#: src/shell/start.c:627
+msgctxt "date"
+msgid "%-d %B"
+msgstr "%-d %B"
+
+#: src/shell/start.c:627
+msgctxt "date"
+msgid "%-d %B %Y"
+msgstr "%-d %B %Y г."
+
+#: src/shell/taskbar.c:395
+msgctxt "taskbar date"
+msgid "%d.%m.%Y"
+msgstr "%d.%m.%Y"
+
+#: src/shell/taskbar.c:572
+msgctxt "long date"
+msgid "%A, %d %B %Y"
+msgstr "%A, %-d %B %Y г."
+
+#: src/shell/taskbar.c:966
+msgctxt "short date"
+msgid "%Y-%m-%d"
+msgstr "%d.%m.%Y"
+
+#: src/shell/widgets.c:69
+msgctxt "date"
+msgid "%A, %d %B"
+msgstr "%A, %-d %B"
+
+#: src/util.c:460
+msgid "%lld min ago"
+msgstr "%lld мин назад"
+
+#: src/util.c:461
+msgid "%lld h ago"
+msgstr "%lld ч назад"
+
+#: src/util.c:462
+msgid "Yesterday"
+msgstr "Вчера"
+
+#: src/util.c:465
+msgctxt "date"
+msgid "%d %b"
+msgstr "%-d %b"
+
 #: session/applications/winlose-calc.desktop:3
 msgctxt "desktop"
 msgid "Calculator"
 msgstr "Калькулятор"
 
-#: session/applications/winlose-calc.desktop:4
+#: session/applications/winlose-calc.desktop:8
 msgctxt "desktop"
 msgid "Everyday arithmetic"
 msgstr "Повседневные вычисления"
@@ -36,7 +432,7 @@ msgctxt "desktop"
 msgid "Files"
 msgstr "Проводник"
 
-#: session/applications/winlose-files.desktop:4
+#: session/applications/winlose-files.desktop:8
 msgctxt "desktop"
 msgid "Browse and manage files"
 msgstr "Просмотр файлов и управление ими"
@@ -46,7 +442,7 @@ msgctxt "desktop"
 msgid "Task Manager"
 msgstr "Диспетчер задач"
 
-#: session/applications/winlose-monitor.desktop:4
+#: session/applications/winlose-monitor.desktop:8
 msgctxt "desktop"
 msgid "Processes and performance"
 msgstr "Процессы и производительность"
@@ -56,7 +452,7 @@ msgctxt "desktop"
 msgid "Notepad"
 msgstr "Блокнот"
 
-#: session/applications/winlose-notepad.desktop:4
+#: session/applications/winlose-notepad.desktop:8
 msgctxt "desktop"
 msgid "Edit text files"
 msgstr "Редактирование текстовых файлов"
@@ -66,7 +462,7 @@ msgctxt "desktop"
 msgid "Photos"
 msgstr "Фотографии"
 
-#: session/applications/winlose-photos.desktop:4
+#: session/applications/winlose-photos.desktop:8
 msgctxt "desktop"
 msgid "View pictures"
 msgstr "Просмотр изображений"
@@ -76,7 +472,7 @@ msgctxt "desktop"
 msgid "Settings"
 msgstr "Параметры"
 
-#: session/applications/winlose-settings.desktop:4
+#: session/applications/winlose-settings.desktop:8
 msgctxt "desktop"
 msgid "Personalise Winlose13"
 msgstr "Настройка Winlose13"
@@ -86,7 +482,7 @@ msgctxt "desktop"
 msgid "Terminal"
 msgstr "Терминал"
 
-#: session/applications/winlose-terminal.desktop:4
+#: session/applications/winlose-terminal.desktop:8
 msgctxt "desktop"
 msgid "Command line"
 msgstr "Командная строка"
