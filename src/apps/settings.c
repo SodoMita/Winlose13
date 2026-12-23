@@ -334,14 +334,13 @@ static void font_render_control(float width, const void *data)
 
 static void font_family_control(float width, const void *data)
 {
-    (void)width, (void)data;
-    static const char *const labels[] = { "System", "Segoe", "Inter" };
-    static const char *const values[] = { "system", "segoe", "inter" };
-    const char *cur = cfg.font_family[0] ? cfg.font_family : "system";
-    CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
-        for (int i = 0; i < 3; i++)
-            lay_button(72, 30, ID_FONT_FAMILY, i, labels[i], NULL, !strcmp(cur, values[i]));
-    }
+    (void)width; (void)data;
+    const char *name = (!cfg.font_family[0] || !strcmp(cfg.font_family, "system")) ? "System default"
+                     : !strcmp(cfg.font_family, "segoe") ? "Segoe UI"
+                     : !strcmp(cfg.font_family, "inter") ? "Inter" : cfg.font_family;
+    char label[128];
+    snprintf(label, sizeof label, "%s…", name);
+    lay_button(width, 32, ID_FONT_FAMILY, 0, label, NULL, false);
 }
 
 static void page_personal(Flow *f)
@@ -1003,16 +1002,9 @@ static void click(Ui *u, const Hit *h, const Event *e)
         }
         break;
     }
-    case ID_FONT_FAMILY: {
-        static const char *const values[] = { "system", "segoe", "inter" };
-        if (h->arg >= 0 && h->arg < 3) {
-            str_copy(cfg.font_family, sizeof cfg.font_family, values[h->arg]);
-            save();
-            font_reload();
-            shell_send("reload");
-        }
+    case ID_FONT_FAMILY:
+        spawn("exec winlose-app fontpick");
         break;
-    }
     case ID_ICON: icons_choose(fixed_icons[h->arg]); break;
     case ID_RESET: {
         const char *const *keys;

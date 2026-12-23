@@ -449,12 +449,12 @@ static int app_run(const AppDef *d, int argc, char **argv)
 int main(int argc, char **argv)
 {
     static const AppDef *all[] = { &files_app,   &settings_app, &notepad_app, &calc_app,
-                                   &monitor_app, &photos_app,   &icons_app };
+                                   &monitor_app, &photos_app,   &icons_app,    &fontpicker_app };
     env_setup();
     signal(SIGPIPE, SIG_IGN); // a paste may stop reading what we offer
     const char *name = argc > 1 ? argv[1] : "";
     for (size_t i = 0; i < sizeof all / sizeof *all; i++)
         if (!strcmp(name, all[i]->name)) return app_run(all[i], argc - 2, argv + 2);
-    fprintf(stderr, "usage: winlose-app files|settings|notepad|calc|monitor|photos|icons [argument]\n");
+    fprintf(stderr, "usage: winlose-app files|settings|notepad|calc|monitor|photos|icons|fontpick [argument]\n");
     return 2;
 }

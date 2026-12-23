@@ -34,7 +34,7 @@ typedef struct {
     bool (*menu_nav)(const Event *e);       // keys while a menu is open, such as Left/Right between menus
 } AppDef;
 
-extern const AppDef files_app, settings_app, notepad_app, calc_app, monitor_app, photos_app, icons_app;
+extern const AppDef files_app, settings_app, notepad_app, calc_app, monitor_app, photos_app, icons_app, fontpicker_app;
 extern Win *app_win;
 
 void app_redraw(void);

@@ -76,10 +76,10 @@ static bool find_installed(const char *const *names, char *out, size_t n)
            find_in("/usr/share/fonts", names, out, n, 0);
 }
 
-static bool find_system_font(char *out, size_t n, int *face_index)
+static bool find_fc_font(const char *name, char *out, size_t n, int *face_index)
 {
     if (!FcInit()) return false;
-    FcPattern *pat = FcNameParse((const FcChar8 *)"sans-serif");
+    FcPattern *pat = FcNameParse((const FcChar8 *)name);
     if (!pat) return false;
     FcConfigSubstitute(NULL, pat, FcMatchPattern);
     FcDefaultSubstitute(pat);
@@ -118,10 +118,17 @@ static Face *face_for(int i)
         if (!find_installed(icons, path, sizeof path)) return NULL;
     } else if (i == F_SEGOE) {
         if (!strcmp(family, "inter")) return NULL; // use per-weight Inter faces
-        if (!strcmp(family, "system")) find_system_font(path, sizeof path, &face_index);
-        if (!path[0] && strcmp(family, "system") == 0) find_installed(segoe, path, sizeof path);
-        if (!path[0] && strcmp(family, "segoe") == 0) find_installed(segoe, path, sizeof path);
-        if (!path[0]) return NULL; // fall back to per-weight Inter faces
+        if (!strcmp(family, "segoe")) {
+            if (!find_installed(segoe, path, sizeof path)) return NULL;
+        } else if (!strcmp(family, "system")) {
+            find_fc_font("sans-serif", path, sizeof path, &face_index);
+            if (!path[0] && !find_installed(segoe, path, sizeof path)) return NULL;
+        } else {
+            /* Custom family name from system fonts. */
+            find_fc_font(family, path, sizeof path, &face_index);
+            if (!path[0]) find_fc_font("sans-serif", path, sizeof path, &face_index);
+            if (!path[0]) return NULL;
+        }
     } else {
         snprintf(path, sizeof path, "%s/fonts/%s", asset_dir(), inter_files[i - F_INTER]);
     }
