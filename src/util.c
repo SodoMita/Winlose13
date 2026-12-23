@@ -3,7 +3,9 @@
 #include <errno.h>
 #include <math.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <pwd.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -222,6 +224,62 @@ const char *asset_dir(void)
     return path;
 }
 
+static bool in_dir_list(const char *list, const char *dir)
+{
+    size_t l = strlen(dir);
+    while (*list) {
+        const char *e = strchrnul(list, ':');
+        size_t n = (size_t)(e - list);
+        while (n > 1 && list[n - 1] == '/') n--;
+        if (n == l && !strncmp(list, dir, l)) return true;
+        list = *e ? e + 1 : e;
+    }
+    return false;
+}
+
+// Puts `dir`, if it exists, in front of the list in `name`, unless it is there.
+static void env_prepend(const char *name, const char *fallback, const char *dir)
+{
+    char real[PATH_MAX];
+    if (!dir_exists(dir) || !realpath(dir, real)) return;
+    const char *list = getenv(name);
+    if (!list || !*list) list = fallback;
+    if (in_dir_list(list, real)) return;
+    char *v = NULL;
+    if (asprintf(&v, "%s%s%s", real, *list ? ":" : "", list) < 0) return;
+    setenv(name, v, 1);
+    free(v);
+}
+
+// Lets apps launch without a system-wide install, however this program was
+// started: our own programs, scripts and .desktop entries are found next to it
+// (in the source tree or under an install prefix), and so are apps installed
+// for this user only.
+void env_setup(void)
+{
+    const char *bin = exe_dir(), *data = "/usr/local/share:/usr/share", *paths = "/usr/local/bin:/usr/bin:/bin";
+    char p[1200], session[700], share[700];
+    snprintf(p, sizeof p, "%s/.local/bin", home_dir());
+    env_prepend("PATH", paths, p);
+    env_prepend("XDG_DATA_DIRS", data, "/var/lib/flatpak/exports/share");
+    snprintf(p, sizeof p, "%s/flatpak/exports/share", xdg_data_home());
+    env_prepend("XDG_DATA_DIRS", data, p);
+
+    snprintf(session, sizeof session, "%s/../../session", bin);
+    snprintf(p, sizeof p, "%s/applications/winlose-files.desktop", session);
+    if (file_exists(p)) { // the source tree: build/bin
+        snprintf(p, sizeof p, "%s/bin", session);
+        env_prepend("PATH", paths, p);
+        env_prepend("PATH", paths, session);
+        env_prepend("XDG_DATA_DIRS", data, session);
+    } else { // an install prefix, which may be somewhere like ~/.local
+        snprintf(share, sizeof share, "%s/../share", bin);
+        snprintf(p, sizeof p, "%s/applications/winlose-files.desktop", share);
+        if (file_exists(p)) env_prepend("XDG_DATA_DIRS", data, share);
+    }
+    env_prepend("PATH", paths, bin);
+}
+
 void mkdir_p(const char *path)
 {
     char tmp[1024];
@@ -276,6 +334,7 @@ void spawn(const char *cmd)
         setsid();
         if (fork() == 0) {
             if (chdir(home_dir()) != 0) { /* keep cwd */ }
+            signal(SIGPIPE, SIG_DFL); // we may ignore it; programs expect the default
             int null = open("/dev/null", O_RDONLY);
             if (null >= 0) dup2(null, 0);
             for (int fd = 3; fd < 256; fd++) close(fd);
@@ -477,6 +536,29 @@ bool is_shortcut(const char *path)
     return l > 8 && !strcmp(path + l - 8, ".desktop") && !access(path, X_OK) && !dir_exists(path);
 }
 
+// A program that is run by opening it, such as an AppImage or a portable app.
+static bool is_binary(const char *path)
+{
+    if (!file_exists(path) || access(path, X_OK)) return false;
+    char magic[4];
+    FILE *f = fopen(path, "rb");
+    bool elf = f && fread(magic, 1, 4, f) == 4 && !memcmp(magic, "\177ELF", 4);
+    if (f) fclose(f);
+    return elf;
+}
+
+// From its own folder, which portable apps tend to expect.
+static void run_binary(const char *path)
+{
+    char dir[2100] = ".", qdir[2200], qname[2200], cmd[4500];
+    const char *slash = strrchr(path, '/');
+    if (slash) snprintf(dir, sizeof dir, "%.*s", slash == path ? 1 : (int)(slash - path), path);
+    shell_quote(qdir, sizeof qdir, dir);
+    shell_quote(qname, sizeof qname, slash ? slash + 1 : path);
+    snprintf(cmd, sizeof cmd, "cd %s && exec ./%s", qdir, qname);
+    spawn(cmd);
+}
+
 void open_path(const char *path)
 {
     App app;
@@ -487,6 +569,11 @@ void open_path(const char *path)
     char q[2100], cmd[2200];
     shell_quote(q, sizeof q, path);
     const char *kind = file_icon_name(path, dir_exists(path));
+    // Only files of no known type: "photo.jpg" stays a picture whatever it holds.
+    if (!strcmp(kind, "file") && is_binary(path)) {
+        run_binary(path);
+        return;
+    }
     if (!strcmp(kind, "folder")) snprintf(cmd, sizeof cmd, "exec winlose-app files %s", q);
     else if (!strcmp(kind, "file-image") && !strstr(path, ".svg")) snprintf(cmd, sizeof cmd, "exec winlose-app photos %s", q);
     else if (!strcmp(kind, "file-text") || !strcmp(kind, "file-code") || !have_cmd("xdg-open"))

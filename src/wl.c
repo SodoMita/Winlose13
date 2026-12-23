@@ -36,7 +36,13 @@ static struct wl_data_device_manager *data_manager;
 static struct wl_data_device *data_device;
 static struct wl_data_source *data_source;
 static struct wl_data_offer *selection_offer, *dnd_offer;
-static char *clip_text;
+static char *clip_text; // ours, kept for when nobody holds the clipboard
+#define MAX_OWN 8
+static struct {
+    char *mime, *data;
+    size_t len;
+} own[MAX_OWN];
+static int nown;
 static GlobalHook global_hook;
 static uint32_t last_serial;
 
@@ -505,15 +511,38 @@ static const struct wl_seat_listener seat_listener = { .capabilities = seat_caps
 
 /* ---------------------------------------------------------------- clipboard */
 
-static void offer_offer(void *d, struct wl_data_offer *o, const char *mime) {}
+// Each offer keeps its types, as "\ntype\ntype\n".
+static void offer_offer(void *d, struct wl_data_offer *o, const char *mime)
+{
+    char **types = d;
+    size_t old = *types ? strlen(*types) : 0;
+    char *t = realloc(*types, old + strlen(mime) + 3);
+    if (!t) return;
+    sprintf(t + old, "%s%s\n", old ? "" : "\n", mime);
+    *types = t;
+}
 static void offer_source_actions(void *d, struct wl_data_offer *o, uint32_t a) {}
 static void offer_action(void *d, struct wl_data_offer *o, uint32_t a) {}
 static const struct wl_data_offer_listener offer_listener = {
     .offer = offer_offer, .source_actions = offer_source_actions, .action = offer_action,
 };
+static void destroy_offer(struct wl_data_offer *o)
+{
+    char **types = wl_data_offer_get_user_data(o);
+    if (types) free(*types), free(types);
+    wl_data_offer_destroy(o);
+}
+static bool offer_has(struct wl_data_offer *o, const char *mime)
+{
+    char **types = o ? wl_data_offer_get_user_data(o) : NULL;
+    if (!types || !*types) return false;
+    char pat[160];
+    snprintf(pat, sizeof pat, "\n%s\n", mime);
+    return strstr(*types, pat) != NULL;
+}
 static void dd_data_offer(void *d, struct wl_data_device *dd, struct wl_data_offer *o)
 {
-    wl_data_offer_add_listener(o, &offer_listener, NULL);
+    wl_data_offer_add_listener(o, &offer_listener, calloc(1, sizeof(char *)));
 }
 static void dd_enter(void *d, struct wl_data_device *dd, uint32_t serial, struct wl_surface *s,
                      wl_fixed_t x, wl_fixed_t y, struct wl_data_offer *o)
@@ -522,14 +551,14 @@ static void dd_enter(void *d, struct wl_data_device *dd, uint32_t serial, struct
 }
 static void dd_leave(void *d, struct wl_data_device *dd)
 {
-    if (dnd_offer) wl_data_offer_destroy(dnd_offer);
+    if (dnd_offer) destroy_offer(dnd_offer);
     dnd_offer = NULL;
 }
 static void dd_motion(void *d, struct wl_data_device *dd, uint32_t time, wl_fixed_t x, wl_fixed_t y) {}
 static void dd_drop(void *d, struct wl_data_device *dd) {}
 static void dd_selection(void *d, struct wl_data_device *dd, struct wl_data_offer *o)
 {
-    if (selection_offer && selection_offer != o) wl_data_offer_destroy(selection_offer);
+    if (selection_offer && selection_offer != o) destroy_offer(selection_offer);
     selection_offer = o;
 }
 static const struct wl_data_device_listener dd_listener = {
@@ -540,15 +569,23 @@ static const struct wl_data_device_listener dd_listener = {
 static void src_target(void *d, struct wl_data_source *s, const char *mime) {}
 static void src_send(void *d, struct wl_data_source *s, const char *mime, int32_t fd)
 {
-    if (clip_text) {
-        size_t left = strlen(clip_text);
-        const char *p = clip_text;
-        while (left > 0) {
+    for (int i = 0; i < nown; i++) {
+        if (strcmp(own[i].mime, mime)) continue;
+        const char *p = own[i].data;
+        size_t left = own[i].len;
+        fcntl(fd, F_SETFL, O_NONBLOCK);
+        while (left) {
             ssize_t n = write(fd, p, left);
-            if (n <= 0) break;
-            p += n;
-            left -= (size_t)n;
+            if (n > 0) {
+                p += n;
+                left -= (size_t)n;
+                continue;
+            }
+            // Wait for the reader, but never let a stuck one freeze us.
+            struct pollfd w = { .fd = fd, .events = POLLOUT };
+            if ((errno != EAGAIN && errno != EINTR) || poll(&w, 1, 500) <= 0) break;
         }
+        break;
     }
     close(fd);
 }
@@ -565,50 +602,136 @@ static const struct wl_data_source_listener source_listener = {
     .dnd_drop_performed = src_dnd_drop, .dnd_finished = src_dnd_finished, .action = src_action,
 };
 
-void wl_copy(const char *text)
+static void forget_own(void)
 {
+    for (int i = 0; i < nown; i++) free(own[i].mime), free(own[i].data);
+    nown = 0;
+}
+
+void wl_copy_data(const WlData *data, int n)
+{
+    char *text = NULL;
+    forget_own();
+    for (int i = 0; i < n && nown < MAX_OWN; i++) {
+        char *copy = malloc(data[i].len + 1);
+        if (!copy) continue;
+        memcpy(copy, data[i].data, data[i].len);
+        copy[data[i].len] = 0;
+        if (!strcmp(data[i].mime, "text/plain;charset=utf-8")) text = strdup(copy);
+        own[nown].mime = strdup(data[i].mime);
+        own[nown].data = copy;
+        own[nown++].len = data[i].len;
+    }
     free(clip_text);
-    clip_text = strdup(text);
+    clip_text = text;
     if (!data_manager || !data_device) return;
     if (data_source) wl_data_source_destroy(data_source);
     data_source = wl_data_device_manager_create_data_source(data_manager);
     wl_data_source_add_listener(data_source, &source_listener, NULL);
-    wl_data_source_offer(data_source, "text/plain;charset=utf-8");
-    wl_data_source_offer(data_source, "text/plain");
-    wl_data_source_offer(data_source, "UTF8_STRING");
+    for (int i = 0; i < nown; i++) wl_data_source_offer(data_source, own[i].mime);
     wl_data_device_set_selection(data_device, data_source, last_serial);
 }
 
-char *(*wl_paste_hook)(void);
+void wl_copy(const char *text)
+{
+    char *t = strdup(text); // `text` may be what we hold now
+    if (!t) return;
+    size_t l = strlen(t);
+    WlData d[] = { { "text/plain;charset=utf-8", t, l }, { "text/plain", t, l }, { "UTF8_STRING", t, l } };
+    wl_copy_data(d, 3);
+    free(t);
+}
+
+void wl_copy_clear(void)
+{
+    forget_own();
+    free(clip_text);
+    clip_text = NULL;
+    if (data_source) wl_data_source_destroy(data_source);
+    data_source = NULL;
+    if (data_device) wl_data_device_set_selection(data_device, NULL, last_serial);
+}
+
+int (*wl_paste_hook)(const char *mime, const char **data, size_t *len);
+
+// -1 if another program holds the clipboard, else whether we have `mime`.
+static int own_data(const char *mime, const char **data, size_t *len)
+{
+    int r = wl_paste_hook ? wl_paste_hook(mime, data, len) : -1;
+    if (r >= 0 || !data_source) return r;
+    for (int i = 0; i < nown; i++)
+        if (!strcmp(own[i].mime, mime)) {
+            *data = own[i].data;
+            *len = own[i].len;
+            return 1;
+        }
+    return 0;
+}
+
+bool wl_clipboard_empty(void)
+{
+    const char *d;
+    size_t n;
+    return !selection_offer && own_data("", &d, &n) < 0;
+}
+
+bool wl_paste_offers(const char *mime)
+{
+    const char *d;
+    size_t n;
+    int r = own_data(mime, &d, &n);
+    return r >= 0 ? r : offer_has(selection_offer, mime);
+}
+
+char *wl_paste_data(const char *mime, size_t *len)
+{
+    const char *d;
+    size_t n = 0;
+    int r = own_data(mime, &d, &n); // reading our own offer would deadlock
+    if (r >= 0) {
+        char *copy = r ? malloc(n + 1) : NULL;
+        if (copy) memcpy(copy, d, n), copy[n] = 0;
+        if (copy && len) *len = n;
+        return copy;
+    }
+    int fd[2];
+    if (!offer_has(selection_offer, mime) || pipe2(fd, O_CLOEXEC)) return NULL;
+    wl_data_offer_receive(selection_offer, mime, fd[1]);
+    close(fd[1]);
+    wl_display_flush(g_display);
+    size_t cap = 4096, got = 0;
+    char *buf = malloc(cap);
+    struct pollfd p = { .fd = fd[0], .events = POLLIN };
+    // All of it or nothing: a source may take a while to encode a picture.
+    for (int wait = 3000; buf && poll(&p, 1, wait) > 0; wait = 1000) {
+        if (got + 1024 > cap) {
+            char *nb = cap < (1u << 26) ? realloc(buf, cap * 2) : NULL;
+            if (!nb) break;
+            buf = nb;
+            cap *= 2;
+        }
+        ssize_t k = read(fd[0], buf + got, cap - got - 1);
+        if (k < 0) break;
+        if (!k) {
+            close(fd[0]);
+            buf[got] = 0;
+            if (len) *len = got;
+            return buf;
+        }
+        got += (size_t)k;
+    }
+    close(fd[0]);
+    free(buf);
+    return NULL;
+}
 
 char *wl_paste(void)
 {
-    char *own = wl_paste_hook ? wl_paste_hook() : NULL;
-    if (own) return own;
-    if (data_source || !selection_offer) return clip_text ? strdup(clip_text) : NULL;
-    int fd[2];
-    if (pipe2(fd, O_CLOEXEC)) return NULL;
-    wl_data_offer_receive(selection_offer, "text/plain;charset=utf-8", fd[1]);
-    close(fd[1]);
-    wl_display_flush(g_display);
-    size_t cap = 4096, len = 0;
-    char *buf = malloc(cap);
-    struct pollfd p = { .fd = fd[0], .events = POLLIN };
-    while (buf && poll(&p, 1, 300) > 0) {
-        if (len + 1024 > cap) {
-            cap *= 2;
-            if (cap > (1u << 22)) break;
-            char *nb = realloc(buf, cap);
-            if (!nb) break;
-            buf = nb;
-        }
-        ssize_t n = read(fd[0], buf + len, cap - len - 1);
-        if (n <= 0) break;
-        len += (size_t)n;
-    }
-    close(fd[0]);
-    if (buf) buf[len] = 0;
-    return buf;
+    if (wl_clipboard_empty()) return clip_text ? strdup(clip_text) : NULL;
+    static const char *const types[] = { "text/plain;charset=utf-8", "UTF8_STRING", "text/plain" };
+    for (int i = 0; i < 3; i++)
+        if (wl_paste_offers(types[i])) return wl_paste_data(types[i], NULL);
+    return NULL;
 }
 
 /* ---------------------------------------------------------------- surfaces */

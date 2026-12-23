@@ -66,6 +66,13 @@ static struct {
     Vector2 start, at;
 } move;
 
+// Pasted items, selected and placed once they show up: a copy may still be
+// running in the background.
+static char arriving[64][1024];
+static int narriving;
+static Vector2 arrive_at; // where the menu was, or off screen
+static double arrive_until;
+
 static char renaming[1024]; // the path of the icon being renamed
 static TextField name_field;
 static Vector2 new_at; // where the menu was opened, so new items appear there
@@ -221,6 +228,8 @@ static int entry_cmp(const void *a, const void *b)
     return strcmp(x->label, y->label);
 }
 
+static void welcome(void);
+
 void desktop_refresh(void)
 {
     char sel[MAX_DESK][160];
@@ -271,6 +280,7 @@ void desktop_refresh(void)
     struct stat st;
     desk_mtime = stat(desk, &st) == 0 ? mtime_ns(&st) : 0;
     place_items();
+    welcome();
     desktop_redraw();
 }
 
@@ -533,28 +543,22 @@ static void clip(bool cut)
 {
     char *paths[MAX_DESK];
     int n = 0;
-    char text[4096] = "";
     for (int k = 0; k < nitems; k++)
-        if (items[k].selected && items[k].kind == D_ENTRY) {
-            paths[n++] = items[k].path;
-            size_t len = strlen(text);
-            snprintf(text + len, sizeof text - len, "%s%s", len ? "\n" : "", items[k].path);
-        }
+        if (items[k].selected && items[k].kind == D_ENTRY) paths[n++] = items[k].path;
     if (!n) return;
     fileclip_set(paths, n, cut);
-    wl_copy(text);
     desktop_redraw();
 }
 
-// Puts a new item's icon in the free cell nearest to where the menu was.
-static void place_at_menu(int i)
+// Puts an item's icon in the free cell nearest to (x, y).
+static void place_near(int i, Vector2 at)
 {
-    if (i < 0 || new_at.x < 0) return;
+    if (i < 0 || at.x < 0) return;
     customize();
     unsigned char used[GRID_MAX] = { 0 };
     for (int k = 0; k < nitems; k++)
         if (k != i) used[items[k].col * rows + items[k].row] = 1;
-    int col = (int)((new_at.x - 10) / CELL_W), row = (int)((new_at.y - 10) / CELL_H);
+    int col = (int)((at.x - 10) / CELL_W), row = (int)((at.y - 10) / CELL_H);
     col = col < 0 ? 0 : col >= grid_cols ? grid_cols - 1 : col;
     row = row < 0 ? 0 : row >= rows ? rows - 1 : row;
     nearest_free(used, &col, &row);
@@ -564,19 +568,91 @@ static void place_at_menu(int i)
     items[i].row = row;
 }
 
-static void paste(void)
+static void expect(const char *path)
+{
+    if (narriving < 64) str_copy(arriving[narriving++], sizeof arriving[0], path);
+}
+
+static void welcome(void)
+{
+    if (now_s() > arrive_until) narriving = 0;
+    int left = 0;
+    for (int a = 0; a < narriving; a++) {
+        int i = item_at_path(arriving[a]);
+        if (i < 0) {
+            str_copy(arriving[left++], sizeof arriving[0], arriving[a]);
+            continue;
+        }
+        items[i].selected = true;
+        key_item = i;
+        place_near(i, arrive_at);
+    }
+    narriving = left;
+}
+
+static bool has_picture_or_text(void)
+{
+    static const char *const types[] = { "image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp",
+                                         "text/plain;charset=utf-8", "UTF8_STRING", "text/plain" };
+    for (int i = 0; i < (int)(sizeof types / sizeof *types); i++)
+        if (wl_paste_offers(types[i])) return true;
+    return false;
+}
+
+// A copied picture or text becomes a new file.
+static void paste_data(const char *desk)
+{
+    static const struct {
+        const char *mime, *stem, *ext;
+    } kinds[] = {
+        { "image/png", "Pasted image", ".png" },   { "image/jpeg", "Pasted image", ".jpg" },
+        { "image/webp", "Pasted image", ".webp" }, { "image/gif", "Pasted image", ".gif" },
+        { "image/bmp", "Pasted image", ".bmp" },   { "text/plain;charset=utf-8", "Pasted text", ".txt" },
+        { "UTF8_STRING", "Pasted text", ".txt" },  { "text/plain", "Pasted text", ".txt" },
+    };
+    for (int i = 0; i < (int)(sizeof kinds / sizeof *kinds); i++) {
+        if (!wl_paste_offers(kinds[i].mime)) continue;
+        size_t len = 0;
+        char *data = wl_paste_data(kinds[i].mime, &len), path[1400];
+        unique_path(path, sizeof path, desk, kinds[i].stem, kinds[i].ext);
+        FILE *f = data && len ? fopen(path, "wx") : NULL;
+        bool ok = f && fwrite(data, 1, len, f) == len;
+        ok = (f && !fclose(f)) && ok;
+        if (ok) expect(path);
+        else note_add(0, "Desktop", "info", "Couldn't paste", "The clipboard contents couldn't be saved.", 6000, false, false);
+        free(data);
+        return;
+    }
+}
+
+// Copies (or, after a cut, moves) the files on the clipboard to the desktop,
+// where the menu was opened if `at` is on screen.
+static void paste(Vector2 at)
 {
     char *const *paths;
     bool cut;
-    int n = fileclip_get(&paths, &cut);
-    if (!n) return;
+    int n = fileclip_paste(&paths, &cut);
     const char *desk = user_dir("DESKTOP");
     mkdir_p(desk);
-    bool refused = false;
-    for (int k = 0; k < n; k++) refused |= file_transfer(paths[k], desk, cut) < 0;
-    if (cut) fileclip_clear();
+    customize(); // what is there stays where it is
+    for (int k = 0; k < nitems; k++) items[k].selected = false;
+    narriving = 0;
+    arrive_at = at;
+    arrive_until = now_s() + 30;
+    int refused = 0, missing = 0;
+    for (int k = 0; k < n; k++) {
+        struct stat st;
+        char to[1600];
+        if (lstat(paths[k], &st)) missing++;
+        else if (file_transfer(paths[k], desk, cut, to, sizeof to) < 0) refused++;
+        else expect(to);
+    }
+    if (n && cut && missing < n) fileclip_clear(), wl_copy_clear(); // a cut pastes once
+    if (!n) paste_data(desk);
     if (refused)
         note_add(0, "Desktop", "info", "Can't paste here", "A folder can't be pasted into itself.", 6000, false, false);
+    else if (n && missing == n)
+        note_add(0, "Desktop", "info", "Couldn't paste", "The copied files are no longer there.", 6000, false, false);
     desktop_refresh();
 }
 
@@ -625,7 +701,7 @@ static void menu_action(int id)
         desktop_refresh();
         // It appears where the menu was, ready to be named.
         int k = item_at_path(path);
-        place_at_menu(k);
+        place_near(k, new_at);
         for (int j = 0; j < nitems; j++) items[j].selected = j == k;
         key_item = k;
         start_rename(k);
@@ -633,7 +709,7 @@ static void menu_action(int id)
     }
     case M_CUT: clip(true); break;
     case M_COPY: clip(false); break;
-    case M_PASTE: paste(); break;
+    case M_PASTE: paste(new_at); break;
     case M_RENAME: start_rename(i); break;
     case M_SORT:
         nspots = 0;
@@ -715,7 +791,7 @@ static void context_menu(float x, float y, int i)
             { "Sort by name", "sort", NULL, M_SORT },
             { "Refresh", "refresh", NULL, M_REFRESH },
             { .separator = true },
-            { "Paste", "paste", "Ctrl+V", M_PASTE, .disabled = !fileclip_get(NULL, NULL) },
+            { "Paste", "paste", "Ctrl+V", M_PASTE, .disabled = !fileclip_ready() && !has_picture_or_text() },
             { "New folder", "folder", NULL, M_NEW_FOLDER },
             { "New text document", "document", NULL, M_NEW_TEXT },
             { "Open in Terminal", "terminal", NULL, M_DESK_TERMINAL },
@@ -809,7 +885,7 @@ static void desktop_key(const Event *e)
             for (int k = 0; k < nitems; k++) items[k].selected = true;
         else if (ctrl && e->sym == XKB_KEY_c) clip(false);
         else if (ctrl && e->sym == XKB_KEY_x) clip(true);
-        else if (ctrl && e->sym == XKB_KEY_v) paste();
+        else if (ctrl && e->sym == XKB_KEY_v) paste((Vector2){ -1, -1 });
         else if (e->text[0] && e->text[0] != ' ') { // the next icon starting with that letter
             for (int k = 1; k <= nitems; k++) {
                 int i = (at + k + nitems) % nitems;
@@ -842,7 +918,7 @@ static void finish_drag(const Event *e)
         str_copy(dir, sizeof dir, items[t].kind == D_HOME ? home_dir() : items[t].path);
         for (int k = 0; k < nitems; k++)
             if (items[k].selected && items[k].kind == D_ENTRY)
-                file_transfer(items[k].path, dir, !(e->mods & MOD_CTRL));
+                file_transfer(items[k].path, dir, !(e->mods & MOD_CTRL), NULL, 0);
         desktop_refresh();
         return;
     }

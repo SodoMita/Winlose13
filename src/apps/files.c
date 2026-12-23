@@ -321,16 +321,10 @@ static void clip_set(bool cut)
 {
     char *paths[512];
     int n = 0;
-    char text[4096] = "";
     for (int i = 0; i < nentries && n < 512; i++)
-        if (entries[i].selected) {
-            paths[n++] = entries[i].path;
-            size_t len = strlen(text);
-            snprintf(text + len, sizeof text - len, "%s%s", len ? "\n" : "", entries[i].path);
-        }
+        if (entries[i].selected) paths[n++] = entries[i].path;
     if (!n) return;
     fileclip_set(paths, n, cut);
-    wl_copy(text);
     app_redraw();
 }
 
@@ -338,7 +332,7 @@ static void transfer(char *const *paths, int n, const char *dir, bool move)
 {
     bool refused = false;
     for (int i = 0; i < n; i++) {
-        int r = file_transfer(paths[i], dir, move);
+        int r = file_transfer(paths[i], dir, move, NULL, 0);
         if (r < 0) refused = true;
         if (r == 2) rescans = 8;
     }
@@ -351,10 +345,16 @@ static void paste(void)
 {
     char *const *paths;
     bool cut;
-    int n = fileclip_get(&paths, &cut);
+    int n = fileclip_paste(&paths, &cut), missing = 0;
     if (in_trash() || !n) return;
+    struct stat st;
+    for (int i = 0; i < n; i++) missing += lstat(paths[i], &st) != 0;
+    if (missing == n) {
+        app_alert("Can't paste", "The copied files are no longer there.");
+        return;
+    }
     transfer(paths, n, cwd, cut);
-    if (cut) fileclip_clear();
+    if (cut) fileclip_clear(), wl_copy_clear(); // a cut pastes once
     scan();
 }
 
@@ -766,7 +766,7 @@ static void commands(Ui *u, float W)
                 int fit = (int)((W - used) / 36);
                 app_command(u, ID_CUT, "cut", NULL, false, sel);
                 app_command(u, ID_COPY, "copy", NULL, false, sel);
-                if (fit >= 4) app_command(u, ID_PASTE, "paste", NULL, false, fileclip_get(NULL, NULL) > 0);
+                if (fit >= 4) app_command(u, ID_PASTE, "paste", NULL, false, fileclip_ready());
                 if (fit >= 5) app_command(u, ID_RENAME, "rename", NULL, false, sel);
                 if (fit >= 3) app_command(u, ID_DELETE, "trash", NULL, false, sel);
             }
@@ -1323,7 +1323,7 @@ static void context(Ui *u, const Hit *h, const Event *e)
             { "New folder", "folder", NULL, M_NEW_FOLDER },
             { "New text document", "document", NULL, M_NEW_FILE },
             { .separator = true },
-            { "Paste", "paste", NULL, M_PASTE, .disabled = !fileclip_get(NULL, NULL) },
+            { "Paste", "paste", NULL, M_PASTE, .disabled = !fileclip_ready() },
             { "Select all", "check", NULL, M_SELECT_ALL },
             { .separator = true },
             { show_hidden ? "Hide hidden items" : "Show hidden items", "eye", NULL, M_HIDDEN },

@@ -45,6 +45,11 @@ session/winlose-session                          # from the source tree
 sudo cmake --install build --prefix /usr/local   # or install, then pick Winlose13 at login
 ```
 
+Installing is optional. However the programs are started (also `build/bin/winlose-shell` inside a
+compositor you already run), they find their own apps and scripts, and apps installed just for you:
+in `~/.local/bin`, `~/.local/share/applications` or with `flatpak --user`. AppImages and other
+programs marked as executable run when opened.
+
 `scripts/preview.sh` runs the desktop headless and serves it to a web browser. It needs labwc,
 wayvnc, wlr-randr, websockify and noVNC.
 
@@ -59,8 +64,8 @@ wayvnc, wlr-randr, websockify and noVNC.
 - **Taskbar**: hover a running app for live previews of its windows (click one to switch, × or middle
   click to close it). Drag buttons to reorder them; pinned apps stay where you put them.
 - **Desktop icons** go where you drop them and stay there; **Sort by name** lines them up again. Drop
-  them on a folder or Trash, rename them in place, and cut, copy and paste between the desktop and
-  Files.
+  them on a folder or Trash, rename them in place, and cut, copy and paste between the desktop,
+  Files and other file managers. Pasting a copied picture or text on the desktop makes a file of it.
 - **Files** selects with a rubber band and moves by drag and drop, also onto the sidebar and the path
   bar. Holding Ctrl copies instead. F2 and new items are named in place.
 - **Pointers** are Windows-style (`session/cursors`, redrawn by `scripts/make-cursors.py`). To use

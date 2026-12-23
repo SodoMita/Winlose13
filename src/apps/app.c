@@ -1,5 +1,6 @@
 // Window, event loop, context menus and modal dialogs shared by the apps.
 #include <math.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -449,6 +450,8 @@ int main(int argc, char **argv)
 {
     static const AppDef *all[] = { &files_app,   &settings_app, &notepad_app, &calc_app,
                                    &monitor_app, &photos_app,   &icons_app };
+    env_setup();
+    signal(SIGPIPE, SIG_IGN); // a paste may stop reading what we offer
     const char *name = argc > 1 ? argv[1] : "";
     for (size_t i = 0; i < sizeof all / sizeof *all; i++)
         if (!strcmp(name, all[i]->name)) return app_run(all[i], argc - 2, argv + 2);

@@ -11,6 +11,7 @@
 #include <unistd.h>
 
 #include "shell.h"
+#include "../fileclip.h"
 #include "wlr-data-control-unstable-v1-client-protocol.h"
 
 #define MAX_CLIPS 25
@@ -35,7 +36,7 @@ static struct zwlr_data_control_manager_v1 *manager;
 static struct zwlr_data_control_device_v1 *device;
 
 typedef struct {
-    bool utf8, utf8_string, plain, png, secret, ours;
+    bool utf8, utf8_string, plain, png, secret, ours, our_files;
 } Offer;
 
 // The selection being read, if any.
@@ -112,6 +113,7 @@ static void offer_mime(void *d, struct zwlr_data_control_offer_v1 *o, const char
     else if (!strcmp(mime, "image/png")) f->png = true;
     else if (!strcmp(mime, "x-kde-passwordManagerHint")) f->secret = true; // password managers
     else if (!strcmp(mime, OWN_MIME)) f->ours = true;
+    else if (!strcmp(mime, OUR_FILES_MIME)) f->our_files = true;
 }
 static const struct zwlr_data_control_offer_v1_listener offer_listener = { .offer = offer_mime };
 
@@ -130,6 +132,7 @@ static void on_selection(void *d, struct zwlr_data_control_device_v1 *dev, struc
 {
     if (!o) return;
     Offer *f = zwlr_data_control_offer_v1_get_user_data(o);
+    if (f && !f->our_files) fileclip_clear(); // copying anything else cancels a cut
     const char *mime = !f          ? NULL
                        : f->utf8   ? "text/plain;charset=utf-8"
                        : f->utf8_string ? "UTF8_STRING"
@@ -230,10 +233,14 @@ static const struct zwlr_data_control_source_v1_listener source_listener = {
     .send = src_send, .cancelled = src_cancelled,
 };
 
-// The shell's own text fields paste from here (they cannot wait for src_send).
-static char *own_text(void)
+// The shell pastes its history entry from here (it cannot wait for src_send).
+static int own_clip(const char *mime, const char **data, size_t *len)
 {
-    return source && !offered_image && offered ? strdup(offered) : NULL;
+    if (!source || !offered) return -1;
+    if (offered_image ? strcmp(mime, "image/png") : strcmp(mime, "text/plain;charset=utf-8")) return 0;
+    *data = offered;
+    *len = offered_len;
+    return 1;
 }
 
 static void offer_clip(const Clip *c)
@@ -290,7 +297,7 @@ void clipboard_init(void)
     if (!manager || !g_seat) return;
     device = zwlr_data_control_manager_v1_get_data_device(manager, g_seat);
     zwlr_data_control_device_v1_add_listener(device, &device_listener, NULL);
-    wl_paste_hook = own_text;
+    wl_paste_hook = own_clip;
 }
 
 /* ---------------------------------------------------------------- flyout */

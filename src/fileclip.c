@@ -1,11 +1,19 @@
+#define _GNU_SOURCE
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
 #include "fileclip.h"
 #include "util.h"
+#include "wl.h"
+
+#define URI_LIST "text/uri-list"
+#define GNOME_FILES "x-special/gnome-copied-files" // Files (Nautilus), Thunar, Nemo...
+#define KDE_CUT "application/x-kde-cutselection"   // Dolphin
 
 #define MAX_CLIP 512
 
@@ -51,8 +59,74 @@ static void refresh(void)
     fclose(f);
 }
 
+static void put_uri(FILE *f, const char *path)
+{
+    fputs("file://", f);
+    for (const unsigned char *c = (const unsigned char *)path; *c; c++)
+        if (isalnum(*c) || strchr("-._~/", *c)) fputc(*c, f);
+        else fprintf(f, "%%%02X", *c);
+}
+
+// "file:///a%20b" to "/a b"; false for anything but a file on this computer.
+static bool uri_path(const char *uri, char *out, size_t n)
+{
+    if (strncasecmp(uri, "file:", 5)) return false;
+    const char *p = uri + 5;
+    if (!strncmp(p, "//", 2)) {
+        p += 2;
+        const char *slash = strchr(p, '/');
+        char host[256] = "";
+        gethostname(host, sizeof host - 1);
+        size_t l = slash ? (size_t)(slash - p) : 0;
+        if (!slash || (l && !(l == 9 && !strncasecmp(p, "localhost", 9)) && !(l == strlen(host) && !strncasecmp(p, host, l))))
+            return false;
+        p = slash;
+    }
+    if (*p != '/') return false;
+    size_t j = 0;
+    for (; *p && j + 1 < n; p++)
+        if (*p == '%' && isxdigit((unsigned char)p[1]) && isxdigit((unsigned char)p[2])) {
+            char hex[3] = { p[1], p[2], 0 };
+            out[j++] = (char)strtol(hex, NULL, 16);
+            p += 2;
+        } else
+            out[j++] = *p;
+    out[j] = 0;
+    return true;
+}
+
+static void offer_files(char *const *paths, int n, bool cut)
+{
+    char *uris = NULL, *gnome = NULL, *text = NULL;
+    size_t nu = 0, ng = 0, nt = 0;
+    FILE *u = open_memstream(&uris, &nu), *g = open_memstream(&gnome, &ng), *t = open_memstream(&text, &nt);
+    if (u && g && t) {
+        fputs(cut ? "cut" : "copy", g);
+        for (int i = 0; i < n; i++) {
+            fputc('\n', g);
+            put_uri(g, paths[i]);
+            put_uri(u, paths[i]);
+            fputs("\r\n", u);
+            fprintf(t, "%s%s", i ? "\n" : "", paths[i]);
+        }
+    }
+    if (u) fclose(u);
+    if (g) fclose(g);
+    if (t) fclose(t);
+    if (uris && gnome && text) {
+        WlData d[] = { { URI_LIST, uris, nu },  { GNOME_FILES, gnome, ng }, { KDE_CUT, cut ? "1" : "0", 1 },
+                       { OUR_FILES_MIME, "1", 1 }, { "text/plain;charset=utf-8", text, nt },
+                       { "text/plain", text, nt }, { "UTF8_STRING", text, nt } };
+        wl_copy_data(d, 7);
+    }
+    free(uris);
+    free(gnome);
+    free(text);
+}
+
 void fileclip_set(char *const *paths, int n, bool cut)
 {
+    offer_files(paths, n, cut);
     char path[600], tmp[620];
     if (!clip_path(path, sizeof path)) return;
     snprintf(tmp, sizeof tmp, "%s.%d", path, (int)getpid());
@@ -97,6 +171,38 @@ void fileclip_clear(void)
     stamp = -1;
 }
 
+int fileclip_paste(char *const **paths, bool *cut)
+{
+    static char *list[MAX_CLIP];
+    static int n;
+    const char *type = wl_paste_offers(GNOME_FILES) ? GNOME_FILES : wl_paste_offers(URI_LIST) ? URI_LIST : NULL;
+    if (!type) // something else copied since is what the clipboard holds now
+        return wl_clipboard_empty() ? fileclip_get(paths, cut) : 0;
+    while (n) free(list[--n]);
+    bool gnome = !strcmp(type, GNOME_FILES), move = false;
+    char *data = wl_paste_data(type, NULL), *save = NULL;
+    if (data && !gnome) {
+        char *kde = wl_paste_data(KDE_CUT, NULL);
+        move = kde && kde[0] == '1';
+        free(kde);
+    }
+    for (char *line = data ? strtok_r(data, "\r\n", &save) : NULL; line && n < MAX_CLIP; line = strtok_r(NULL, "\r\n", &save)) {
+        char path[4096];
+        if (gnome && !strcmp(line, "cut")) move = true;
+        else if (uri_path(line, path, sizeof path)) list[n++] = strdup(path); // "copy", comments and links skip
+    }
+    free(data);
+    if (paths) *paths = list;
+    if (cut) *cut = move;
+    return n;
+}
+
+bool fileclip_ready(void)
+{
+    if (wl_paste_offers(GNOME_FILES) || wl_paste_offers(URI_LIST)) return true;
+    return wl_clipboard_empty() && fileclip_get(NULL, NULL) > 0;
+}
+
 void unique_name(char *out, size_t n, const char *dir, const char *name, const char *tag)
 {
     const char *slash = !strcmp(dir, "/") ? "" : "/";
@@ -112,7 +218,7 @@ void unique_name(char *out, size_t n, const char *dir, const char *name, const c
     }
 }
 
-int file_transfer(const char *src, const char *dir, bool move)
+int file_transfer(const char *src, const char *dir, bool move, char *to, size_t n)
 {
     const char *base = strrchr(src, '/');
     base = base ? base + 1 : src;
@@ -120,8 +226,10 @@ int file_transfer(const char *src, const char *dir, bool move)
     if (!strncmp(dir, src, l) && (dir[l] == '/' || !dir[l])) return -1;
     char same[1600], dest[1600];
     snprintf(same, sizeof same, "%s%s%s", dir, !strcmp(dir, "/") ? "" : "/", base);
+    if (to) str_copy(to, n, same);
     if (move && !strcmp(same, src)) return 0;
     unique_name(dest, sizeof dest, dir, base, "Copy");
+    if (to) str_copy(to, n, dest);
     if (move && rename(src, dest) == 0) return 1;
     // Copies, and moves to another drive, run in the background.
     char qs[1700], qd[1700], cmd[3500];

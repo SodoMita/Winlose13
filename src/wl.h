@@ -4,6 +4,7 @@
 #define WINLOSE_WL_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <poll.h>
 #include <wayland-client.h>
@@ -123,10 +124,22 @@ extern void (*wl_layout_hook)(void); // the active layout changed
 
 void wl_set_cursor(const char *name);
 void wl_set_frame_cursor(const char *name); // overrides it; NULL gives it back
+// The clipboard. Reading needs keyboard focus, as any Wayland client does.
+typedef struct {
+    const char *mime;
+    const void *data;
+    size_t len;
+} WlData;
 void wl_copy(const char *text);
-char *wl_paste(void);                        // caller frees
-// Text to paste without asking the compositor (the shell's clipboard history), or NULL.
-extern char *(*wl_paste_hook)(void);
+void wl_copy_data(const WlData *data, int n); // several types of the same thing
+void wl_copy_clear(void);
+bool wl_clipboard_empty(void);
+bool wl_paste_offers(const char *mime);
+char *wl_paste_data(const char *mime, size_t *len); // caller frees; NUL terminated; NULL if not offered
+char *wl_paste(void);                               // the text; caller frees
+// Set by the shell, whose clipboard history can hold the selection itself:
+// -1 if it does not, else whether it has `mime`, with the data.
+extern int (*wl_paste_hook)(const char *mime, const char **data, size_t *len);
 int wl_outputs(struct wl_output **out, int max);
 const char *wl_output_describe(int index, int *w, int *h, int *hz, int *scale);
 extern void (*wl_output_added_hook)(struct wl_output *output);

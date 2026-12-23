@@ -253,6 +253,7 @@ static int current_minute(void)
 
 int main(int argc, char **argv)
 {
+    env_setup();
     if (argc > 1) {
         char line[1200] = "";
         for (int i = 1; i < argc; i++) {

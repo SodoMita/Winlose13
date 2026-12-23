@@ -23,6 +23,8 @@ const char *xdg_state_home(void);
 const char *user_dir(const char *key);   // "DESKTOP", "DOCUMENTS", "DOWNLOAD", "PICTURES", "MUSIC", "VIDEOS"
 const char *asset_dir(void);
 const char *exe_dir(void);
+// Finds our own and the user's apps without a system-wide install. Call first.
+void env_setup(void);
 void mkdir_p(const char *path);
 // Replacing a file so that a crash never leaves half of it: write to what
 // begin returns, then end it. `target` holds the path to replace.
