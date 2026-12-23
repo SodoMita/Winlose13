@@ -15,9 +15,9 @@
 #include "../util.h"
 #include "../wl.h"
 
-/* ---- windows (wlr-foreign-toplevel-management) ---- */
+/* ---- windows (toplevel management) ---- */
 typedef struct Toplevel {
-    struct zwlr_foreign_toplevel_handle_v1 *handle;
+    void *handle; // backend handle: foreign-toplevel handle or X11 Window id
     char title[256];
     char app_id[128];
     bool maximized, minimized, activated, fullscreen, ready;
@@ -28,12 +28,15 @@ typedef struct Toplevel {
 
 extern Toplevel *toplevels;
 void toplevel_bind(struct wl_registry *reg, uint32_t name, const char *iface, uint32_t ver);
+void toplevel_init_x11(void);
+void toplevel_tick(void);
 void toplevel_activate(Toplevel *t);
 void toplevel_minimize(Toplevel *t);
 void toplevel_close(Toplevel *t);
 Toplevel *toplevel_by_uid(int uid);
 Toplevel *toplevel_last_focused(void);
 bool toplevel_fullscreen_focused(void);
+bool toplevel_fullscreen_on_output(struct wl_output *output);
 void toplevel_show_desktop(void);
 void toplevel_minimize_active(void);
 void toplevel_minimize_all(void);
@@ -45,6 +48,24 @@ void wallpaper_load(int screen_w, int screen_h, int scale);
 void wallpaper_draw(int width, int height);
 float wallpaper_luma(void); // 0..1 brightness behind the desktop icons
 extern int screen_width, screen_height;   // logical size of the primary output
+
+// Output helpers (multi-display).
+typedef struct {
+    struct wl_output *handle;
+    int x, y, w, h, scale;
+    bool primary;
+    char name[64];
+} ShellOutput;
+int shell_outputs(ShellOutput *out, int max);
+bool shell_output_at(int px, int py, ShellOutput *out); // output containing point (global logical coords)
+bool shell_output_primary(ShellOutput *out);
+bool shell_output_for(struct wl_output *handle, ShellOutput *out);
+void shell_set_active_output(struct wl_output *handle);
+struct wl_output *shell_active_output(void);
+bool shell_active_output_info(ShellOutput *out);
+void shell_note_launch(void);
+bool shell_launch_output_info(ShellOutput *out);
+void shell_consume_launch(void);
 
 /* ---- desktop ---- */
 void desktop_add_output(struct wl_output *output);
@@ -60,6 +81,8 @@ void desktop_tick(void);    // notices changes in ~/Desktop
 void taskbar_init(void);
 void taskbar_redraw(void);
 void taskbar_recreate(void);
+void taskbar_add_output(struct wl_output *output);
+void taskbar_remove_output(struct wl_output *output);
 void taskbar_activate(int n);             // Win+n: the n-th taskbar app, from 1
 void taskbar_new_window(int n);           // Win+Shift+n
 void taskbar_quicklink(void);             // the Win+X menu
@@ -119,6 +142,9 @@ void popup_redraw(void);
 void popup_focus_hide(void);              // drop the keyboard focus ring
 bool popup_focus(int *id, int *arg);      // what it is on, if shown
 void popup_focus_set(int id, int arg);
+void popup_fit_rect(Rectangle r); // shrink positioned popup surface to this output-local rect
+struct wl_output *popup_output_handle(void);
+void popup_open_on(PopupKind kind, struct wl_output *output);
 
 /* ---- menus ---- */
 typedef void (*MenuAction)(int id);
@@ -227,5 +253,40 @@ void shell_command(const char *line);
 void shell_launch(const char *id);
 void shell_open_path(const char *path);
 void theme_write_labwc(void);
+
+
+/* ---- X11 shell implementations (selected at runtime) ---- */
+void x11_toplevel_init(void);
+void x11_toplevel_tick(void);
+void x11_toplevel_activate(Toplevel *t);
+void x11_toplevel_minimize(Toplevel *t);
+void x11_toplevel_close(Toplevel *t);
+Toplevel *x11_toplevel_by_uid(int uid);
+Toplevel *x11_toplevel_last_focused(void);
+bool x11_toplevel_fullscreen_focused(void);
+bool x11_toplevel_fullscreen_on_output(struct wl_output *output);
+void x11_toplevel_restore_all(void);
+void x11_toplevel_minimize_active(void);
+void x11_toplevel_minimize_all(void);
+void x11_toplevel_minimize_others(void);
+void x11_toplevel_show_desktop(void);
+void x11_keys_type(char letter, bool ctrl, bool shift, bool super, bool alt);
+void x11_snap_apply(int zone, int uid);
+bool x11_snap_pending(void);
+void x11_snap_tick(void);
+void x11_snap_layout(int uid, int l, int k);
+void x11_open_snap(void);
+void x11_draw_snap(Win *w, Ui *u, float t);
+void x11_click_snap(Ui *u, const Hit *h, const Event *e);
+bool x11_key_snap(const Event *e);
+void x11_clipboard_init(void);
+int x11_clipboard_fd(void);
+void x11_clipboard_pump(void);
+bool x11_clipboard_pending(void);
+void x11_clipboard_tick(void);
+void x11_open_clipboard(void);
+void x11_draw_clipboard(Win *w, Ui *u, float t);
+void x11_click_clipboard(Ui *u, const Hit *h, const Event *e);
+bool x11_key_clipboard(const Event *e);
 
 #endif

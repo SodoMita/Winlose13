@@ -23,15 +23,25 @@ typedef struct {
     float x;
 } Entry;
 
-static Win *bar;
-static Ui ui;
+typedef struct Bar {
+    Win *win;
+    Ui ui;
+    Rectangle islands[3];
+    int nislands;
+    struct wl_output *output;
+    bool hidden;
+    struct Bar *next;
+} Bar;
+static Bar *bars, *cur;
+#define bar (cur->win)
+#define ui (cur->ui)
+#define islands (cur->islands)
+#define nislands (cur->nislands)
 static Entry entries[MAX_ENTRIES];
 static int nentries;
 static int nshown; // entries on the bar; the rest are behind the overflow button
 static int menu_entry = -1;
 static char menu_app[128];
-static Rectangle islands[3];
-static int nislands;
 
 static char order[MAX_ENTRIES * 2][128]; // the buttons as the user arranged them
 static int norder;
@@ -177,8 +187,15 @@ static void save_order(void)
     }
 }
 
+static int last_hover_id, last_hover_arg;
+static double hover_since;
+
 static void hover_preview(void)
 {
+    if (ui.hover_id != last_hover_id || ui.hover_arg != last_hover_arg) {
+        last_hover_id = ui.hover_id; last_hover_arg = ui.hover_arg;
+        hover_since = now_s();
+    }
     int i = ui.hover_id == TB_APP && ui.hover_arg < nentries ? ui.hover_arg : -1;
     if (i >= 0 && strcmp(entries[i].key, clicked)) clicked[0] = 0;
     else if (i < 0) clicked[0] = 0;
@@ -189,7 +206,7 @@ static void hover_preview(void)
         preview_off();
 }
 
-void taskbar_redraw(void) { win_redraw(bar); }
+void taskbar_redraw(void) { for (Bar *b = bars; b; b = b->next) if (b->win) win_redraw(b->win); }
 
 static bool popup_is(PopupKind k) { return popup_kind() == k; }
 
@@ -428,7 +445,7 @@ static void measure(const BarLayout *l, float height, float *widgets, float *cen
 
 static BarLayout fit_bar(float width, float height, float *widgets, float *center, float *right)
 {
-    BarLayout l = { .search = cfg.show_search ? 2 : 0, .widgets = cfg.show_widgets ? 2 : 0, .bw = BTN_W,
+    BarLayout l = { .search = cfg.show_search ? 1 : 0, .widgets = cfg.show_widgets ? 2 : 0, .bw = BTN_W,
                     .date = true, .taskview = cfg.show_taskview, .napps = nentries };
     for (int step = 0;; step++) {
         measure(&l, height, widgets, center, right);
@@ -521,10 +538,20 @@ static const char *tooltip_text(const BarLayout *l)
 
 static void bar_draw(Win *w)
 {
+    cur = w->user;
+    if (toplevel_fullscreen_on_output(cur ? cur->output : NULL)) {
+        Rectangle none = {0,0,0,0};
+        win_input_region(w, &none, 0);
+        w->shape_age = 0; /* shape once to empty/invisible */
+        return;
+    }
     collect();
     ui_reset(&ui);
     float W = (float)w->width, H = (float)w->height;
-    gfx_set_origin(0, (float)(screen_height - w->height));
+    ShellOutput out;
+    float sh = screen_height;
+    if (cur && shell_output_for(cur->output, &out)) sh = (float)out.h;
+    gfx_set_origin(0, sh - H);
     bool floating = cfg.floating_taskbar;
     float ih = floating ? 50 : TASKBAR_H, iy = H - ih - (floating ? 8 : 0);
     float ww, cw, rw;
@@ -591,7 +618,8 @@ static void bar_draw(Win *w)
     if (popup_kind() == POP_NONE && !ui.pressing && !previews && !preview_visible()) {
         const Hit *h = ui_hit_of(&ui, ui.hover_id, ui.hover_arg);
         const char *tip = h ? tooltip_text(&l) : NULL;
-        if (tip) {
+        double age = now_s() - hover_since;
+        if (tip && age < 2.5) {
             float tx = ui.hover_id == TB_WIDGETS ? 0 : ui.hover_id == TB_DESKTOP ? W : h->r.x + h->r.width / 2;
             tooltip(tip, tx, iy);
         }
@@ -609,7 +637,7 @@ static int by_focus(int uid)
 static void activate_entry(Entry *en)
 {
     if (!en->nwin) {
-        if (en->app) apps_launch(en->app);
+        if (en->app) { shell_note_launch(); apps_launch(en->app); }
         return;
     }
     int active = -1;
@@ -680,7 +708,7 @@ static void menu_action(int id)
         }
         break;
     case M_NEW:
-        if (en && en->app) apps_launch(en->app);
+        if (en && en->app) { shell_note_launch(); apps_launch(en->app); }
         break;
     case M_CLOSE:
         if (en)
@@ -769,7 +797,8 @@ static void quicklink_at(float x)
 void taskbar_quicklink(void)
 {
     popup_close();
-    const Hit *h = bar ? ui_hit_of(&ui, TB_START, 0) : NULL;
+    if (!cur) cur = bars;
+    const Hit *h = (cur && cur->win) ? ui_hit_of(&ui, TB_START, 0) : NULL;
     quicklink_at(h ? h->r.x : 8);
 }
 
@@ -787,15 +816,26 @@ void taskbar_new_window(int n)
     collect();
     if (n < 1 || n > nentries || !entries[n - 1].app) return;
     popup_close();
+    shell_note_launch();
     apps_launch(entries[n - 1].app);
 }
 
 static void bar_event(Win *w, const Event *e)
 {
+    cur = w->user;
+    shell_set_active_output(cur ? cur->output : NULL);
     if (e->type == EV_CONFIGURE) return;
+    if (e->type == EV_KEY && (e->sym == 0xffeb || e->sym == 0xffec)) {
+        popup_toggle(POP_START);
+        win_redraw(w);
+        return;
+    }
     if (e->type == EV_CLOSE) {
+        for (Bar **pp = &bars; *pp; pp = &(*pp)->next)
+            if (*pp == cur) { *pp = cur->next; break; }
         win_destroy(w);
-        bar = NULL;
+        free(cur);
+        cur = bars;
         return;
     }
     if (e->type == EV_SCROLL && e->scroll && ui.hover_id == TB_TRAY && sys.has_volume) {
@@ -827,6 +867,12 @@ static void bar_event(Win *w, const Event *e)
         }
     }
     if (e->type == EV_ENTER || e->type == EV_MOTION || e->type == EV_LEAVE) hover_preview();
+    if ((e->type == EV_ENTER || e->type == EV_MOTION) && h.id == TB_SEARCH && popup_kind() != POP_SEARCH) {
+        preview_hide();
+        popup_open(POP_SEARCH);
+        win_redraw(w);
+        return;
+    }
     if (r == UI_NONE) return;
     win_redraw(w);
     if (r == UI_PRESS || r == UI_CONTEXT) {
@@ -879,8 +925,13 @@ static void bar_event(Win *w, const Event *e)
     }
 }
 
-void taskbar_init(void)
+static void taskbar_create_for(struct wl_output *output)
 {
+    Bar *b = calloc(1, sizeof *b);
+    b->output = output;
+    b->next = bars;
+    bars = b;
+    cur = b;
     LayerDesc d = {
         .ns = "winlose-taskbar",
         .layer = ZWLR_LAYER_SHELL_V1_LAYER_TOP,
@@ -888,18 +939,55 @@ void taskbar_init(void)
                   ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT,
         .height = TASKBAR_SURFACE_H,
         .exclusive_zone = TASKBAR_ZONE,
+        .output = output,
     };
-    bar = win_layer(&d);
-    if (!bar) return;
+    b->win = win_layer(&d);
+    if (!b->win) { bars = b->next; free(b); cur = bars; return; }
+    b->win->user = b;
+    b->win->draw = bar_draw;
+    b->win->event = bar_event;
+}
+
+void taskbar_init(void)
+{
+    ShellOutput outs[16];
+    int n = shell_outputs(outs, 16);
+    if (n <= 0) {
+        taskbar_create_for(NULL);
+    } else {
+        for (int i = n - 1; i >= 0; i--) taskbar_create_for(outs[i].handle);
+    }
     wl_layout_hook = taskbar_redraw;
-    bar->draw = bar_draw;
-    bar->event = bar_event;
 }
 
 void taskbar_recreate(void)
 {
-    if (bar) win_destroy(bar);
-    bar = NULL;
-    memset(&ui, 0, sizeof ui);
+    while (bars) {
+        Bar *next = bars->next;
+        if (bars->win) win_destroy(bars->win);
+        free(bars);
+        bars = next;
+    }
+    cur = NULL;
     taskbar_init();
+}
+
+void taskbar_add_output(struct wl_output *output)
+{
+    for (Bar *b = bars; b; b = b->next) if (b->output == output) return;
+    taskbar_create_for(output);
+}
+
+void taskbar_remove_output(struct wl_output *output)
+{
+    for (Bar **pp = &bars; *pp; pp = &(*pp)->next) {
+        if ((*pp)->output == output) {
+            Bar *b = *pp;
+            *pp = b->next;
+            if (b->win) win_destroy(b->win);
+            if (cur == b) cur = bars;
+            free(b);
+            return;
+        }
+    }
 }

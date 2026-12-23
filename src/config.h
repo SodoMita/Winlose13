@@ -16,6 +16,7 @@ typedef struct {
     bool clock24;
     bool dnd;
     bool night_light;
+    bool volume_boost;          // allow volume above 100%
     char pinned[1024];          // comma separated desktop ids
     char start_pinned[2048];    // the same for Start, or "auto"
     char start_view[16];        // Start's All apps: "category", "grid" or "list"

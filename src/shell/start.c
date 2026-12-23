@@ -22,7 +22,7 @@
 
 // Ids from 100 up are reached with the keyboard.
 enum {
-    ID_PIN = 200, ID_SHOWALL, ID_MORE, ID_RECENT, ID_VIEW, ID_CAT, ID_LETTER, ID_ALLAPP, ID_MOST, ID_TOP, ID_USER,
+    ID_PIN = 200, ID_SHOWALL, ID_MORE, ID_RECENT, ID_VIEW, ID_CAT, ID_LETTER, ID_ALLAPP, ID_MOST, ID_TOP, ID_HISTORY, ID_USER,
     ID_PLACE, ID_POWER, ID_FOLDERAPP, ID_KID, ID_NAME, ID_JUMP, ID_BACK, ID_RESULT, ID_TAB, ID_ACTION, ID_PHONE,
     ID_PHONEACT, ID_LINK,
 };
@@ -1023,6 +1023,7 @@ void start_init(void) { scan_files(); } // so that the first opening has them
 static void launch(const App *a)
 {
     popup_close();
+    shell_note_launch();
     apps_launch(a);
 }
 
@@ -1957,8 +1958,26 @@ static void view_top(Ui *u, float width, float height)
         for (int k = 0; k < n; k++) again |= top[k] == index;
         if (!again) top[n++] = index;
     }
-    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(height) } },
-                   .clip = { .vertical = true } }) {
+    CLAY(CLAY_ID("start-page"), { .layout = { .layoutDirection = TTB, .sizing = { GROW, FIXED(height) } },
+                                    .clip = { .vertical = true, .childOffset = { 0, -roundf(page_scroll.pos) } } }) {
+        if (search_mode && npicks > 0) {
+            lay_space(FIXED(0), FIXED(4));
+            section(u, "Recent searches", NULL, 0, NULL);
+            CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT }, .padding = { PAD - 8, PAD - 8, 0, 0 },
+                                       .childGap = 2 } }) {
+                int shown = npicks < 4 ? npicks : 4;
+                for (int i = 0; i < shown; i++) {
+                    CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(38) }, .padding = { 8, 8, 0, 0 }, .childGap = 12,
+                                               .childAlignment.y = CENTER_Y },
+                                   .custom = lay_decor((Decor){ .radius = 6, .hit = ID_HISTORY, .arg = i,
+                                                                .fill = ui_hot(u, ID_HISTORY, i) ? T.card_hover : BLANK }) }) {
+                        lay_glyph("search", 16, T.text2);
+                        lay_label(FW_REGULAR, 13.5f, T.text, picks[i].query);
+                    }
+                }
+            }
+            lay_space(FIXED(0), FIXED(10));
+        }
         lay_space(FIXED(0), FIXED(4));
         section(u, "Top apps", NULL, 0, NULL);
         CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { GROW, FIT }, .padding = { PAD - 8, PAD - 8, 0, 0 },
@@ -2147,15 +2166,14 @@ static void result_list(Ui *u, float width, float height)
 {
     float left = preview ? floorf(width * 0.46f) : width;
     CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(height - 48) } } }) {
-        CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(left), FIXED(height - 48) },
-                                   .padding = { PAD - 14, preview ? 8 : PAD - 14, 4, 8 }, .childGap = 2 },
-                       .clip = { .vertical = true } }) {
+        CLAY(CLAY_ID("start-page"), { .layout = { .layoutDirection = TTB, .sizing = { FIXED(left), FIXED(height - 48) },
+                                       .padding = { PAD - 14, preview ? 8 : PAD - 14, 4, 8 }, .childGap = 2 },
+                           .clip = { .vertical = true, .childOffset = { 0, -roundf(page_scroll.pos) } } }) {
             float w = left - (PAD - 14) - (preview ? 8 : PAD - 14), y = 0;
             int grp = -1;
             for (int i = 0; i < nresults; i++) {
                 float h = i == 0 ? 58 : 38;
                 bool title = results[i].group != grp;
-                if (y + h + (title ? 30 : 0) > height - 60) break;
                 if (title) {
                     grp = results[i].group;
                     CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(28) }, .padding = { 14, 0, 0, 0 },
@@ -2521,17 +2539,18 @@ static bool drag_scroll(void)
 
 static void draw_start(Win *w, Ui *u, float t)
 {
-    float W = (float)w->width, H = (float)w->height;
+    float W = (float)win_view_w(w), H = (float)win_view_h(w);
     surface_h = H;
     large = !strcmp(cfg.start_size, "large") ||
             (strcmp(cfg.start_size, "small") && screen_width >= 1440 && screen_height >= 900);
-    float pw = fminf(large ? 850 : 660, W - 16), ph = fminf(search_mode ? 700 : 840, H - 24);
+    float pw = fminf(search_mode ? 460 : (large ? 850 : 660), W - 16),
+          ph = fminf(search_mode ? 420 : 840, H - 24);
     bool typed = query.text[0] != 0, home = !typed && !search_mode;
-    bool linked = phone_here && cfg.start_phone, side = linked && phone_open && home;
+    bool linked = !search_mode && phone_here && cfg.start_phone, side = linked && phone_open && home;
     float sw = side ? PHONE_W + 8 : 0;
     if (side && pw + sw > W - 16) pw = fmaxf(420, W - 16 - sw);
-    float x = cfg.center_taskbar ? roundf((W - pw - sw) / 2) : 12;
-    float y = H - ph - 12 + (1 - t) * 40;
+    float x = cfg.center_taskbar ? roundf((W - pw - sw) / 2) : 8;
+    float y = H - TASKBAR_ZONE - ph - 8 + (1 - t) * 40;
     float body_h = ph - 77 - (home ? FOOTER_H : 0);
     panel = (Rectangle){ x, y, pw + sw, ph };
 
@@ -2582,15 +2601,15 @@ static void draw_start(Win *w, Ui *u, float t)
         for (int i = 0; i < at; i++)
             if (u->hits[i].id >= 100) u->hits[i].id = ID_UNDER;
     }
-    if (home) {
+    {
         Clay_ScrollContainerData list = Clay_GetScrollContainerData(CLAY_ID("start-page"));
         if (list.found) {
             scroll_max = fmaxf(0, list.contentDimensions.height - list.scrollContainerDimensions.height);
             if (page_scroll.pos > scroll_max) scroll_jump(&page_scroll, scroll_max), moving = true;
-            if (!overlay) scrollbar(u);
+            if (!overlay && (home || search_mode || typed)) scrollbar(u);
         }
-        tooltip(u, W, H);
     }
+    if (home) tooltip(u, W, H);
     static float drawn_at;
     if (drawn_at != page_scroll.pos + over_scroll.pos && !drag.active) { // the page moved under a still pointer
         drawn_at = page_scroll.pos + over_scroll.pos;
@@ -2598,6 +2617,7 @@ static void draw_start(Win *w, Ui *u, float t)
         int id = h ? h->id : 0, arg = h ? h->arg : 0;
         if (id != u->hover_id || arg != u->hover_arg) u->hover_id = id, u->hover_arg = arg, moving = true;
     }
+    popup_fit_rect((Rectangle){ x - 20, y - 24, pw + sw + 40, ph + 48 });
     if (moving) win_redraw(w);
 }
 
@@ -2632,6 +2652,7 @@ static void open_start(void)
     memset(&drag, 0, sizeof drag);
     phone_here = cfg.start_phone && phone_available();
     if (phone_here) phone_refresh();
+    if (search_mode) popup_focus_set(ID_QUERY, 0);
 }
 
 void start_tick(void)
@@ -2655,6 +2676,15 @@ static void click_start(Ui *u, const Hit *h, const Event *e)
         break;
     case ID_NAME:
         if (!naming) start_naming();
+        break;
+    case ID_HISTORY:
+        if (h->arg >= 0 && h->arg < npicks) {
+            tf_set(&query, picks[h->arg].query);
+            category = group = -1;
+            index_open = false;
+            popup_focus_hide();
+            search();
+        }
         break;
     case ID_TOP:
     case ID_ALLAPP:
@@ -2910,6 +2940,7 @@ static bool key_start(const Event *e)
         category = group = -1;
         index_open = false;
         popup_focus_hide();
+        scroll_jump(&page_scroll, 0);
         search();
     }
     return used;
@@ -2921,7 +2952,7 @@ static void scroll_start(const Event *e)
         scroll_event(&over_scroll, e, over_max);
         return;
     }
-    if (query.text[0] || search_mode || index_open) return;
+    if (index_open) return;
     scroll_event(&page_scroll, e, scroll_max);
 }
 
@@ -3016,10 +3047,15 @@ static void drag_start(const Hit *h, const Event *e)
         scroll_jump(&page_scroll, page_scroll.pos); // a press stops coasting
         if (h->id == ID_SCROLLBAR) {
             float y, height;
-            thumb(lay_rect(CLAY_ID("start-page")), &y, &height);
+            Rectangle v = lay_rect(CLAY_ID("start-page"));
+            thumb(v, &y, &height);
             drag.kind = D_BAR;
             drag.active = true;
-            drag.grab = e->y >= y && e->y < y + height ? e->y - y : height / 2;
+            drag.grab = (e->y >= y && e->y < y + height) ? (e->y - y) : height / 2;
+            if (!(e->y >= y && e->y < y + height) && (v.height - height) > 0 && scroll_max > 0) {
+                float to = (e->y - drag.grab - v.y) / (v.height - height) * scroll_max;
+                scroll_jump(&page_scroll, fmaxf(0, fminf(to, scroll_max)));
+            }
         } else if (search_mode || query.text[0] || naming) {
             return;
         } else if (h->id == ID_PIN && h->arg < nshown && page == PAGE_HOME) {
@@ -3049,8 +3085,11 @@ static void drag_start(const Hit *h, const Event *e)
         Rectangle v = lay_rect(CLAY_ID("start-page"));
         float y, height;
         thumb(v, &y, &height);
-        float to = (e->y - drag.grab - v.y) / (v.height - height) * scroll_max;
-        scroll_jump(&page_scroll, fmaxf(0, fminf(to, scroll_max)));
+        float denom = v.height - height;
+        if (denom > 0 && scroll_max > 0) {
+            float to = (e->y - drag.grab - v.y) / denom * scroll_max;
+            scroll_jump(&page_scroll, fmaxf(0, fminf(to, scroll_max)));
+        }
         return;
     }
     if (!drag.active && fabsf(e->x - drag.x0) + fabsf(e->y - drag.y0) > 8) {

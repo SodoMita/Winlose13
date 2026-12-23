@@ -169,7 +169,11 @@ void ui_slider(Ui *u, Rectangle r, int id, int arg, float value, bool enabled)
 float ui_slider_value(Rectangle r, float x)
 {
     float v = (x - r.x - 10) / (r.width - 20);
-    return v < 0 ? 0 : v > 1 ? 1 : v;
+    if (v < 0.005f) v = 0;
+    if (v > 0.995f) v = 1;
+    if (v < 0) v = 0;
+    if (v > 1) v = 1;
+    return v;
 }
 
 void ui_scrollbar(Rectangle view, float content_h, float scroll)

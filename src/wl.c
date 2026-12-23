@@ -8,22 +8,27 @@
 #include <sys/mman.h>
 #include <unistd.h>
 
+#include <wayland-client.h>
+#include <wayland-egl.h>
 #include <wayland-cursor.h>
 #include <xkbcommon/xkbcommon.h>
 
 #include "raylib.h"
 #include "rlgl.h"
 #include "wl.h"
+#include "backend_internal.h"
 #include "csd.h"
 #include "gfx.h"
 #include "util.h"
 #include "xdg-shell-client-protocol.h"
 #include "xdg-decoration-unstable-v1-client-protocol.h"
+#include "wlr-layer-shell-unstable-v1-client-protocol.h"
+#include "wlr-foreign-toplevel-management-unstable-v1-client-protocol.h"
+#include "virtual-keyboard-unstable-v1-client-protocol.h"
+#include "wlr-data-control-unstable-v1-client-protocol.h"
 
 struct wl_display *g_display;
 struct wl_seat *g_seat;
-void (*wl_output_added_hook)(struct wl_output *output);
-void (*wl_output_changed_hook)(void);
 
 static struct wl_compositor *compositor;
 static struct wl_shm *shm;
@@ -64,7 +69,6 @@ static uint32_t cur_mods;
 static uint32_t kb_group;
 static char layout_name[96], layout_code[16];
 static int layout_count;
-void (*wl_layout_hook)(void);
 
 static int repeat_rate = 30, repeat_delay = 450;
 static Event repeat_event;
@@ -84,7 +88,7 @@ static EGLConfig egl_cfg;
 typedef struct Output {
     struct wl_output *o;
     uint32_t name;
-    int w, h, hz, scale, transform; // w, h: the mode, before rotation
+    int x, y, w, h, hz, scale, transform; // w, h: the mode, before rotation
     char model[64];
     struct Output *next;
 } Output;
@@ -105,6 +109,9 @@ static void pointer_emit(Win *w, const Event *e)
     } else if (w->popup && t.type != EV_LEAVE) {
         t.x -= (float)w->margin;
         t.y -= (float)w->margin;
+    } else if (w->view_w > 0 && t.type != EV_LEAVE) {
+        t.x += (float)w->view_x;
+        t.y += (float)w->view_y;
     }
     emit(w, &t);
 }
@@ -115,6 +122,8 @@ static void output_geometry(void *d, struct wl_output *o, int32_t x, int32_t y, 
                             int32_t subpixel, const char *make, const char *model, int32_t transform)
 {
     Output *out = d;
+    out->x = x;
+    out->y = y;
     out->transform = transform;
     const char *mk = make && strcmp(make, "Unknown") ? make : "";
     const char *md = model && strcmp(model, "Unknown") ? model : "";
@@ -139,14 +148,14 @@ static const struct wl_output_listener output_listener = {
     .geometry = output_geometry, .mode = output_mode, .done = output_done, .scale = output_scale,
 };
 
-int wl_outputs(struct wl_output **out, int max)
+int wayland_outputs(struct wl_output **out, int max)
 {
     int n = 0;
     for (Output *o = outputs; o && n < max; o = o->next) out[n++] = o->o;
     return n;
 }
 
-const char *wl_output_describe(int index, int *w, int *h, int *hz, int *scale)
+const char *wayland_output_describe(int index, int *w, int *h, int *hz, int *scale)
 {
     Output *o = outputs;
     while (o && index-- > 0) o = o->next;
@@ -157,6 +166,41 @@ const char *wl_output_describe(int index, int *w, int *h, int *hz, int *scale)
     *hz = o->hz;
     *scale = o->scale;
     return o->model;
+}
+
+static void fill_output_info(const Output *o, bool primary, WlOutputInfo *out)
+{
+    memset(out, 0, sizeof *out);
+    out->handle = o->o;
+    out->x = o->x;
+    out->y = o->y;
+    bool sideways = o->transform & 1;
+    int scale = o->scale > 0 ? o->scale : 1;
+    out->width = (sideways ? o->h : o->w) / scale;
+    out->height = (sideways ? o->w : o->h) / scale;
+    out->scale = scale;
+    out->refresh = o->hz;
+    out->primary = primary;
+    str_copy(out->name, sizeof out->name, o->model[0] ? o->model : "Wayland");
+}
+
+int wayland_output_list(WlOutputInfo *out, int max)
+{
+    int n = 0;
+    for (Output *o = outputs; o && n < max; o = o->next, n++)
+        fill_output_info(o, n == 0, &out[n]);
+    return n;
+}
+
+bool wayland_output_info(struct wl_output *handle, WlOutputInfo *out)
+{
+    if (!handle || !out) return false;
+    for (Output *o = outputs; o; o = o->next)
+        if (o->o == handle) {
+            fill_output_info(o, o == outputs, out);
+            return true;
+        }
+    return false;
 }
 
 /* ---------------------------------------------------------------- cursor */
@@ -178,14 +222,14 @@ static void apply_cursor(void)
     wl_surface_commit(cursor_surface);
 }
 
-void wl_set_cursor(const char *name)
+void wayland_set_cursor(const char *name)
 {
     if (!strcmp(cursor_name, name)) return;
     str_copy(cursor_name, sizeof cursor_name, name);
     apply_cursor();
 }
 
-void wl_set_frame_cursor(const char *name)
+void wayland_set_frame_cursor(const char *name)
 {
     if (frame_cursor == name) return; // callers pass literals
     frame_cursor = name;
@@ -329,12 +373,12 @@ static void layout_update(void)
     if (wl_layout_hook) wl_layout_hook();
 }
 
-const char *wl_layout_name(void) { return layout_name; }
-const char *wl_layout_code(void) { return layout_code; }
-int wl_layout_count(void) { return layout_count; }
-int wl_layout_group(void) { return (int)kb_group; }
+const char *wayland_layout_name(void) { return layout_name; }
+const char *wayland_layout_code(void) { return layout_code; }
+int wayland_layout_count(void) { return layout_count; }
+int wayland_layout_group(void) { return (int)kb_group; }
 
-void wl_layout_languages(char *out, size_t n)
+void wayland_layout_languages(char *out, size_t n)
 {
     // Looked up in evdev.xml again only when the layouts change.
     static char names[512], codes[64];
@@ -370,7 +414,7 @@ static unsigned key_char(xkb_keycode_t key, xkb_layout_index_t layout, xkb_level
     return xkb_keysym_to_utf32(syms[0]);
 }
 
-bool wl_relayout(const char *in, int from, int to, char *out, size_t n)
+bool wayland_relayout(const char *in, int from, int to, char *out, size_t n)
 {
     if (!xkb_map || from == to) return false;
     size_t j = 0;
@@ -608,7 +652,7 @@ static void forget_own(void)
     nown = 0;
 }
 
-void wl_copy_data(const WlData *data, int n)
+void wayland_copy_data(const WlData *data, int n)
 {
     char *text = NULL;
     forget_own();
@@ -632,17 +676,17 @@ void wl_copy_data(const WlData *data, int n)
     wl_data_device_set_selection(data_device, data_source, last_serial);
 }
 
-void wl_copy(const char *text)
+void wayland_copy(const char *text)
 {
     char *t = strdup(text); // `text` may be what we hold now
     if (!t) return;
     size_t l = strlen(t);
     WlData d[] = { { "text/plain;charset=utf-8", t, l }, { "text/plain", t, l }, { "UTF8_STRING", t, l } };
-    wl_copy_data(d, 3);
+    wayland_copy_data(d, 3);
     free(t);
 }
 
-void wl_copy_clear(void)
+void wayland_copy_clear(void)
 {
     forget_own();
     free(clip_text);
@@ -652,7 +696,6 @@ void wl_copy_clear(void)
     if (data_device) wl_data_device_set_selection(data_device, NULL, last_serial);
 }
 
-int (*wl_paste_hook)(const char *mime, const char **data, size_t *len);
 
 // -1 if another program holds the clipboard, else whether we have `mime`.
 static int own_data(const char *mime, const char **data, size_t *len)
@@ -668,14 +711,14 @@ static int own_data(const char *mime, const char **data, size_t *len)
     return 0;
 }
 
-bool wl_clipboard_empty(void)
+bool wayland_clipboard_empty(void)
 {
     const char *d;
     size_t n;
     return !selection_offer && own_data("", &d, &n) < 0;
 }
 
-bool wl_paste_offers(const char *mime)
+bool wayland_paste_offers(const char *mime)
 {
     const char *d;
     size_t n;
@@ -683,7 +726,7 @@ bool wl_paste_offers(const char *mime)
     return r >= 0 ? r : offer_has(selection_offer, mime);
 }
 
-char *wl_paste_data(const char *mime, size_t *len)
+char *wayland_paste_data(const char *mime, size_t *len)
 {
     const char *d;
     size_t n = 0;
@@ -725,12 +768,12 @@ char *wl_paste_data(const char *mime, size_t *len)
     return NULL;
 }
 
-char *wl_paste(void)
+char *wayland_paste(void)
 {
-    if (wl_clipboard_empty()) return clip_text ? strdup(clip_text) : NULL;
+    if (wayland_clipboard_empty()) return clip_text ? strdup(clip_text) : NULL;
     static const char *const types[] = { "text/plain;charset=utf-8", "UTF8_STRING", "text/plain" };
     for (int i = 0; i < 3; i++)
-        if (wl_paste_offers(types[i])) return wl_paste_data(types[i], NULL);
+        if (wayland_paste_offers(types[i])) return wayland_paste_data(types[i], NULL);
     return NULL;
 }
 
@@ -779,7 +822,7 @@ static void layer_closed(void *d, struct zwlr_layer_surface_v1 *ls)
     Win *w = d;
     Event e = { .type = EV_CLOSE };
     if (w->event) w->event(w, &e);
-    else win_destroy(w);
+    else wayland_win_destroy(w);
 }
 static const struct zwlr_layer_surface_v1_listener layer_listener = {
     .configure = layer_configure, .closed = layer_closed,
@@ -839,7 +882,7 @@ static Win *win_new(struct wl_output *output)
     return w;
 }
 
-Win *win_layer(const LayerDesc *d)
+Win *wayland_win_layer(const LayerDesc *d)
 {
     if (!layer_shell) {
         fprintf(stderr, "winlose: compositor lacks wlr-layer-shell\n");
@@ -868,7 +911,7 @@ static void popup_done(void *d, struct xdg_popup *p)
 }
 static const struct xdg_popup_listener popup_listener = { .configure = popup_configure, .popup_done = popup_done };
 
-Win *win_popup(Win *parent, int x, int y, int aw, int ah, int width, int height, int margin)
+Win *wayland_win_popup(Win *parent, int x, int y, int aw, int ah, int width, int height, int margin)
 {
     if (!parent->xsurf) return NULL;
     Win *w = win_new(NULL);
@@ -893,7 +936,7 @@ Win *win_popup(Win *parent, int x, int y, int aw, int ah, int width, int height,
     return w;
 }
 
-Win *win_toplevel(const char *app_id, const char *title, int width, int height, const char *icon)
+Win *wayland_win_toplevel(const char *app_id, const char *title, int width, int height, const char *icon)
 {
     Win *w = win_new(NULL);
     w->req_width = width;
@@ -914,54 +957,65 @@ Win *win_toplevel(const char *app_id, const char *title, int width, int height, 
     return w;
 }
 
-void win_set_title(Win *w, const char *title)
+void wayland_win_set_title(Win *w, const char *title)
 {
     if (w->toplevel) xdg_toplevel_set_title(w->toplevel, title);
     csd_set_title(w, title);
 }
 
-void win_set_fullscreen(Win *w, bool on)
+void wayland_win_set_fullscreen(Win *w, bool on)
 {
     if (!w->toplevel) return;
     if (on) xdg_toplevel_set_fullscreen(w->toplevel, NULL);
     else xdg_toplevel_unset_fullscreen(w->toplevel);
 }
 
-void win_resize_layer(Win *w, int width, int height)
+void wayland_win_resize_layer(Win *w, int width, int height)
 {
     if (!w->layer) return;
     zwlr_layer_surface_v1_set_size(w->layer, width, height);
     wl_surface_commit(w->surface);
 }
 
-void win_interactive_move(Win *w)
+void wayland_win_set_bounds(Win *w, int x, int y, int width, int height)
+{
+    if (!w || !w->layer) return;
+    if (width < 1) width = 1;
+    if (height < 1) height = 1;
+    zwlr_layer_surface_v1_set_size(w->layer, width, height);
+    zwlr_layer_surface_v1_set_margin(w->layer, y, 0, 0, x);
+    wl_surface_commit(w->surface);
+    w->dirty = true;
+}
+
+void wayland_win_interactive_move(Win *w)
 {
     if (w->toplevel && g_seat) xdg_toplevel_move(w->toplevel, g_seat, last_serial);
 }
 
-void win_interactive_resize(Win *w, unsigned edges)
+void wayland_win_interactive_resize(Win *w, unsigned edges)
 {
     if (w->toplevel && g_seat) xdg_toplevel_resize(w->toplevel, g_seat, last_serial, edges);
 }
 
-void win_window_menu(Win *w, int x, int y)
+void wayland_win_window_menu(Win *w, int x, int y)
 {
     if (w->toplevel && g_seat) xdg_toplevel_show_window_menu(w->toplevel, g_seat, last_serial, x, y);
 }
 
-void win_set_maximized(Win *w, bool on)
+void wayland_win_set_maximized(Win *w, bool on)
 {
     if (!w->toplevel) return;
     if (on) xdg_toplevel_set_maximized(w->toplevel);
     else xdg_toplevel_unset_maximized(w->toplevel);
 }
 
-void win_minimize(Win *w)
+void wayland_win_minimize(Win *w)
 {
     if (w->toplevel) xdg_toplevel_set_minimized(w->toplevel);
 }
 
-void win_destroy(Win *w)
+void wayland_win_destroy(Win *w)
 {
     if (!w || w->dead) return;
     w->dead = true;
@@ -993,12 +1047,12 @@ void win_destroy(Win *w)
     graveyard = w;
 }
 
-void win_redraw(Win *w)
+void wayland_win_redraw(Win *w)
 {
     if (w && !w->dead) w->dirty = true;
 }
 
-void win_input_region(Win *w, const Rectangle *rects, int n)
+void wayland_win_input_region(Win *w, const Rectangle *rects, int n)
 {
     struct wl_region *r = wl_compositor_create_region(compositor);
     for (int i = 0; i < n; i++)
@@ -1045,11 +1099,15 @@ static void render(Win *w)
     gfx_frame_begin(sw, sh, w->scale);
     if (w->csd) csd_begin(w);
     else if (w->popup) gfx_set_offset((float)w->margin, (float)w->margin, w->width, w->height);
+    else if (w->view_w > 0) {
+        gfx_set_offset(-(float)w->view_x, -(float)w->view_y, w->view_w, w->view_h);
+        gfx_set_origin((float)w->view_x, (float)w->view_y);
+    }
     w->draw(w);
     if (!w->dead && w->csd) csd_end(w);
     else if (!w->dead && w->popup) {
         Rectangle in = { (float)w->margin, (float)w->margin, (float)w->width, (float)w->height };
-        win_input_region(w, &in, 1);
+        wayland_win_input_region(w, &in, 1);
     }
     gfx_frame_end();
     if (w->dead) return;
@@ -1067,7 +1125,7 @@ static void reap_graveyard(void)
     }
 }
 
-bool wl_iterate(struct pollfd *extra, int nextra, int timeout_ms)
+bool wayland_iterate(struct pollfd *extra, int nextra, int timeout_ms)
 {
     reap_graveyard();
     for (Win *w = windows, *next; w; w = next) {
@@ -1167,6 +1225,7 @@ static void reg_remove(void *d, struct wl_registry *reg, uint32_t name)
         if ((*pp)->name == name) {
             Output *o = *pp;
             *pp = o->next;
+            if (wl_output_removed_hook) wl_output_removed_hook(o->o);
             wl_output_destroy(o->o);
             free(o);
             return;
@@ -1209,7 +1268,7 @@ static bool egl_setup(void)
     return true;
 }
 
-bool wl_connect(GlobalHook hook)
+bool wayland_connect(GlobalHook hook)
 {
     global_hook = hook;
     g_display = wl_display_connect(NULL);
@@ -1238,9 +1297,9 @@ bool wl_connect(GlobalHook hook)
     return egl_setup();
 }
 
-void wl_disconnect(void)
+void wayland_disconnect(void)
 {
-    while (windows) win_destroy(windows);
+    while (windows) wayland_win_destroy(windows);
     reap_graveyard();
     if (g_display) {
         wl_display_flush(g_display);
@@ -1248,3 +1307,6 @@ void wl_disconnect(void)
         g_display = NULL;
     }
 }
+
+
+void wayland_win_focus(Win *w) { (void)w; }

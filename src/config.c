@@ -83,6 +83,7 @@ void config_load(void)
         else if (!strcmp(k, "clock24")) cfg.clock24 = parse_bool(v);
         else if (!strcmp(k, "dnd")) cfg.dnd = parse_bool(v);
         else if (!strcmp(k, "night_light")) cfg.night_light = parse_bool(v);
+        else if (!strcmp(k, "volume_boost")) cfg.volume_boost = parse_bool(v);
         else if (!strcmp(k, "pinned")) str_copy(cfg.pinned, sizeof cfg.pinned, v);
         else if (!strcmp(k, "start_pinned")) str_copy(cfg.start_pinned, sizeof cfg.start_pinned, v);
         else if (!strcmp(k, "start_view")) str_copy(cfg.start_view, sizeof cfg.start_view, v);
@@ -126,6 +127,7 @@ void config_save(void)
     fprintf(f, "clock24=%s\n", cfg.clock24 ? "true" : "false");
     fprintf(f, "dnd=%s\n", cfg.dnd ? "true" : "false");
     fprintf(f, "night_light=%s\n", cfg.night_light ? "true" : "false");
+    fprintf(f, "volume_boost=%s\n", cfg.volume_boost ? "true" : "false");
     fprintf(f, "pinned=%s\n", cfg.pinned);
     fprintf(f, "start_pinned=%s\n", cfg.start_pinned);
     fprintf(f, "start_view=%s\n", cfg.start_view);

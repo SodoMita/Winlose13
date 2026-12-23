@@ -90,11 +90,12 @@ static void draw(Win *w)
     float ease = 1 - (1 - t) * (1 - t);
     ui_reset(&ui);
     if (!n) return;
+    ShellOutput out; if (!shell_output_for(shell_active_output(), &out)) shell_output_primary(&out);
     float pw = panel_width(n);
     Rectangle p = { SHADOW, SHADOW + (1 - ease) * 8, pw, PANEL_H };
     float left = center_x - pw / 2;
-    left = fmaxf(8, fminf(left, screen_width - 8 - pw));
-    gfx_set_origin(left - SHADOW, screen_height - TASKBAR_ZONE - LIFT - PANEL_H - SHADOW);
+    left = fmaxf(8, fminf(left, out.w - 8 - pw));
+    gfx_set_origin(left - SHADOW, out.h - TASKBAR_ZONE - LIFT - PANEL_H - SHADOW);
     gfx_alpha = ease;
     gfx_shadow(p, 8, 16, 6, T.shadow);
     gfx_glass(p, 8, 1.0f);
@@ -148,9 +149,10 @@ static void show(void)
     Toplevel *list[MAX_CARDS];
     int n = live(list);
     if (!n) return;
-    card_w = floorf(fminf(CARD_W, (screen_width - 16 - PAD * 2 - (n - 1) * CARD_GAP) / n));
+    ShellOutput out; if (!shell_output_for(shell_active_output(), &out)) shell_output_primary(&out);
+    card_w = floorf(fminf(CARD_W, (out.w - 16 - PAD * 2 - (n - 1) * CARD_GAP) / n));
     float pw = panel_width(n);
-    float left = fmaxf(8, fminf(roundf(center_x - pw / 2), screen_width - 8 - pw));
+    float left = fmaxf(8, fminf(roundf(center_x - pw / 2), out.w - 8 - pw));
     LayerDesc d = {
         .ns = "winlose-preview",
         .layer = ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY,
@@ -159,6 +161,7 @@ static void show(void)
         .height = (int)(PANEL_H + SHADOW * 2),
         .margin_left = (int)(left - SHADOW),
         .margin_bottom = (int)(LIFT - SHADOW),
+        .output = out.handle,
     };
     surface = win_layer(&d);
     if (!surface) return;

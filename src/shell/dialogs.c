@@ -147,10 +147,10 @@ static void paint_logo(Rectangle r, const void *data) { gfx_appicon("start", r.x
 
 static void draw_run(Win *w, Ui *u, float t)
 {
-    float W = (float)w->width, H = (float)w->height;
+    float W = (float)win_view_w(w), H = (float)win_view_h(w);
     float pw = fminf(400, W - 16);
     float ph = error[0] ? 228 : 196;
-    float x = 12, y = H - ph - 12 + (1 - t) * 24;
+    float x = 8, y = H - TASKBAR_ZONE - ph - 8 + (1 - t) * 24;
 
     lay_begin(u, W, H);
     Decor panel = panel_decor(8);
@@ -188,6 +188,7 @@ static void draw_run(Win *w, Ui *u, float t)
         }
     }
     lay_end();
+    popup_fit_rect((Rectangle){ 8, H - TASKBAR_ZONE - ph - 36, pw, ph + 44 });
 }
 
 static void click_run(Ui *u, const Hit *h, const Event *e)
@@ -233,7 +234,7 @@ static void open_security(void) {}
 
 static void draw_security(Win *w, Ui *u, float t)
 {
-    float W = (float)w->width, H = (float)w->height;
+    float W = (float)win_view_w(w), H = (float)win_view_h(w);
     Color white = WHITE, soft = gfx_rgba(0xFFFFFF, 26);
 
     lay_begin(u, W, H);

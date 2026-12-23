@@ -78,6 +78,7 @@ void gfx_art_builtin(const char *name, float x, float y, float size);
 bool gfx_has_art(const char *name);
 void gfx_letter_icon(const char *label, float x, float y, float size);
 
+void gfx_set_hard_edges(bool on);       // X11 no-compositor: avoid semi-transparent fringes
 void gfx_push_clip(Rectangle r);
 void gfx_pop_clip(void);
 Rectangle gfx_clip(void);    // current clip (whole surface when none)

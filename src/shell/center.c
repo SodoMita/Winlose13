@@ -223,9 +223,10 @@ static void calendar_panel(Ui *u, float height)
 
 static void draw_center(Win *w, Ui *u, float t)
 {
+    float W = (float)win_view_w(w), H = (float)win_view_h(w);
     float cal_h = 86 + 24 + 6 * 32 + 10;
-    if (w->height < cal_h + 200) cal_h = 45; // short screens: header only
-    float max_h = w->height - cal_h - 6 - 10 - 6;
+    if (H < cal_h + 200) cal_h = 45; // short screens: header only
+    float max_h = H - cal_h - 6 - 10 - 6;
 
     float content = 0;
     for (int i = nnotes - 1; i >= 0; i--) content += note_height(&notes[i], PANEL_W - 24) + 8;
@@ -235,14 +236,15 @@ static void draw_center(Win *w, Ui *u, float t)
     if (smooth_step(&smooth, &scroll, scroll_max)) win_redraw(w);
     if (scroll > scroll_max) scroll = scroll_max;
 
-    lay_begin(u, (float)w->width, (float)w->height);
+    lay_begin(u, W, H);
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .childGap = 10 },
-                   .floating = ANCHOR(RIGHT_BOTTOM, -8 + (1 - t) * 40, -6) }) {
+                   .floating = ANCHOR(RIGHT_BOTTOM, -8 + (1 - t) * 40, -(float)TASKBAR_ZONE - 8) }) {
         notification_panel(u, max_h, list_h);
         calendar_panel(u, cal_h);
     }
     lay_end();
     if (nnotes) ui_scrollbar(lay_rect(CLAY_ID("note-list")), content + 6, scroll);
+    popup_fit_rect((Rectangle){ W - 8 - PANEL_W - 20, H - TASKBAR_ZONE - 8 - cal_h - 10 - panel_h - 20, PANEL_W + 60, panel_h + 10 + cal_h + 42 });
 }
 
 static void click_center(Ui *u, const Hit *h, const Event *e)

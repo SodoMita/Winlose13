@@ -75,7 +75,8 @@ void assist_start(int uid, const int *list, int n)
 
 void assist_drag(int uid, int width)
 {
-    if (width > screen_width * 0.6f) return; // not a half
+    ShellOutput out; shell_output_primary(&out);
+    if (width > out.w * 0.6f) return; // not a half
     static const int halves[2] = { 0, 1 };
     assist_start(uid, halves, 2);
     if (!start_at) return;
@@ -102,7 +103,8 @@ void assist_pointer(const Event *e)
 {
     if (!probing || (e->type != EV_ENTER && e->type != EV_MOTION)) return;
     probing = false;
-    queue[0] = e->x < screen_width / 2.0f ? 1 : 0;
+    ShellOutput out; popup_output_handle() ? shell_output_for(popup_output_handle(), &out) : shell_output_primary(&out);
+    queue[0] = e->x < (out.w / 2.0f) ? 1 : 0;
     nqueue = 1;
     popup_redraw();
 }
@@ -110,7 +112,8 @@ void assist_pointer(const Event *e)
 static Rectangle zone_area(int zi)
 {
     const Zone *z = &zones[zi];
-    float W = (float)screen_width, H = (float)(screen_height - TASKBAR_ZONE);
+    ShellOutput out; popup_output_handle() ? shell_output_for(popup_output_handle(), &out) : shell_output_primary(&out);
+    float W = (float)out.w, H = (float)(out.h - TASKBAR_ZONE);
     return (Rectangle){ roundf(z->x * W) + 6, roundf(z->y * H) + 6, roundf(z->w * W) - 12, roundf(z->h * H) - 12 };
 }
 

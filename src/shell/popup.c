@@ -13,6 +13,10 @@ static Win *surface;
 static PopupKind current;
 static Ui ui;
 static double opened_at;
+static struct wl_output *surface_output;
+static bool surface_keyless;
+static Rectangle surface_rect; // in output-local coordinates
+static bool keyless;
 
 // Keyboard focus: the ring the arrow keys move, on one of the flyout's areas.
 static struct {
@@ -52,6 +56,17 @@ static const PopupClass *class_of(PopupKind k)
     case POP_ASSIST: return &assist_popup;
     default: return NULL;
     }
+}
+
+static bool fullscreen_kind(PopupKind k)
+{
+    return k == POP_TASKVIEW || k == POP_SECURITY || k == POP_ASSIST;
+}
+
+static void popup_output(ShellOutput *out)
+{
+    if (!shell_output_for(surface_output, out) && !shell_output_for(shell_active_output(), out))
+        shell_output_primary(out);
 }
 
 PopupKind popup_kind(void) { return current; }
@@ -246,12 +261,14 @@ static void popup_draw(Win *w)
     if (menu.active) {
         float mt = ease(menu.opened, 0.10);
         float mw = menu_width(menu.items, menu.n), mh = menu_height(menu.items, menu.n);
-        float x = fminf(menu.x, w->width - mw - 6), y = fminf(menu.y, w->height - mh - 6);
+        float W = (float)win_view_w(w), H = (float)win_view_h(w);
+        float x = fminf(menu.x, W - mw - 6), y = fminf(menu.y, H - mh - 6);
         menu.r = (Rectangle){ roundf(fmaxf(6, x)), roundf(fmaxf(6, y) + (1 - mt) * 8), mw, mh };
         ui_hit(&ui, menu.r, ID_PANEL, 0);
         gfx_alpha = mt;
         menu_draw(&ui, menu.r, menu.items, menu.n, ID_MENU);
         gfx_alpha = 1;
+        if (current == POP_MENU) popup_fit_rect(menu.r);
         if (mt < 1) win_redraw(w);
     }
     if (t < 1) win_redraw(w);
@@ -284,12 +301,20 @@ static void popup_event(Win *w, const Event *e)
         popup_close();
         return;
     }
+    if (e->type == EV_FOCUS_OUT) {
+        if (!keyless) popup_close();
+        return;
+    }
     if (!c || e->type == EV_CONFIGURE) return;
     if (current == POP_ASSIST) assist_pointer(e);
     // A menu opened by key stays lit although its new surface reports the still pointer.
     if (menu.active && menu.by_key && e->type == EV_ENTER) return;
 
     if (e->type == EV_KEY) {
+        if ((e->sym == 0xffeb || e->sym == 0xffec)) {
+            popup_toggle(POP_START);
+            return;
+        }
         if (menu.active) {
             if (e->sym == XKB_KEY_Escape) menu_dismiss();
             else {
@@ -364,33 +389,125 @@ static void popup_event(Win *w, const Event *e)
 
 // The desktop's menu leaves the keyboard with the desktop, which passes keys
 // on: labwc would not give it back afterwards.
-static bool keyless;
+
+static void apply_popup_bounds(void)
+{
+    if (!surface) return;
+    ShellOutput out;
+    popup_output(&out);
+    Rectangle r = surface_rect;
+    if (fullscreen_kind(current)) r = (Rectangle){ 0, 0, (float)out.w, (float)out.h };
+    int x = (int)floorf(r.x);
+    int y = (int)floorf(r.y);
+    int w = (int)ceilf(r.x + r.width) - x;
+    int h = (int)ceilf(r.y + r.height) - y;
+    if (w < 1) w = 1;
+    if (h < 1) h = 1;
+    // Clamp to output.
+    if (x < 0) { w += x; x = 0; }
+    if (y < 0) { h += y; y = 0; }
+    if (x + w > out.w) w = out.w - x;
+    if (y + h > out.h) h = out.h - y;
+    if (w < 1) w = 1;
+    if (h < 1) h = 1;
+    surface->view_x = x;
+    surface->view_y = y;
+    surface->view_w = out.w;
+    surface->view_h = out.h;
+    win_set_bounds(surface, x, y, w, h);
+}
+
+void popup_fit_rect(Rectangle r)
+{
+    if (!surface || fullscreen_kind(current)) return;
+    // Add a small margin for shadows/animation.
+    Rectangle pad = { r.x - 20, r.y - 20, r.width + 40, r.height + 40 };
+    ShellOutput out;
+    popup_output(&out);
+    if (pad.x < 0) pad.x = 0;
+    if (pad.y < 0) pad.y = 0;
+    if (pad.x + pad.width > out.w) pad.width = out.w - pad.x;
+    if (pad.y + pad.height > out.h) pad.height = out.h - pad.y;
+    if (fabsf(pad.x - surface_rect.x) < 1 && fabsf(pad.y - surface_rect.y) < 1 &&
+        fabsf(pad.width - surface_rect.width) < 1 && fabsf(pad.height - surface_rect.height) < 1) return;
+    surface_rect = pad;
+    apply_popup_bounds();
+}
+
+struct wl_output *popup_output_handle(void) { return surface_output; }
+
+void popup_open_on(PopupKind kind, struct wl_output *output)
+{
+    if (output) shell_set_active_output(output);
+    popup_open(kind);
+}
 
 // The Ctrl+Alt+Del screen covers the taskbar too; other flyouts sit above it.
 static bool ensure_surface(bool full)
 {
-    static bool surface_full, surface_keyless;
-    if (surface && (surface_full != full || surface_keyless != keyless)) {
+    struct wl_output *want_out = shell_active_output();
+    ShellOutput out;
+    if (!shell_output_for(want_out, &out)) shell_output_primary(&out);
+    want_out = out.handle;
+    if (surface && (surface_keyless != keyless || surface_output != want_out)) {
         win_destroy(surface);
         surface = NULL;
     }
     if (surface) return true;
-    surface_full = full;
     surface_keyless = keyless;
+    surface_output = want_out;
     LayerDesc d = {
-        .exclusive_zone = full ? -1 : 0,
         .ns = "winlose-popup",
         .layer = ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY,
-        .anchor = ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP | ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM |
-                  ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT | ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT,
+        .anchor = ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP | ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT,
+        .exclusive_zone = -1,
         .keyboard = keyless ? ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_NONE
                             : ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE,
+        .output = want_out,
+        .width = 1,
+        .height = 1,
     };
     surface = win_layer(&d);
     if (!surface) return false;
     surface->draw = popup_draw;
     surface->event = popup_event;
     return true;
+}
+
+static void default_popup_rect(PopupKind kind)
+{
+    ShellOutput out;
+    popup_output(&out);
+    if (fullscreen_kind(kind)) {
+        surface_rect = (Rectangle){ 0, 0, (float)out.w, (float)out.h };
+        return;
+    }
+    // Default: a right/bottom anchored flyout sized by kind; draw code may refine.
+    float w = 420, h = 520;
+    switch (kind) {
+    case POP_START: w = fminf(860.0f, out.w - 16.0f); h = fminf(860.0f, out.h - 16.0f); break;
+    case POP_SEARCH: w = fminf(460.0f, out.w - 16.0f); h = fminf(420.0f, out.h - 16.0f); break;
+    case POP_QUICK: w = 390; h = 430; break;
+    case POP_CENTER: w = 390; h = fminf(760.0f, out.h - 16.0f); break;
+    case POP_WIDGETS: w = 400; h = fminf(640.0f, out.h - 16.0f); break;
+    case POP_CLIPBOARD: w = 390; h = fminf(520.0f, out.h - 16.0f); break;
+    case POP_RUN: w = 440; h = 250; break;
+    case POP_SNAP: w = fminf(560.0f, out.w - 24.0f); h = 360; break;
+    case POP_MENU: w = 320; h = 320; break;
+    default: break;
+    }
+    // position defaults; specific draw code will reposition precisely.
+    float x = out.w - w - 8;
+    float y = out.h - TASKBAR_ZONE - h - 6;
+    if (kind == POP_START || kind == POP_SEARCH || kind == POP_RUN || kind == POP_SNAP) {
+        x = cfg.center_taskbar ? roundf((out.w - w) / 2.0f) : 8;
+        y = out.h - TASKBAR_ZONE - h - 8;
+    }
+    if (kind == POP_WIDGETS) { x = 8; y = out.h - TASKBAR_ZONE - h - 6; }
+    if (kind == POP_MENU) { x = 8; y = 8; }
+    if (x < 4) x = 4;
+    if (y < 4) y = 4;
+    surface_rect = (Rectangle){ x, y, w, h };
 }
 
 void popup_open(PopupKind kind)
@@ -401,15 +518,18 @@ void popup_open(PopupKind kind)
     }
     menu.active = false;
     preview_hide();
-    if (!ensure_surface(kind == POP_SECURITY)) return;
+    if (!ensure_surface(fullscreen_kind(kind))) return;
     current = kind;
     focus.on = false;
     memset(&ui, 0, sizeof ui);
     opened_at = now_s();
+    default_popup_rect(kind);
+    apply_popup_bounds();
     start_set_search_mode(kind == POP_SEARCH);
     const PopupClass *c = class_of(kind);
-    if (c->open) c->open();
+    if (c && c->open) c->open();
     win_redraw(surface);
+    if (!keyless) win_focus(surface);
     taskbar_redraw();
 }
 

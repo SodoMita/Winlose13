@@ -170,10 +170,11 @@ static const struct zwlr_data_control_device_v1_listener device_listener = {
     .data_offer = on_offer, .selection = on_selection, .finished = on_finished, .primary_selection = on_primary,
 };
 
-int clipboard_fd(void) { return reading.fd; }
+int clipboard_fd(void) {
+    if (wl_is_x11()) { return x11_clipboard_fd();  } return reading.fd; }
 
-void clipboard_pump(void)
-{
+void clipboard_pump(void) {
+    if (wl_is_x11()) { x11_clipboard_pump(); return; }
     if (reading.fd < 0) return;
     size_t max = reading.image ? MAX_IMAGE : MAX_TEXT;
     for (;;) {
@@ -267,10 +268,11 @@ static void offer_clip(const Clip *c)
     zwlr_data_control_device_v1_set_selection(device, source);
 }
 
-bool clipboard_pending(void) { return paste_at > 0; }
+bool clipboard_pending(void) {
+    if (wl_is_x11()) { return x11_clipboard_pending();  } return paste_at > 0; }
 
-void clipboard_tick(void)
-{
+void clipboard_tick(void) {
+    if (wl_is_x11()) { x11_clipboard_tick(); return; }
     if (reading.fd >= 0 && now_s() > reading.deadline) stop_reading();
     if (paste_at > 0 && now_s() >= paste_at) {
         paste_at = 0;
@@ -292,8 +294,8 @@ static void use_clip(int i)
     paste_at = now_s() + 0.15; // let the window take the keyboard back
 }
 
-void clipboard_init(void)
-{
+void clipboard_init(void) {
+    if (wl_is_x11()) { x11_clipboard_init(); return; }
     if (!manager || !g_seat) return;
     device = zwlr_data_control_manager_v1_get_data_device(manager, g_seat);
     zwlr_data_control_device_v1_add_listener(device, &device_listener, NULL);
@@ -311,8 +313,8 @@ static float scroll, scroll_max;
 static Smooth smooth;
 static Rectangle list_view;
 
-static void open_clipboard(void)
-{
+static void open_clipboard(void) {
+    if (wl_is_x11()) { x11_open_clipboard(); return; }
     scroll = 0;
 }
 
@@ -396,13 +398,13 @@ static void clip_card(Ui *u, int i, float width)
     }
 }
 
-static void draw_clipboard(Win *w, Ui *u, float t)
-{
+static void draw_clipboard(Win *w, Ui *u, float t) {
+    if (wl_is_x11()) { x11_draw_clipboard(w, u, t); return; }
     if (smooth_step(&smooth, &scroll, scroll_max)) win_redraw(w);
     while (nunused) UnloadTexture(unused[--nunused]);
-    float W = (float)w->width, H = (float)w->height;
+    float W = (float)win_view_w(w), H = (float)win_view_h(w);
     float pw = fminf(360, W - 16), ph = fminf(480, H - 16);
-    float x = W - pw - 12, y = H - ph - 12 + (1 - t) * 30;
+    float x = W - pw - 8, y = H - TASKBAR_ZONE - ph - 8 + (1 - t) * 30;
     float cards = pw - 32;
 
     lay_begin(u, W, H);
@@ -443,10 +445,11 @@ static void draw_clipboard(Win *w, Ui *u, float t)
         ui_scrollbar((Rectangle){ list_view.x + 9, list_view.y, list_view.width, list_view.height },
                      list.contentDimensions.height, scroll);
     }
+    popup_fit_rect((Rectangle){ W - pw - 8, H - TASKBAR_ZONE - ph - 8 - 30, pw, ph + 50 });
 }
 
-static void click_clipboard(Ui *u, const Hit *h, const Event *e)
-{
+static void click_clipboard(Ui *u, const Hit *h, const Event *e) {
+    if (wl_is_x11()) { x11_click_clipboard(u, h, e); return; }
     switch (h->id) {
     case ID_CLIP: use_clip(h->arg); break;
     case ID_CLIP_PIN:
@@ -462,8 +465,8 @@ static void click_clipboard(Ui *u, const Hit *h, const Event *e)
     }
 }
 
-static bool key_clipboard(const Event *e)
-{
+static bool key_clipboard(const Event *e) {
+    if (wl_is_x11()) { return x11_key_clipboard(e); }
     int id, arg;
     bool on = popup_focus(&id, &arg) && id == ID_CLIP;
     if (e->sym == XKB_KEY_Delete && on && arg < nclips) {
@@ -495,3 +498,4 @@ const PopupClass clipboard_popup = {
     .open = open_clipboard, .draw = draw_clipboard, .click = click_clipboard, .key = key_clipboard,
     .scroll = scroll_clipboard, .reveal = reveal_clipboard, .first_focus = ID_CLIP,
 };
+

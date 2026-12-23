@@ -1,5 +1,6 @@
-// Minimal Wayland + EGL backend used instead of GLFW so that raylib can draw
-// into wlr-layer-shell surfaces (panels, desktop, popups) and normal windows.
+// Minimal windowing + EGL backend used instead of GLFW so that raylib can draw
+// into layer-shell style surfaces (panels, desktop, popups) and normal windows.
+// Both Wayland and X11 backends are compiled in; the connection decides at runtime.
 #ifndef WINLOSE_WL_H
 #define WINLOSE_WL_H
 
@@ -7,12 +8,16 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <poll.h>
-#include <wayland-client.h>
-#include <wayland-egl.h>
 #include <EGL/egl.h>
 
 #include "raylib.h"
+
+/* Wayland protocol headers (X11 headers are kept out of this header: X11's
+   Font conflicts with raylib's Font, so only src/x11.c includes them). */
+#include <wayland-client.h>
+#include <wayland-egl.h>
 #include "wlr-layer-shell-unstable-v1-client-protocol.h"
+#include "xdg-shell-client-protocol.h"
 
 #define MOD_CTRL  1u
 #define MOD_SHIFT 2u
@@ -47,28 +52,46 @@ typedef struct {
 
 typedef struct Win Win;
 struct Win {
+    /* Wayland handles (unused on X11). */
     struct wl_surface *surface;
     struct zwlr_layer_surface_v1 *layer;
     struct xdg_surface *xsurf;
     struct xdg_toplevel *toplevel;
     struct zxdg_toplevel_decoration_v1 *deco;
     struct wl_egl_window *egl_window;
-    EGLSurface egl_surface;
     struct wl_callback *frame;
     struct wl_output *output;
+    struct xdg_popup *popup;
+    /* X11 handles (unused on Wayland). */
+    unsigned long xwin;
+    unsigned long xparent;
+    unsigned long xcolormap;        // X11: colormap for RGBA-shaping windows
+    bool mapped;
+    /* Shared. */
+    EGLSurface egl_surface;
     int width, height;              // logical size
     int req_width, req_height;      // preferred toplevel size
     int pending_width, pending_height;
     int scale;
     bool configured, dirty, dead, maximized, activated, fullscreen, tiled;
+    bool alpha_shape;               // X11: clip the window to drawn (alpha > 0) pixels
+    bool shape_dynamic;             // reshape on redraw (silhouette changes)
+    int shape_age;                  // frames since last shape-forcing event
+    int shaped_w, shaped_h;
+    // A surface placed inside a larger coordinate space (positioned shell
+    // popups): view_x/y is the canvas coordinate of the surface's top-left
+    // corner, view_w/h the canvas size. 0 means the surface is its own canvas.
+    int view_x, view_y, view_w, view_h;
     struct Csd *csd;                // toplevels: the frame the app draws (csd.h)
-    struct xdg_popup *popup;
     int margin;                     // popups: room around the content for a shadow
     void (*draw)(Win *);
     void (*event)(Win *, const Event *);
     void *user;
     Win *next;
 };
+
+static inline int win_view_w(const Win *w) { return w && w->view_w > 0 ? w->view_w : (w ? w->width : 0); }
+static inline int win_view_h(const Win *w) { return w && w->view_h > 0 ? w->view_h : (w ? w->height : 0); }
 
 typedef struct {
     const char *ns;
@@ -81,6 +104,15 @@ typedef struct {
     struct wl_output *output;
 } LayerDesc;
 
+// One connected display. x,y and width,height are in compositor-logical
+// coordinates; the shell uses these to place surfaces and popups per output.
+typedef struct {
+    struct wl_output *handle;
+    int x, y, width, height, scale, refresh;
+    bool primary;
+    char name[64];
+} WlOutputInfo;
+
 extern struct wl_display *g_display;
 extern struct wl_seat *g_seat;
 
@@ -88,6 +120,11 @@ typedef void (*GlobalHook)(struct wl_registry *reg, uint32_t name, const char *i
 
 bool wl_connect(GlobalHook hook);
 void wl_disconnect(void);
+bool wl_is_x11(void);
+void *wl_x11_display(void); // the X11 Display* while the X11 backend is active
+void x11_set_super_tap(void (*fn)(void));
+void x11_grab_super_keys(void);
+void wl_roundtrip(void);
 Win *win_layer(const LayerDesc *d);
 // A normal window with a Windows 11 frame; icon names its title bar icon.
 Win *win_toplevel(const char *app_id, const char *title, int width, int height, const char *icon);
@@ -96,6 +133,8 @@ Win *win_popup(Win *parent, int x, int y, int aw, int ah, int width, int height,
 void win_set_title(Win *w, const char *title);
 void win_set_fullscreen(Win *w, bool on);
 void win_resize_layer(Win *w, int width, int height);
+// Move and resize a positioned layer surface (coordinates relative to its output).
+void win_set_bounds(Win *w, int x, int y, int width, int height);
 void win_destroy(Win *w);
 void win_redraw(Win *w);
 // Restrict pointer input to the given rectangles (n = 0 -> no input at all).
@@ -105,17 +144,18 @@ void win_interactive_resize(Win *w, unsigned edges);
 void win_window_menu(Win *w, int x, int y);
 void win_set_maximized(Win *w, bool on);
 void win_minimize(Win *w);
+void win_focus(Win *w);
 
-// Run one iteration of the event loop: render dirty windows, wait for Wayland
-// events or activity on the extra descriptors, then dispatch.
+// Run one iteration of the event loop: render dirty windows, wait for events
+// or activity on the extra descriptors, then dispatch.
 bool wl_iterate(struct pollfd *extra, int nextra, int timeout_ms);
 
 // The active keyboard layout: its name in the keymap ("Russian") and short
-// code ("RU"). Both are "" until the compositor has sent a keymap.
+// code ("RU"). Both are "" until the backend has reported a keymap.
 const char *wl_layout_name(void);
 const char *wl_layout_code(void);
 int wl_layout_count(void);
-int wl_layout_group(void); // the XKB group last reported
+int wl_layout_group(void); // the active layout group
 void wl_layout_languages(char *out, size_t n); // those the layouts type, such as "en,ru"
 // The text as it would read had it been typed on layout `to` instead of
 // `from`; false if a character is not on those keys or nothing changes.
@@ -124,7 +164,7 @@ extern void (*wl_layout_hook)(void); // the active layout changed
 
 void wl_set_cursor(const char *name);
 void wl_set_frame_cursor(const char *name); // overrides it; NULL gives it back
-// The clipboard. Reading needs keyboard focus, as any Wayland client does.
+// The clipboard.
 typedef struct {
     const char *mime;
     const void *data;
@@ -142,7 +182,11 @@ char *wl_paste(void);                               // the text; caller frees
 extern int (*wl_paste_hook)(const char *mime, const char **data, size_t *len);
 int wl_outputs(struct wl_output **out, int max);
 const char *wl_output_describe(int index, int *w, int *h, int *hz, int *scale);
+// Full output geometry (for multi-display shell layout).
+int wl_output_list(WlOutputInfo *out, int max);
+bool wl_output_info(struct wl_output *handle, WlOutputInfo *out);
 extern void (*wl_output_added_hook)(struct wl_output *output);
+extern void (*wl_output_removed_hook)(struct wl_output *output);
 extern void (*wl_output_changed_hook)(void); // a mode or scale was (re)announced
 
 #endif

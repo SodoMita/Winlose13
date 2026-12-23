@@ -15,7 +15,8 @@ include(FetchContent)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(DEPS REQUIRED IMPORTED_TARGET
     wayland-client wayland-egl wayland-cursor egl glesv2 xkbcommon libwebp libwebpdemux freetype2
-    librsvg-2.0 cairo) # librsvg draws theme icons
+    librsvg-2.0 cairo
+    xkbcommon-x11 x11 x11-xcb xcb xrandr xext xtst) # X11 and Wayland backends are both built in
 pkg_check_modules(DBUS REQUIRED IMPORTED_TARGET dbus-1)
 find_program(WAYLAND_SCANNER wayland-scanner REQUIRED)
 find_program(RSVG_CONVERT rsvg-convert REQUIRED)   # librsvg2-bin
@@ -84,7 +85,7 @@ add_compile_options(-Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initi
     -Wno-format-truncation)
 
 add_library(winlose_core STATIC
-    src/wl.c src/util.c src/gfx.c src/font.c src/icons.c src/config.c src/pins.c src/recent.c src/ui.c src/layout.c
+    src/wl.c src/x11.c src/backend.c src/util.c src/gfx.c src/font.c src/icons.c src/config.c src/pins.c src/recent.c src/ui.c src/layout.c
     src/apps.c src/sys.c src/audio.c src/match.c src/csd.c src/thumbs.c src/fileclip.c
     ${PROTOCOL_SOURCES})
 target_include_directories(winlose_core PUBLIC src ${GEN})

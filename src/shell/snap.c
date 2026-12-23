@@ -103,8 +103,8 @@ static bool ensure_keyboard(void)
     return ok;
 }
 
-void keys_type(char letter, bool ctrl, bool shift, bool super, bool alt)
-{
+void keys_type(char letter, bool ctrl, bool shift, bool super, bool alt) {
+    if (wl_is_x11()) { x11_keys_type(letter, ctrl, shift, super, alt); return; }
     if (letter < 'a' || letter > 'v' || !ensure_keyboard()) return;
     uint32_t t = (uint32_t)now_ms();
     uint32_t back = (uint32_t)wl_layout_group();
@@ -116,8 +116,8 @@ void keys_type(char letter, bool ctrl, bool shift, bool super, bool alt)
     zwp_virtual_keyboard_v1_modifiers(keyboard, 0, 0, 0, back);
 }
 
-void snap_apply(int zone, int uid)
-{
+void snap_apply(int zone, int uid) {
+    if (wl_is_x11()) { x11_snap_apply(zone, uid); return; }
     Toplevel *t = toplevel_by_uid(uid);
     if (!t || zone < 0 || zone >= (int)(sizeof zones / sizeof *zones)) return;
     if (t->maximized) zwlr_foreign_toplevel_handle_v1_unset_maximized(t->handle);
@@ -128,10 +128,11 @@ void snap_apply(int zone, int uid)
     pending_at = now_s() + 0.15; // let the compositor move focus first
 }
 
-bool snap_pending(void) { return pending_zone >= 0; }
+bool snap_pending(void) {
+    if (wl_is_x11()) { return x11_snap_pending();  } return pending_zone >= 0; }
 
-void snap_layout(int uid, int l, int k)
-{
+void snap_layout(int uid, int l, int k) {
+    if (wl_is_x11()) { x11_snap_layout(uid, l, k); return; }
     if (l < 0 || l >= NLAYOUT || k < 0 || k >= LAYOUT_MAX || !toplevel_by_uid(uid)) return;
     int rest[LAYOUT_MAX], n = 0, side = screen_height > screen_width;
     for (int j = 0; j < LAYOUT_MAX && layouts[side][l][j] >= 0; j++)
@@ -140,8 +141,8 @@ void snap_layout(int uid, int l, int k)
     assist_start(uid, rest, n);
 }
 
-void snap_tick(void)
-{
+void snap_tick(void) {
+    if (wl_is_x11()) { x11_snap_tick(); return; }
     if (pending_zone < 0 || now_s() < pending_at) return;
     if (toplevel_by_uid(target_uid)) keys_type(zones[pending_zone].key, true, false, true, true);
     pending_zone = -1;
@@ -154,8 +155,8 @@ enum { ID_ZONE = 700, ID_MAX };
 static int uid;
 static int picked = -1; // the layout chosen with its number
 
-static void open_snap(void)
-{
+static void open_snap(void) {
+    if (wl_is_x11()) { x11_open_snap(); return; }
     Toplevel *t = toplevel_last_focused();
     uid = t ? t->uid : 0;
     picked = -1;
@@ -189,16 +190,17 @@ static void layout_box(Ui *u, int l, float tw, float th)
     }
 }
 
-static void draw_snap(Win *w, Ui *u, float t)
-{
-    portrait = w->height > w->width;
+static void draw_snap(Win *w, Ui *u, float t) {
+    if (wl_is_x11()) { x11_draw_snap(w, u, t); return; }
+    float W = (float)win_view_w(w), H = (float)win_view_h(w);
+    portrait = H > W;
     float tw = portrait ? 110 : 150, th = portrait ? 150 : 96, gap = 12;
     float pw = 3 * tw + 2 * gap + 36, ph = 2 * th + gap + 118;
     Toplevel *target = toplevel_by_uid(uid);
 
-    lay_begin(u, (float)w->width, (float)w->height);
+    lay_begin(u, W, H);
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(pw), FIXED(ph) } },
-                   .floating = AT(roundf((w->width - pw) / 2), 24 - (1 - t) * 20),
+                   .floating = AT(roundf((W - pw) / 2), 24 - (1 - t) * 20),
                    .custom = lay_decor(panel_decor(16)) }) {
         CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(48) }, .padding = { 18, 18, 18, 0 }, .childGap = 12 } }) {
             lay_label(FW_SEMIBOLD, 14, T.text, "Snap layouts");
@@ -228,10 +230,11 @@ static void draw_snap(Win *w, Ui *u, float t)
         }
     }
     lay_end();
+    popup_fit_rect((Rectangle){ roundf((W - pw) / 2) - 20, 0, pw + 40, ph + 70 });
 }
 
-static void click_snap(Ui *u, const Hit *h, const Event *e)
-{
+static void click_snap(Ui *u, const Hit *h, const Event *e) {
+    if (wl_is_x11()) { x11_click_snap(u, h, e); return; }
     if (h->id == ID_ZONE) {
         int l = h->arg / 8, k = h->arg % 8, target = uid;
         popup_close();
@@ -246,8 +249,8 @@ static void click_snap(Ui *u, const Hit *h, const Event *e)
     }
 }
 
-static bool key_snap(const Event *e)
-{
+static bool key_snap(const Event *e) {
+    if (wl_is_x11()) { return x11_key_snap(e); }
     int n = e->sym >= XKB_KEY_1 && e->sym <= XKB_KEY_9 ? (int)(e->sym - XKB_KEY_1)
           : e->sym >= XKB_KEY_KP_1 && e->sym <= XKB_KEY_KP_9 ? (int)(e->sym - XKB_KEY_KP_1) : -1;
     if (n < 0 || !toplevel_by_uid(uid)) return false;
@@ -268,3 +271,4 @@ static bool key_snap(const Event *e)
 const PopupClass snap_popup = {
     .open = open_snap, .draw = draw_snap, .click = click_snap, .key = key_snap, .first_focus = ID_ZONE,
 };
+

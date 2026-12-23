@@ -10,7 +10,6 @@
 #include "snaplayouts.h"
 #include "thumbs.h"
 #include "util.h"
-#include "xdg-shell-client-protocol.h"
 
 // Room around a floating window for its shadow.
 #define MARGIN_X 28
@@ -217,7 +216,7 @@ void csd_end(Win *w)
 
     int sw, sh;
     csd_surface_size(w, &sw, &sh);
-    xdg_surface_set_window_geometry(w->xsurf, c->mx, c->mt, c->gw, c->gh);
+    if (w->xsurf) xdg_surface_set_window_geometry(w->xsurf, c->mx, c->mt, c->gw, c->gh);
     Rectangle in = bare ? (Rectangle){ 0, 0, (float)sw, (float)sh }
                         : (Rectangle){ (float)c->mx - GRIP, (float)c->mt - GRIP, (float)c->gw + 2 * GRIP,
                                        (float)c->gh + 2 * GRIP };

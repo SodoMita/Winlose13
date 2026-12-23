@@ -13,6 +13,8 @@
 Theme T;
 float gfx_alpha = 1.0f;
 
+static bool hard_edges;
+
 static int surf_w, surf_h, surf_scale = 1;
 static float origin_x, origin_y;
 static float off_x, off_y; // where drawing starts inside the surface
@@ -27,7 +29,7 @@ static int nclip;
 /* ---------------------------------------------------------------- shader */
 
 static Shader sdf;
-static int u_size, u_pad, u_radius, u_border, u_bcolor, u_soft, u_mode, u_color2, u_uv, u_aa;
+static int u_size, u_pad, u_radius, u_border, u_bcolor, u_soft, u_mode, u_color2, u_uv, u_aa, u_hard;
 
 static const char *HDR_ES2 =
     "#version 100\n"
@@ -48,7 +50,7 @@ static const char *FS_BODY =
     "uniform sampler2D texture0;\n"
     "uniform vec2 uSize; uniform vec2 uPad; uniform float uRadius; uniform float uBorder;\n"
     "uniform vec4 uBorderColor; uniform float uSoft; uniform float uMode; uniform vec4 uColor2;\n"
-    "uniform vec4 uUV; uniform float uAA;\n"
+    "uniform vec4 uUV; uniform float uAA; uniform float uHard;\n"
     "float roundBox(vec2 p, vec2 b, float r) {\n"
     "    vec2 q = abs(p) - b + vec2(r);\n"
     "    return min(max(q.x, q.y), 0.0) + length(max(q, vec2(0.0))) - r;\n"
@@ -70,6 +72,7 @@ static const char *FS_BODY =
     "        return;\n"
     "    }\n"
     "    float cov = clamp(0.5 - d / uAA, 0.0, 1.0);\n"
+    "    if (uHard > 0.5) cov = cov > 0.5 ? 1.0 : 0.0;\n"
     "    vec4 col = fragColor;\n"
     "    if (uMode > 1.5 && uMode < 2.5) {\n"
     "        vec2 uv = (uUV.xy + local) / uUV.zw;\n"
@@ -116,6 +119,7 @@ static void load_shader(void)
     u_color2 = GetShaderLocation(sdf, "uColor2");
     u_uv = GetShaderLocation(sdf, "uUV");
     u_aa = GetShaderLocation(sdf, "uAA");
+    u_hard = GetShaderLocation(sdf, "uHard");
 }
 
 /* ---------------------------------------------------------------- colors */
@@ -292,6 +296,7 @@ void gfx_set_origin(float x, float y)
     origin_y = y;
 }
 
+
 /* ---------------------------------------------------------------- shapes */
 
 static void quad(Rectangle q, unsigned int tex, Color c)
@@ -344,20 +349,38 @@ static void shape(Rectangle r, Color fill, const Shape *s)
     SetShaderValue(sdf, u_color2, c2, SHADER_UNIFORM_VEC4);
     SetShaderValue(sdf, u_uv, s->uv, SHADER_UNIFORM_VEC4);
     SetShaderValue(sdf, u_aa, &aa, SHADER_UNIFORM_FLOAT);
+    float hard = hard_edges ? 1.0f : 0.0f;
+    SetShaderValue(sdf, u_hard, &hard, SHADER_UNIFORM_FLOAT);
     Rectangle q = { r.x - s->pad, r.y - s->pad, r.width + 2 * s->pad, r.height + 2 * s->pad };
     quad(q, s->tex ? s->tex : rlGetTextureIdDefault(), gfx_fade(fill, gfx_alpha));
     EndShaderMode();
 }
 
+void gfx_set_hard_edges(bool on) { hard_edges = on; }
+
 void gfx_rect(Rectangle r, float radius, Color c)
 {
-    if (c.a == 0) return;
+    if (c.a == 0 || r.width <= 0 || r.height <= 0) return;
+    if (radius <= 0) { DrawRectangleRec(r, gfx_fade(c, gfx_alpha)); return; }
     Shape s = { .radius = radius, .pad = 1 };
     shape(r, c, &s);
 }
 
 void gfx_box(Rectangle r, float radius, Color fill, float border, Color border_color)
 {
+    if (r.width <= 0 || r.height <= 0) return;
+    if (radius <= 0 && border <= 0) { if (fill.a) DrawRectangleRec(r, gfx_fade(fill, gfx_alpha)); return; }
+    if (radius <= 0) {
+        if (fill.a) DrawRectangleRec(r, gfx_fade(fill, gfx_alpha));
+        if (border > 0 && border_color.a) {
+            Color bc = gfx_fade(border_color, gfx_alpha);
+            DrawRectangleRec((Rectangle){r.x, r.y, r.width, border}, bc);
+            DrawRectangleRec((Rectangle){r.x, r.y + r.height - border, r.width, border}, bc);
+            DrawRectangleRec((Rectangle){r.x, r.y + border, border, r.height - border * 2}, bc);
+            DrawRectangleRec((Rectangle){r.x + r.width - border, r.y + border, border, r.height - border * 2}, bc);
+        }
+        return;
+    }
     Shape s = { .radius = radius, .border = border, .border_color = border_color, .pad = 1 };
     shape(r, fill, &s);
 }
@@ -404,7 +427,8 @@ void gfx_glass(Rectangle r, float radius, float opacity)
 
 void gfx_circle(float cx, float cy, float radius, Color c)
 {
-    gfx_rect((Rectangle){ cx - radius, cy - radius, radius * 2, radius * 2 }, radius, c);
+    if (c.a == 0 || radius <= 0) return;
+    DrawCircleV((Vector2){cx, cy}, radius, gfx_fade(c, gfx_alpha));
 }
 
 void gfx_image(Texture2D t, Rectangle src, Rectangle dst, float radius, Color tint)
@@ -422,6 +446,7 @@ void gfx_line(float x1, float y1, float x2, float y2, float thick, Color c)
 
 void gfx_fill(Rectangle r, Color c)
 {
+    if (c.a == 0) return;
     DrawRectangleRec(r, gfx_fade(c, gfx_alpha));
 }
 

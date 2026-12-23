@@ -130,15 +130,16 @@ static void session_card(Ui *u)
 
 static void draw_widgets(Win *w, Ui *u, float t)
 {
-    float ph = fminf((float)w->height - 12, 612);
+    float W = (float)win_view_w(w), H = (float)win_view_h(w);
+    float ph = fminf(H - 12, 612);
     time_t now = time(NULL);
     struct tm tm;
     localtime_r(&now, &tm);
 
-    lay_begin(u, (float)w->width, (float)w->height);
+    lay_begin(u, W, H);
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(372), FIXED(ph) },
                                .padding = CLAY_PADDING_ALL(14), .childGap = 10 },
-                   .floating = ANCHOR(LEFT_BOTTOM, 8 - (1 - t) * 40, -6),
+                   .floating = ANCHOR(LEFT_BOTTOM, 8 - (1 - t) * 40, -(float)TASKBAR_ZONE - 8),
                    .clip = { .vertical = true, .horizontal = true },
                    .custom = lay_decor(panel_decor(16)) }) {
         clock_card(&tm);
@@ -147,6 +148,7 @@ static void draw_widgets(Win *w, Ui *u, float t)
         session_card(u);
     }
     lay_end();
+    popup_fit_rect((Rectangle){ 0, H - TASKBAR_ZONE - 8 - ph, 412, ph + TASKBAR_ZONE + 8 });
 }
 
 static void click_widgets(Ui *u, const Hit *h, const Event *e)

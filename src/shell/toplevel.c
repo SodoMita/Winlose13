@@ -95,34 +95,42 @@ void toplevel_bind(struct wl_registry *reg, uint32_t name, const char *iface, ui
     zwlr_foreign_toplevel_manager_v1_add_listener(manager, &manager_listener, NULL);
 }
 
-void toplevel_activate(Toplevel *t)
-{
+void toplevel_activate(Toplevel *t) {
+    if (wl_is_x11()) { x11_toplevel_activate(t); return; }
     if (t->minimized) zwlr_foreign_toplevel_handle_v1_unset_minimized(t->handle);
     zwlr_foreign_toplevel_handle_v1_activate(t->handle, g_seat);
 }
-void toplevel_minimize(Toplevel *t) { zwlr_foreign_toplevel_handle_v1_set_minimized(t->handle); }
-void toplevel_close(Toplevel *t) { zwlr_foreign_toplevel_handle_v1_close(t->handle); }
+void toplevel_minimize(Toplevel *t) {
+    if (wl_is_x11()) { x11_toplevel_minimize(t); return; } zwlr_foreign_toplevel_handle_v1_set_minimized(t->handle); }
+void toplevel_close(Toplevel *t) {
+    if (wl_is_x11()) { x11_toplevel_close(t); return; } zwlr_foreign_toplevel_handle_v1_close(t->handle); }
 
-Toplevel *toplevel_by_uid(int uid)
-{
+Toplevel *toplevel_by_uid(int uid) {
+    if (wl_is_x11()) { return x11_toplevel_by_uid(uid);  }
     for (Toplevel *t = toplevels; t; t = t->next)
         if (t->uid == uid) return t;
     return NULL;
 }
 
-Toplevel *toplevel_last_focused(void)
-{
+Toplevel *toplevel_last_focused(void) {
+    if (wl_is_x11()) { return x11_toplevel_last_focused();  }
     Toplevel *best = NULL;
     for (Toplevel *t = toplevels; t; t = t->next)
         if (!t->minimized && (!best || t->focus_seq > best->focus_seq)) best = t;
     return best;
 }
 
-bool toplevel_fullscreen_focused(void)
-{
+bool toplevel_fullscreen_focused(void) {
+    if (wl_is_x11()) { return x11_toplevel_fullscreen_focused();  }
     for (Toplevel *t = toplevels; t; t = t->next)
         if (t->activated && t->fullscreen && !t->minimized) return true;
     return false;
+}
+
+bool toplevel_fullscreen_on_output(struct wl_output *output)
+{
+    if (wl_is_x11()) { return x11_toplevel_fullscreen_on_output(output); }
+    return toplevel_fullscreen_focused();
 }
 
 // Minimises every window except keep (NULL: all of them), remembering which.
@@ -153,8 +161,8 @@ static bool any_visible(const Toplevel *except)
 }
 
 // Brings back what minimising remembered, else every minimised window.
-void toplevel_restore_all(void)
-{
+void toplevel_restore_all(void) {
+    if (wl_is_x11()) { x11_toplevel_restore_all(); return; }
     int back = 0;
     for (int i = 0; i < nshown; i++) {
         Toplevel *t = toplevel_by_uid(shown_desktop[i]);
@@ -167,8 +175,8 @@ void toplevel_restore_all(void)
 }
 
 // The end of Win+Down, asked for by labwc's keybind.
-void toplevel_minimize_active(void)
-{
+void toplevel_minimize_active(void) {
+    if (wl_is_x11()) { x11_toplevel_minimize_active(); return; }
     for (Toplevel *t = toplevels; t; t = t->next)
         if (t->activated && !t->minimized) {
             toplevel_minimize(t);
@@ -176,14 +184,14 @@ void toplevel_minimize_active(void)
         }
 }
 
-void toplevel_minimize_all(void)
-{
+void toplevel_minimize_all(void) {
+    if (wl_is_x11()) { x11_toplevel_minimize_all(); return; }
     if (any_visible(NULL)) minimize_except(NULL);
 }
 
 // Win+Home: the others go, and come back when pressed again.
-void toplevel_minimize_others(void)
-{
+void toplevel_minimize_others(void) {
+    if (wl_is_x11()) { x11_toplevel_minimize_others(); return; }
     Toplevel *keep = toplevel_last_focused();
     if (any_visible(keep)) minimize_except(keep);
     else {
@@ -193,8 +201,14 @@ void toplevel_minimize_others(void)
 }
 
 // Win+D: the first press minimises everything; the next brings it back.
-void toplevel_show_desktop(void)
-{
+void toplevel_show_desktop(void) {
+    if (wl_is_x11()) { x11_toplevel_show_desktop(); return; }
     if (any_visible(NULL)) minimize_except(NULL);
     else toplevel_restore_all();
+}
+
+
+void toplevel_tick(void)
+{
+    if (wl_is_x11()) x11_toplevel_tick();
 }

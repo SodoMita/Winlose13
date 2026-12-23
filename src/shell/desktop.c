@@ -947,6 +947,7 @@ static void finish_drag(const Event *e)
 static void bg_event(Win *w, const Event *e)
 {
     Background *b = w->user;
+    if (w && w->output) shell_set_active_output(w->output);
     if (e->type == EV_CONFIGURE) {
         if (is_primary(b)) {
             screen_width = w->width;
@@ -1059,7 +1060,7 @@ void desktop_add_output(struct wl_output *output)
         .layer = ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND,
         .anchor = ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP | ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM |
                   ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT | ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT,
-        .exclusive_zone = -1,
+        .exclusive_zone = -1, // no space reserved: windows go under it
         .keyboard = ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_ON_DEMAND, // after a click, like Windows
         .output = output,
     };

@@ -185,7 +185,8 @@ static void toast_draw(Win *w)
     ui_reset(&ui);
     Rectangle regions[MAX_TOASTS] = { 0 };
     bool animating = false;
-    gfx_set_origin(screen_width - w->width, screen_height - TASKBAR_ZONE - w->height); // for the glass
+    ShellOutput out; if (!shell_output_for(popup_output_handle(), &out)) shell_output_primary(&out);
+    gfx_set_origin(out.w - w->width, out.h - TASKBAR_ZONE - w->height); // for the glass
     lay_begin(&ui, (float)w->width, (float)w->height);
     // Stacked upwards from the bottom, the newest one lowest.
     CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(w->width), FIXED(w->height) },
@@ -245,12 +246,14 @@ void toasts_update(void)
     for (int k = 0; k < count; k++) h += toast_height(&notes[idx[k]]) + 8;
     int height = (int)ceilf(h) + 6;
     if (!surface) {
+        ShellOutput out; if (!shell_output_for(shell_active_output(), &out)) shell_output_primary(&out);
         LayerDesc d = {
             .ns = "winlose-toasts",
             .layer = ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY,
             .anchor = ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM | ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT,
             .width = TOAST_W,
             .height = height,
+            .output = out.handle,
         };
         surface = win_layer(&d);
         if (!surface) return;

@@ -20,9 +20,14 @@ static bool floating_now;
 static int server = -1;
 static char socket_path[512];
 static volatile sig_atomic_t quit;
+static struct wl_output *active_output;
+static ShellOutput launch_out;
+static bool have_launch_out;
+static double launch_at;
 
 static void registry_hook(struct wl_registry *reg, uint32_t name, const char *iface, uint32_t ver)
 {
+    if (wl_is_x11()) return;
     toplevel_bind(reg, name, iface, ver);
     snap_bind(reg, name, iface, ver);
     clipboard_bind(reg, name, iface, ver);
@@ -32,6 +37,99 @@ static void on_signal(int sig) { quit = 1; }
 
 static bool screen_stale;
 static void on_output_changed(void) { screen_stale = true; }
+
+static void on_output_added(struct wl_output *output)
+{
+    desktop_add_output(output);
+    taskbar_add_output(output);
+}
+static void on_output_removed(struct wl_output *output)
+{
+    taskbar_remove_output(output);
+    /* Desktop backgrounds are destroyed by the compositor on output removal;
+       we refresh to drop stale references on next redraw. */
+    desktop_refresh();
+}
+
+int shell_outputs(ShellOutput *out, int max)
+{
+    WlOutputInfo info[16];
+    int n = wl_output_list(info, 16);
+    if (n > max) n = max;
+    for (int i = 0; i < n; i++) {
+        out[i].handle = info[i].handle;
+        out[i].x = info[i].x; out[i].y = info[i].y;
+        out[i].w = info[i].width; out[i].h = info[i].height;
+        out[i].scale = info[i].scale; out[i].primary = info[i].primary;
+        str_copy(out[i].name, sizeof out[i].name, info[i].name);
+    }
+    return n;
+}
+
+bool shell_output_for(struct wl_output *handle, ShellOutput *out)
+{
+    WlOutputInfo info;
+    if (!wl_output_info(handle, &info)) return false;
+    out->handle = info.handle; out->x = info.x; out->y = info.y;
+    out->w = info.width; out->h = info.height; out->scale = info.scale;
+    out->primary = info.primary; str_copy(out->name, sizeof out->name, info.name);
+    return true;
+}
+
+bool shell_output_primary(ShellOutput *out)
+{
+    ShellOutput all[16];
+    int n = shell_outputs(all, 16);
+    for (int i = 0; i < n; i++) if (all[i].primary) { *out = all[i]; return true; }
+    if (n > 0) { *out = all[0]; return true; }
+    out->handle = NULL; out->x = 0; out->y = 0; out->w = screen_width; out->h = screen_height; out->scale = screen_scale; out->primary = true; out->name[0]=0;
+    return screen_width > 0;
+}
+
+bool shell_output_at(int px, int py, ShellOutput *out)
+{
+    ShellOutput all[16];
+    int n = shell_outputs(all, 16);
+    for (int i = 0; i < n; i++) {
+        if (px >= all[i].x && px < all[i].x + all[i].w && py >= all[i].y && py < all[i].y + all[i].h) {
+            *out = all[i]; return true;
+        }
+    }
+    return shell_output_primary(out);
+}
+
+void shell_set_active_output(struct wl_output *handle) { if (handle) active_output = handle; }
+struct wl_output *shell_active_output(void)
+{
+    if (active_output) return active_output;
+    ShellOutput p;
+    if (shell_output_primary(&p)) return p.handle;
+    return NULL;
+}
+
+bool shell_active_output_info(ShellOutput *out)
+{
+    if (active_output && shell_output_for(active_output, out)) return true;
+    return shell_output_primary(out);
+}
+
+void shell_note_launch(void)
+{
+    have_launch_out = shell_active_output_info(&launch_out);
+    launch_at = now_s();
+}
+
+bool shell_launch_output_info(ShellOutput *out)
+{
+    if (!have_launch_out || now_s() - launch_at > 8.0) return false;
+    *out = launch_out;
+    return true;
+}
+
+void shell_consume_launch(void)
+{
+    have_launch_out = false;
+}
 
 static void update_screen(void)
 {
@@ -74,7 +172,7 @@ void shell_reload(void)
     shell_redraw_all();
 }
 
-void shell_launch(const char *id) { apps_launch_id(id); }
+void shell_launch(const char *id) { shell_note_launch(); apps_launch_id(id); }
 void shell_open_path(const char *path) { open_path(path); }
 
 bool shell_power_available(const char *a)
@@ -285,7 +383,7 @@ int main(int argc, char **argv)
     gfx_init();
     theme_set(cfg.dark, config_accent());
     theme_write_labwc();
-    wl_display_roundtrip(g_display); // output modes and window list
+    wl_roundtrip(); // output modes and window list
     update_screen();
     apply_wallpaper();
     apps_scan();
@@ -296,13 +394,16 @@ int main(int argc, char **argv)
     struct wl_output *outputs[8];
     int n = wl_outputs(outputs, 8);
     for (int i = 0; i < n; i++) desktop_add_output(outputs[i]);
-    wl_output_added_hook = desktop_add_output;
-    wl_output_changed_hook = on_output_changed;
     desktop_refresh();
     floating_now = cfg.floating_taskbar;
     taskbar_init();
+    /* Hotplug: keep desktop/taskbars in sync. */
+    wl_output_added_hook = on_output_added;
+    wl_output_removed_hook = on_output_removed;
+    wl_output_changed_hook = on_output_changed;
     start_init();
     notifyd_init();
+    if (wl_is_x11()) x11_toplevel_init();
     clipboard_init();
     if (!server_start()) fprintf(stderr, "winlose-shell: cannot listen for commands\n");
 
@@ -332,6 +433,7 @@ int main(int argc, char **argv)
         clipboard_pump();
         phone_pump();
         start_pump();
+        toplevel_tick();
         snap_tick();
         assist_tick();
         preview_tick();

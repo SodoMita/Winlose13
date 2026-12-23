@@ -121,7 +121,7 @@ static void window_grid(Ui *u, float W, float H, int n, float t)
 
 static void draw_view(Win *w, Ui *u, float t)
 {
-    float W = (float)w->width, H = (float)w->height;
+    float W = (float)win_view_w(w), H = (float)win_view_h(w);
     int n = count_windows();
     if (selected >= n) selected = n - 1;
     Color dim = gfx_rgba(cfg.dark ? 0x000000 : 0x202020, (int)(150 * t));
