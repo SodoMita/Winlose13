@@ -17,6 +17,7 @@
 #include "config.h"
 #include "gfx.h"
 #include "icons.h"
+#include "mimetypes.h"
 #include "rlgl.h"
 #include "util.h"
 
@@ -965,111 +966,18 @@ void gfx_appicon(const char *name, float x, float y, float size)
 
 /* ---------------------------------------------------------------- file types */
 
-// The shared MIME database, so that a theme can show each type as KDE does.
-typedef struct {
-    char *pattern, *mime;
-    int weight;
-} Glob;
-
-typedef struct {
-    Glob *v;
-    int n, cap;
-} Globs;
-
-static Globs suffixes, literals;
-static Map generic; // type -> its generic icon name
-
-static void glob_add(Globs *g, const char *pattern, const char *mime, int weight)
-{
-    if (g->n == g->cap) g->v = realloc(g->v, (g->cap = g->cap * 2 + 256) * sizeof *g->v);
-    g->v[g->n++] = (Glob){ strdup(pattern), strdup(mime), weight };
-}
-
-static int glob_cmp(const void *a, const void *b)
-{
-    const Glob *x = a, *y = b;
-    int c = strcmp(x->pattern, y->pattern);
-    return c ? c : y->weight - x->weight;
-}
-
-static void load_mime(void)
-{
-    static bool loaded;
-    if (loaded) return;
-    loaded = true;
-    char path[900], line[600];
-    for (int i = 0; i < ndata; i++) {
-        snprintf(path, sizeof path, "%s/mime/globs2", data[i]);
-        FILE *f = fopen(path, "r");
-        while (f && fgets(line, sizeof line, f)) { // weight:type:pattern[:flags]
-            line[strcspn(line, "\r\n")] = 0;
-            char *save, *weight = strtok_r(line, ":", &save), *mime = strtok_r(NULL, ":", &save),
-                        *pattern = strtok_r(NULL, ":", &save), *flags = strtok_r(NULL, ":", &save);
-            if (!pattern || weight[0] == '#') continue;
-            bool cs = flags && strstr(flags, "cs");
-            for (char *c = pattern; !cs && *c; c++) *c = (char)tolower((unsigned char)*c);
-            if (pattern[0] == '*' && pattern[1] == '.' && !strpbrk(pattern + 2, "*?["))
-                glob_add(&suffixes, pattern + 1, mime, atoi(weight));
-            else if (!strpbrk(pattern, "*?["))
-                glob_add(&literals, pattern, mime, atoi(weight));
-        }
-        if (f) fclose(f);
-        snprintf(path, sizeof path, "%s/mime/generic-icons", data[i]);
-        f = fopen(path, "r");
-        while (f && fgets(line, sizeof line, f)) {
-            line[strcspn(line, "\r\n")] = 0;
-            char *colon = strchr(line, ':');
-            if (!colon) continue;
-            *colon = 0;
-            void *old;
-            if (!map_get(&generic, line, &old)) map_put(&generic, line, strdup(colon + 1));
-        }
-        if (f) fclose(f);
-    }
-    if (suffixes.n) qsort(suffixes.v, suffixes.n, sizeof *suffixes.v, glob_cmp);
-    if (literals.n) qsort(literals.v, literals.n, sizeof *literals.v, glob_cmp);
-}
-
-static const char *glob_find(const Globs *g, const char *pattern) // the heaviest match
-{
-    int lo = 0, hi = g->n;
-    while (lo < hi) {
-        int mid = (lo + hi) / 2;
-        if (strcmp(g->v[mid].pattern, pattern) < 0) lo = mid + 1;
-        else hi = mid;
-    }
-    return lo < g->n && !strcmp(g->v[lo].pattern, pattern) ? g->v[lo].mime : NULL;
-}
-
-static const char *mime_of(const char *name)
-{
-    load_mime();
-    char lower[256];
-    str_copy(lower, sizeof lower, name);
-    for (char *c = lower; *c; c++) *c = (char)tolower((unsigned char)*c);
-    const char *mime;
-    if ((mime = glob_find(&literals, name)) || (mime = glob_find(&literals, lower))) return mime;
-    for (const char *dot = strchr(lower, '.'); dot; dot = strchr(dot + 1, '.')) // longest suffix first
-        if ((mime = glob_find(&suffixes, name + (dot - lower))) || (mime = glob_find(&suffixes, dot))) return mime;
-    return NULL;
-}
-
-// Theme names for a file, most specific first.
-static void file_names(const char *name, const char *kind, const char *out[9], char buf[2][128])
+// Theme names for a file, most specific first. Both the MIME type and its
+// generic icon come from our own list in mimetypes.c.
+static void file_names(const char *name, const char *kind, const char *out[9], char buf[1][128])
 {
     int n = 0;
-    const char *mime = mime_of(name);
-    if (mime) {
+    const char *mime = mime_of_name(name);
+    if (strcmp(mime, "application/octet-stream")) {
         str_copy(buf[0], sizeof buf[0], mime);
         for (char *c = buf[0]; *c; c++)
             if (*c == '/') *c = '-';
         out[n++] = buf[0];
-        void *other;
-        if (map_get(&generic, mime, &other)) out[n++] = other;
-        else {
-            snprintf(buf[1], sizeof buf[1], "%.*s-x-generic", (int)strcspn(mime, "/"), mime);
-            out[n++] = buf[1];
-        }
+        out[n++] = mime_generic_icon(mime);
     }
     for (const char *const *k = kind_names(kind); k && *k && n < 8; k++) out[n++] = *k;
     out[n] = NULL;
@@ -1106,7 +1014,7 @@ void icons_draw_file(const char *path, bool is_dir, float x, float y, float size
     const char *c = kind_custom(kind);
     if (c && draw_spec(c, x, y, size)) return;
     if (!st.builtin) {
-        char buf[2][128];
+        char buf[1][128];
         const char *names[9];
         file_names(name, kind, names, buf);
         const char *found = find(names, (int)roundf(size), false);

@@ -14,6 +14,7 @@
 
 #include "app.h"
 #include "../fileclip.h"
+#include "../mimetypes.h"
 #include "../pins.h"
 
 #define TRASH "trash:"
@@ -34,13 +35,15 @@ typedef struct {
 enum {
     ID_BACK = 10, ID_FWD, ID_UP, ID_RELOAD, ID_CRUMB, ID_PATH, ID_SEARCH, ID_NEW, ID_CUT, ID_COPY, ID_PASTE,
     ID_RENAME, ID_DELETE, ID_VIEW, ID_SORT_MENU, ID_RESTORE, ID_EMPTY, ID_PLACE, ID_ITEM, ID_CONTENT, ID_SORT,
-    ID_RENAME_FIELD, ID_PICK_CANCEL, ID_PICK_OK, ID_PICK_NAME
+    ID_RENAME_FIELD, ID_PICK_CANCEL, ID_PICK_OK, ID_PICK_NAME,
+    ID_OW_SCRIM, ID_OW_PANEL, ID_OW_APP, ID_OW_MORE, ID_OW_BROWSE, ID_OW_ONCE, ID_OW_ALWAYS, ID_OW_CANCEL
 };
 
 enum {
     M_OPEN = 1, M_TERMINAL, M_EDIT, M_CUT, M_COPY, M_PASTE, M_RENAME, M_TRASH, M_DELETE, M_PROPS, M_NEW_FOLDER,
     M_NEW_FILE, M_SELECT_ALL, M_HIDDEN, M_REFRESH, M_RESTORE, M_EMPTY,
-    M_SORT_NAME, M_SORT_DATE, M_SORT_SIZE, M_ICONS, M_DETAILS, M_CHANGE_ICON, M_PIN
+    M_SORT_NAME, M_SORT_DATE, M_SORT_SIZE, M_ICONS, M_DETAILS, M_CHANGE_ICON, M_PIN, M_OPEN_WITH,
+    M_OW_APP = 100 // 100..103: quick "Open with <app>" menu entries
 };
 
 static Entry *entries;
@@ -84,6 +87,25 @@ static struct {
     TextField name;         // save name
 } chooser;
 static bool chooser_name_focus;
+
+// Windows 11's "How do you want to open this file?" dialog.
+static struct {
+    bool active, more;
+    char path[1400];
+    char ext[32];
+    App apps[64];
+    int n, sel;
+    float scroll, scroll_max;
+    Smooth smooth;
+} openwith;
+static App ow_menu_apps[4];
+
+static void openwith_open(const char *path);
+static void openwith_close(void);
+static void openwith_choose(bool set_default);
+static void openwith_fill(bool more);
+static void openwith_custom(const char *cmd);
+static void draw_openwith(Ui *u, float W, float H);
 
 static float chooser_bar_h(void) { return chooser.active ? 46 : 0; }
 
@@ -405,7 +427,7 @@ static void open_entry(const Entry *e)
         }
         return;
     }
-    open_path(e->path);
+    mime_open(e->path, NULL);
 }
 
 static void open_selected(void)
@@ -646,9 +668,96 @@ static void properties(void)
         snprintf(size, sizeof size, tr_n("%d item", "%d items", inside), inside);
     } else
         format_size(st.st_size, size, sizeof size);
-    snprintf(body, sizeof body, _("Location: %s\nContains: %s\nModified: %s\nPermissions: %o"), path, size, when,
-             (unsigned)(st.st_mode & 0777));
+    int l = snprintf(body, sizeof body, _("Location: %s\nContains: %s\nModified: %s\nPermissions: %o"), path, size, when,
+                     (unsigned)(st.st_mode & 0777));
+    if (e && !S_ISDIR(st.st_mode) && !in_trash() && l > 0 && l < (int)sizeof body) {
+        const char *def = mime_default_name(e->name);
+        snprintf(body + l, sizeof body - l, _("\nType: %s\nOpens with: %s"), mime_of_name(e->name),
+                 def[0] ? def : _("None"));
+    }
     app_alert(e ? e->name : place_name(cwd), body);
+}
+
+/* ---------------------------------------------------------------- open with */
+
+static void openwith_fill(bool more)
+{
+    const char *base = strrchr(openwith.path, '/');
+    base = base ? base + 1 : openwith.path;
+    App list[80];
+    int n = mime_apps_for(base, list, 64);
+    if (more) {
+        if (!apps_count()) apps_scan();
+        for (int i = 0; i < apps_count() && n < 64; i++) {
+            const App *a = apps_get(i);
+            if (a->nodisplay || !a->exec[0]) continue;
+            bool seen = false;
+            for (int k = 0; k < n; k++)
+                if (!strcmp(list[k].id, a->id)) seen = true;
+            if (!seen) list[n++] = *a;
+        }
+    }
+    memcpy(openwith.apps, list, sizeof *list * n);
+    openwith.n = n;
+    if (openwith.sel >= n) openwith.sel = n > 0 ? 0 : -1;
+    if (openwith.sel < 0 && n > 0) openwith.sel = 0;
+}
+
+static void openwith_open(const char *path)
+{
+    const char *base = strrchr(path, '/');
+    base = base ? base + 1 : path;
+    str_copy(openwith.path, sizeof openwith.path, path);
+    str_copy(openwith.ext, sizeof openwith.ext, mime_extension(base));
+    openwith.active = true;
+    openwith.more = false;
+    openwith.sel = 0;
+    openwith.scroll = 0;
+    memset(&openwith.smooth, 0, sizeof openwith.smooth);
+    openwith_fill(false);
+    const char *def = mime_default_id(base);
+    if (def)
+        for (int i = 0; i < openwith.n; i++)
+            if (!strcasecmp(openwith.apps[i].id, def)) { openwith.sel = i; break; }
+    app_redraw();
+}
+
+static void openwith_close(void)
+{
+    openwith.active = false;
+    app_redraw();
+}
+
+static void openwith_choose(bool set_default)
+{
+    if (openwith.sel < 0 || openwith.sel >= openwith.n) return;
+    char id[600], path[1400];
+    str_copy(id, sizeof id, openwith.apps[openwith.sel].id);
+    str_copy(path, sizeof path, openwith.path);
+    openwith.active = false;
+    if (set_default) mime_set_default(path, id);
+    mime_open(path, id);
+    app_redraw();
+}
+
+static void openwith_custom(const char *cmd)
+{
+    if (!cmd || !*cmd) return;
+    mime_add_custom_app(cmd);
+    openwith_fill(openwith.more);
+    char id[128];
+    snprintf(id, sizeof id, "cmd:%s", cmd);
+    for (int i = 0; i < openwith.n; i++)
+        if (!strcmp(openwith.apps[i].id, id)) { openwith.sel = i; break; }
+    app_redraw();
+}
+
+static void reveal_openwith(void)
+{
+    if (openwith.sel < 0) return;
+    float y = openwith.sel * 42;
+    if (y < openwith.scroll) openwith.scroll = y;
+    if (y + 42 > openwith.scroll + openwith.scroll_max) openwith.scroll = y + 42 - openwith.scroll_max;
 }
 
 static void select_all(void)
@@ -656,11 +765,20 @@ static void select_all(void)
     for (int i = 0; i < nshown; i++) entries[shown[i]].selected = true;
 }
 
+static void ow_menu_icon(int id, float x, float y, float size)
+{
+    int k = id - M_OW_APP;
+    if (k >= 0 && k < 4) icons_draw_app(&ow_menu_apps[k], "file", x, y, size);
+}
+
 static void menu_action(int id)
 {
     Entry *e = first_selected();
     switch (id) {
     case M_OPEN: open_selected(); break;
+    case M_OPEN_WITH:
+        if (e && !e->is_dir && !in_trash() && !chooser.active) openwith_open(e->path);
+        break;
     case M_TERMINAL: open_terminal(e && e->is_dir ? e->path : cwd); break;
     case M_EDIT:
         if (e) {
@@ -714,6 +832,10 @@ static void menu_action(int id)
     case M_DETAILS:
         list_view = id == M_DETAILS;
         scroll = 0;
+        break;
+    default:
+        if (id >= M_OW_APP && id < M_OW_APP + 4 && e && !e->is_dir)
+            mime_open(e->path, ow_menu_apps[id - M_OW_APP].id);
         break;
     }
 }
@@ -932,12 +1054,16 @@ static void paint_name(Rectangle r, const void *data) { draw_name_lines(data, r)
 static const char *type_name(const Entry *e, char *buf, size_t n)
 {
     if (e->is_dir) return tr_c("kind", "Folder");
-    const char *dot = strrchr(e->name, '.');
-    if (!dot || dot == e->name || !dot[1] || strlen(dot) > 8) return tr_c("kind", "File");
-    // i18n: a file type, such as "PDF file"
-    snprintf(buf, n, _("%s file"), dot + 1);
-    for (char *p = buf; *p && *p != ' '; p++)
+    const char *mime = mime_of_name(e->name);
+    if (!strcmp(mime, "text/plain")) return _("Text document");
+    const char *kind = mime_kind(e->name), *ext = mime_extension(e->name);
+    if (!strcmp(kind, "file") || !*ext) return tr_c("kind", "File");
+    char upper[24];
+    str_copy(upper, sizeof upper, ext + 1);
+    for (char *p = upper; *p; p++)
         if (*p >= 'a' && *p <= 'z') *p -= 32;
+    // i18n: a file type, such as "PDF file"
+    snprintf(buf, n, _("%s file"), upper);
     return buf;
 }
 
@@ -1281,6 +1407,89 @@ static void chooser_bar(Ui *u, float width)
     }
 }
 
+#define OW_ROW 42
+
+static void draw_openwith(Ui *u, float W, float H)
+{
+    const char *base = strrchr(openwith.path, '/');
+    base = base ? base + 1 : openwith.path;
+    const char *def = mime_default_id(base);
+    float pw = fminf(440, W - 24);
+    float max_list = H - 20 - 118;
+    if (max_list < 42) max_list = 42;
+    float list_h = fminf((openwith.n + 2) * OW_ROW + 16, fminf(420, max_list));
+    float ph = 118 + list_h;
+    float content_h = (openwith.n + 2) * OW_ROW + 8;
+    openwith.scroll_max = fmaxf(0, content_h - list_h);
+    if (smooth_step(&openwith.smooth, &openwith.scroll, openwith.scroll_max)) app_redraw();
+    openwith.scroll = fminf(openwith.scroll, openwith.scroll_max);
+
+    CLAY_AUTO_ID({ .layout.sizing = { FIXED(W), FIXED(H) },
+                   .custom = lay_decor((Decor){ .fill = gfx_rgba(0x000000, T.dark ? 120 : 70),
+                                                .hit = ID_OW_SCRIM }) }) {}
+
+    CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(pw), FIXED(ph) }, .padding = { 20, 20, 16, 0 } },
+                   .floating = AT(roundf((W - pw) / 2), roundf((H - ph) / 2)),
+                   .custom = lay_decor((Decor){ .radius = 12, .shadow = 30, .shadow_dy = 10,
+                                                .fill = T.dark ? gfx_rgb(0x2B2B2B) : WHITE,
+                                                .border = 1, .line = T.stroke_strong, .hit = ID_OW_PANEL }) }) {
+        lay_label(FW_SEMIBOLD, 16, T.text, _("How do you want to open this file?"));
+        lay_space(GROW, FIXED(4));
+        char sub[300];
+        if (openwith.ext[0])
+            // i18n: %s is a file extension, such as ".png"
+            snprintf(sub, sizeof sub, _("Choose an app to open your %s file"), openwith.ext);
+        else
+            str_copy(sub, sizeof sub, _("Choose an app to open this file"));
+        lay_label(FW_REGULAR, 12, T.text2, sub);
+        lay_space(GROW, FIXED(14));
+        CLAY_AUTO_ID({ .layout = { .layoutDirection = TTB, .sizing = { FIXED(pw - 40), FIXED(list_h) } },
+                       .clip = { .vertical = true, .childOffset = { 0, -openwith.scroll } },
+                       .custom = lay_decor((Decor){ .radius = 8, .fill = T.layer, .border = 1, .line = T.stroke }) }) {
+            for (int i = 0; i < openwith.n; i++) {
+                const App *a = &openwith.apps[i];
+                bool chosen = i == openwith.sel, is_default = def && !strcasecmp(a->id, def);
+                Color fg = chosen ? T.text : T.text2;
+                Decor d = { .radius = 6, .hit = ID_OW_APP, .arg = i,
+                            .fill = chosen ? T.accent_soft : ui_hot(u, ID_OW_APP, i) ? T.card_hover : BLANK };
+                CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(OW_ROW) }, .padding = { 10, 10, 0, 0 },
+                                           .childGap = 10, .childAlignment.y = CENTER_Y },
+                               .custom = lay_decor(d) }) {
+                    lay_app(a, "file", 20);
+                    lay_label(FW_REGULAR, 13, fg, a->name);
+                    if (is_default) {
+                        lay_space(GROW, FIXED(0));
+                        lay_text(FW_REGULAR, 11, T.accent, _("Default"));
+                    }
+                }
+            }
+            Decor btn = { .radius = 6, .hit = ID_OW_MORE,
+                          .fill = ui_hot(u, ID_OW_MORE, 0) ? T.card_hover : BLANK };
+            CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(OW_ROW) }, .padding = { 10, 10, 0, 0 },
+                                       .childGap = 10, .childAlignment.y = CENTER_Y },
+                           .custom = lay_decor(btn) }) {
+                lay_glyph(openwith.more ? "chevron-up" : "chevron-down", 14, T.text3);
+                lay_label(FW_REGULAR, 13, T.text2, openwith.more ? _("Fewer apps") : _("More apps"));
+            }
+            Decor browse = { .radius = 6, .hit = ID_OW_BROWSE,
+                             .fill = ui_hot(u, ID_OW_BROWSE, 0) ? T.card_hover : BLANK };
+            CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(OW_ROW) }, .padding = { 10, 10, 0, 0 },
+                                       .childGap = 10, .childAlignment.y = CENTER_Y },
+                           .custom = lay_decor(browse) }) {
+                lay_glyph("plus", 14, T.text3);
+                lay_label(FW_REGULAR, 13, T.text2, _("Look for another app…"));
+            }
+        }
+        lay_space(GROW, FIXED(14));
+        CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(34) }, .childGap = 8,
+                                   .childAlignment.x = CLAY_ALIGN_X_RIGHT } }) {
+            lay_button(100, 34, ID_OW_CANCEL, 0, _("Cancel"), NULL, false);
+            lay_button(110, 34, ID_OW_ONCE, 0, _("Just once"), NULL, false);
+            lay_button(100, 34, ID_OW_ALWAYS, 0, _("Always"), NULL, true);
+        }
+    }
+}
+
 static void draw(Win *w, Ui *u)
 {
     float W = (float)w->width, H = (float)w->height;
@@ -1312,12 +1521,18 @@ static void draw(Win *w, Ui *u)
         gfx_pop_clip();
     }
     if (pull.dragging) draw_drag(u);
+    if (openwith.active) {
+        lay_begin(u, W, H);
+        draw_openwith(u, W, H);
+        lay_end();
+    }
 }
 
 /* ---------------------------------------------------------------- input */
 
 static void press(Ui *u, const Hit *h, const Event *e)
 {
+    if (openwith.active) return;
     if (renaming[0]) {
         if (h->id == ID_RENAME_FIELD) return;
         finish_rename(true);
@@ -1409,6 +1624,22 @@ static void click(Ui *u, const Hit *h, const Event *e)
         break;
     case ID_PICK_CANCEL: chooser_cancel(); break;
     case ID_PICK_OK: chooser_confirm(); break;
+    case ID_OW_SCRIM: openwith_close(); break;
+    case ID_OW_PANEL: break;
+    case ID_OW_APP:
+        openwith.sel = h->arg;
+        if (e->clicks >= 2) openwith_choose(false);
+        break;
+    case ID_OW_MORE:
+        openwith.more = !openwith.more;
+        openwith.scroll = 0;
+        memset(&openwith.smooth, 0, sizeof openwith.smooth);
+        openwith_fill(openwith.more);
+        break;
+    case ID_OW_BROWSE: app_prompt(_("App command"), "", _("Add"), openwith_custom); break;
+    case ID_OW_ONCE: openwith_choose(false); break;
+    case ID_OW_ALWAYS: openwith_choose(true); break;
+    case ID_OW_CANCEL: openwith_close(); break;
     case ID_ITEM:
         if (!(e->mods & (MOD_CTRL | MOD_SHIFT))) {
             select_only(h->arg);
@@ -1422,6 +1653,7 @@ static void click(Ui *u, const Hit *h, const Event *e)
 
 static void context(Ui *u, const Hit *h, const Event *e)
 {
+    if (openwith.active) return;
     if (h->id == ID_ITEM) {
         Entry *en = &entries[h->arg];
         if (!en->selected) select_only(h->arg);
@@ -1435,9 +1667,20 @@ static void context(Ui *u, const Hit *h, const Event *e)
             app_menu(e->x, e->y, m, 4, menu_action);
             return;
         }
-        MenuItem m[14];
+        MenuItem m[20];
         int n = 0;
-        m[n++] = (MenuItem){ _("Open"), "external", NULL, M_OPEN };
+        const char *def_name = !chooser.active && !en->is_dir ? mime_default_name(en->name) : NULL;
+        const char *def_id = !chooser.active && !en->is_dir ? mime_default_id(en->name) : NULL;
+        m[n++] = (MenuItem){ _("Open"), "external", def_name && def_name[0] ? def_name : NULL, M_OPEN };
+        if (!chooser.active && !en->is_dir) {
+            int nc = mime_apps_for(en->name, ow_menu_apps, 4);
+            for (int k = 0; k < nc; k++)
+                m[n++] = (MenuItem){ ow_menu_apps[k].name, NULL,
+                                     def_id && !strcasecmp(ow_menu_apps[k].id, def_id) ? _("Default") : NULL,
+                                     M_OW_APP + k, .icon = ow_menu_icon };
+            m[n++] = (MenuItem){ _("Choose another app…"), "external", NULL, M_OPEN_WITH };
+            m[n++] = (MenuItem){ .separator = true };
+        }
         if (en->is_dir) m[n++] = (MenuItem){ _("Open in Terminal"), "terminal", NULL, M_TERMINAL };
         else m[n++] = (MenuItem){ _("Edit in Notepad"), "rename", NULL, M_EDIT };
         m[n++] = (MenuItem){ .separator = true };
@@ -1531,7 +1774,7 @@ static void copy_paths(void)
 // Menu or Shift+F10: the context menu of the selection, or of the folder.
 static bool keyboard_menu(Ui *u)
 {
-    if (search_focus) return false;
+    if (search_focus || openwith.active) return false;
     int i = cursor >= 0 && cursor < nentries && entries[cursor].selected ? cursor : -1;
     for (int k = 0; i < 0 && k < nshown; k++)
         if (entries[shown[k]].selected) i = shown[k];
@@ -1553,6 +1796,18 @@ static void go_to_folder(void)
 
 static bool key(const Event *e)
 {
+    if (openwith.active) {
+        if (e->sym == XKB_KEY_Escape) openwith_close();
+        else if (e->sym == XKB_KEY_Up) {
+            openwith.sel = openwith.sel > 0 ? openwith.sel - 1 : openwith.n - 1;
+            reveal_openwith();
+        } else if (e->sym == XKB_KEY_Down) {
+            openwith.sel = openwith.sel < openwith.n - 1 ? openwith.sel + 1 : 0;
+            reveal_openwith();
+        } else if (e->sym == XKB_KEY_Return || e->sym == XKB_KEY_KP_Enter)
+            openwith_choose((e->mods & MOD_SHIFT) != 0);
+        return true;
+    }
     bool ctrl = e->mods & MOD_CTRL, alt = e->mods & MOD_ALT, shift = e->mods & MOD_SHIFT;
     if (renaming[0]) {
         if (e->sym == XKB_KEY_Return || e->sym == XKB_KEY_KP_Enter || e->sym == XKB_KEY_Tab) finish_rename(true);
@@ -1660,6 +1915,10 @@ static bool key(const Event *e)
 
 static void scroll_view(const Event *e)
 {
+    if (openwith.active) {
+        smooth_event(&openwith.smooth, &openwith.scroll, e, openwith.scroll_max);
+        return;
+    }
     if (e->x < side_width(app_win->width) && e->y > TOOL_H + CMD_H) {
         smooth_event(&side_smooth, &side_scroll, e, side_max);
         return;

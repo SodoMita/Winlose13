@@ -10,6 +10,7 @@ typedef struct {
     char icon[256];
     char wmclass[128];
     char categories[256]; // freedesktop Categories=
+    char mimetypes[1024]; // freedesktop MimeType=, ";" separated
     char names[384];     // other names, ";" separated: untranslated or in the keyboard's languages
     char keywords[768];  // GenericName=, Keywords= and the program run, for search
     char cwd[256];       // Path=, where to run it

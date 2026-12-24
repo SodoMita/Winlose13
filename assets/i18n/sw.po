@@ -8,11 +8,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/apps/app.c:154 src/shell/dialogs.c:194
+#: src/apps/app.c:155 src/shell/dialogs.c:194
 msgid "OK"
 msgstr "Sawa"
 
-#: src/apps/app.c:242 src/apps/files.c:1278 src/apps/iconpicker.c:284
+#: src/apps/app.c:243 src/apps/files.c:1404 src/apps/files.c:1485
 msgid "Cancel"
 msgstr "Ghairi"
 
@@ -57,171 +57,171 @@ msgstr "Kawaida"
 msgid "Calculator"
 msgstr "Kikokotoo"
 
-#: src/apps/files.c:203 src/shell/desktop.c:563 src/shell/desktop.c:676
+#: src/apps/files.c:225 src/shell/desktop.c:563 src/shell/desktop.c:676
 msgid "Desktop"
 msgstr "Eneo-kazi"
 
-#: src/apps/files.c:203 src/config.c:274 src/shell/start.c:67
+#: src/apps/files.c:225 src/config.c:276 src/shell/start.c:67
 msgid "Documents"
 msgstr "Hati"
 
-#: src/apps/files.c:203 src/config.c:275
+#: src/apps/files.c:225 src/config.c:277
 msgid "Downloads"
 msgstr "Vipakuliwa"
 
-#: src/apps/files.c:204 src/config.c:277
+#: src/apps/files.c:226 src/config.c:279
 msgid "Pictures"
 msgstr "Picha"
 
-#: src/apps/files.c:204 src/config.c:276 src/shell/start.c:74
+#: src/apps/files.c:226 src/config.c:278 src/shell/start.c:74
 msgid "Music"
 msgstr "Muziki"
 
-#: src/apps/files.c:204 src/config.c:278 src/shell/start.c:74
+#: src/apps/files.c:226 src/config.c:280 src/shell/start.c:74
 msgid "Videos"
 msgstr "Video"
 
-#: src/apps/files.c:206 src/shell/desktop.c:272
+#: src/apps/files.c:228 src/shell/desktop.c:272
 msgid "Trash"
 msgstr "Pipa la Taka"
 
-#: src/apps/files.c:207 src/pins.c:158 src/shell/desktop.c:270
+#: src/apps/files.c:229 src/pins.c:158 src/shell/desktop.c:270
 msgid "Computer"
 msgstr "Kompyuta Hii"
 
-#: src/apps/files.c:208
+#: src/apps/files.c:230
 msgid "Home"
 msgstr "Nyumbani"
 
-#: src/apps/files.c:219
+#: src/apps/files.c:241
 msgid "Save File"
 msgstr "Hifadhi faili"
 
-#: src/apps/files.c:219 src/apps/files.c:1261
+#: src/apps/files.c:241 src/apps/files.c:1387
 msgid "Select Folder"
 msgstr "Chagua folda"
 
-#: src/apps/files.c:219
+#: src/apps/files.c:241
 msgid "Open File"
 msgstr "Fungua faili"
 
 #. a folder's name in the window title
-#: src/apps/files.c:222
+#: src/apps/files.c:244
 msgid "%s — Files"
 msgstr "%s — Faili"
 
-#: src/apps/files.c:255
+#: src/apps/files.c:277
 msgid "Folder not found"
 msgstr "Folda haikupatikana"
 
-#: src/apps/files.c:259
+#: src/apps/files.c:281
 msgid "Access denied"
 msgstr "Ufikiaji umekataliwa"
 
-#: src/apps/files.c:259
+#: src/apps/files.c:281
 msgid "You don't have permission to open this folder."
 msgstr "Huna ruhusa ya kufungua folda hii."
 
-#: src/apps/files.c:390
+#: src/apps/files.c:412
 msgid "Restore this item to open it."
 msgstr "Rejesha kipengee hiki ili ukifungue."
 
-#: src/apps/files.c:441
+#: src/apps/files.c:463
 msgid "Can't move here"
 msgstr "Haiwezi kuhamishwa hapa"
 
-#: src/apps/files.c:441
+#: src/apps/files.c:463
 msgid "Can't copy here"
 msgstr "Haiwezi kunakiliwa hapa"
 
-#: src/apps/files.c:442
+#: src/apps/files.c:464
 msgid "The destination folder is inside the folder being moved or copied."
 msgstr "Folda lengwa iko ndani ya folda inayohamishwa au kunakiliwa."
 
-#: src/apps/files.c:454
+#: src/apps/files.c:476
 msgid "Can't paste"
 msgstr "Haiwezi kubandika"
 
-#: src/apps/files.c:454 src/shell/desktop.c:710
+#: src/apps/files.c:476 src/shell/desktop.c:710
 msgid "The copied files are no longer there."
 msgstr "Faili zilizonakiliwa hazipo tena."
 
-#: src/apps/files.c:468
+#: src/apps/files.c:490
 msgid "Couldn't move to Trash"
 msgstr "Imeshindwa kuhamishia Pipa la Taka"
 
-#: src/apps/files.c:468
+#: src/apps/files.c:490
 msgid "Some items are on another drive or are protected."
 msgstr "Baadhi ya vipengee viko kwenye diski nyingine au vimelindwa."
 
-#: src/apps/files.c:497
+#: src/apps/files.c:519
 msgid "\"%s\" will be permanently deleted. This can't be undone."
 msgstr "\"%s\" itafutwa kabisa. Hatua hii haiwezi kutenduliwa."
 
-#: src/apps/files.c:498
+#: src/apps/files.c:520
 msgid "%d item will be permanently deleted. This can't be undone."
 msgid_plural "%d items will be permanently deleted. This can't be undone."
 msgstr[0] "Kipengee %d kitafutwa kabisa. Hatua hii haiwezi kutenduliwa."
 msgstr[1] "Vipengee %d vitafutwa kabisa. Hatua hii haiwezi kutenduliwa."
 
-#: src/apps/files.c:500
+#: src/apps/files.c:522
 msgid "Delete permanently?"
 msgstr "Futa kabisa?"
 
-#: src/apps/files.c:500 src/apps/files.c:853 src/apps/files.c:864
+#: src/apps/files.c:522 src/apps/files.c:975 src/apps/files.c:986
 msgid "Delete"
 msgstr "Futa"
 
-#: src/apps/files.c:515
+#: src/apps/files.c:537
 msgctxt "file name suffix"
 msgid "Restored"
 msgstr "Imerejeshwa"
 
-#: src/apps/files.c:538
+#: src/apps/files.c:560
 msgid "Empty Trash?"
 msgstr "Safisha Pipa la Taka?"
 
-#: src/apps/files.c:538
+#: src/apps/files.c:560
 msgid "All items in the Trash will be permanently deleted."
 msgstr "Vipengee vyote kwenye Pipa la Taka vitafutwa kabisa."
 
-#: src/apps/files.c:538
+#: src/apps/files.c:560
 msgid "Empty"
 msgstr "Safisha"
 
-#: src/apps/files.c:544
+#: src/apps/files.c:566
 msgid "Invalid name"
 msgstr "Jina si sahihi"
 
-#: src/apps/files.c:544 src/shell/desktop.c:580
+#: src/apps/files.c:566 src/shell/desktop.c:580
 msgid "Names can't be empty or contain \"/\"."
 msgstr "Jina haliwezi kuwa tupu wala kuwa na \"/\"."
 
-#: src/apps/files.c:556 src/apps/files.c:557 src/shell/desktop.c:563
+#: src/apps/files.c:578 src/apps/files.c:579 src/shell/desktop.c:563
 msgid "Couldn't rename"
 msgstr "Imeshindwa kubadilisha jina"
 
-#: src/apps/files.c:556 src/shell/desktop.c:581
+#: src/apps/files.c:578 src/shell/desktop.c:581
 msgid "An item with that name already exists."
 msgstr "Tayari kuna kipengee chenye jina hilo."
 
-#: src/apps/files.c:592 src/apps/files.c:1466 src/shell/desktop.c:749
+#: src/apps/files.c:614 src/apps/files.c:1707 src/shell/desktop.c:749
 msgid "New folder"
 msgstr "Folda mpya"
 
-#: src/apps/files.c:592 src/apps/files.c:1467 src/shell/desktop.c:752
+#: src/apps/files.c:614 src/apps/files.c:1708 src/shell/desktop.c:752
 msgid "New text document"
 msgstr "Hati mpya ya maandishi"
 
-#: src/apps/files.c:595
+#: src/apps/files.c:617
 msgid "Couldn't create the folder"
 msgstr "Imeshindwa kuunda folda"
 
-#: src/apps/files.c:601
+#: src/apps/files.c:623
 msgid "Couldn't create the file"
 msgstr "Imeshindwa kuunda faili"
 
-#: src/apps/files.c:629
+#: src/apps/files.c:651
 msgid ""
 "%d item\n"
 "Files total %s"
@@ -235,22 +235,22 @@ msgstr[1] ""
 "Vipengee %d\n"
 "Jumla ya faili: %s"
 
-#: src/apps/files.c:630 src/apps/files.c:1433 src/apps/files.c:1455
+#: src/apps/files.c:652 src/apps/files.c:1663 src/apps/files.c:1696
 msgid "Properties"
 msgstr "Sifa"
 
-#: src/apps/files.c:637 src/apps/files.c:991
+#: src/apps/files.c:659 src/apps/files.c:1117
 msgctxt "file time"
 msgid "%d.%m.%Y %H:%M"
 msgstr "%d/%m/%Y %H:%M"
 
-#: src/apps/files.c:646 src/apps/files.c:1106
+#: src/apps/files.c:668 src/apps/files.c:1232
 msgid "%d item"
 msgid_plural "%d items"
 msgstr[0] "Kipengee %d"
 msgstr[1] "Vipengee %d"
 
-#: src/apps/files.c:649
+#: src/apps/files.c:671
 msgid ""
 "Location: %s\n"
 "Contains: %s\n"
@@ -262,212 +262,275 @@ msgstr ""
 "Imebadilishwa: %s\n"
 "Ruhusa: %o"
 
-#: src/apps/files.c:815 src/apps/iconpicker.c:244
+#: src/apps/files.c:675
+msgid ""
+"\n"
+"Type: %s\n"
+"Opens with: %s"
+msgstr ""
+"\n"
+"Aina: %s\n"
+"Hufunguliwa kwa: %s"
+
+#: src/apps/files.c:676
+msgid "None"
+msgstr "Hakuna"
+
+#: src/apps/files.c:937 src/apps/iconpicker.c:244
 msgid "Search this folder"
 msgstr "Tafuta kwenye folda hii"
 
-#: src/apps/files.c:853 src/apps/files.c:863 src/apps/files.c:1430
+#: src/apps/files.c:975 src/apps/files.c:985 src/apps/files.c:1660
 msgid "Restore"
 msgstr "Rejesha"
 
-#: src/apps/files.c:854 src/apps/files.c:865 src/apps/files.c:1460
+#: src/apps/files.c:976 src/apps/files.c:987 src/apps/files.c:1701
 msgid "Empty Trash"
 msgstr "Safisha Pipa la Taka"
 
-#: src/apps/files.c:855 src/apps/files.c:867 src/apps/files.c:870
+#: src/apps/files.c:977 src/apps/files.c:989 src/apps/files.c:992
 msgid "New"
 msgstr "Mpya"
 
-#: src/apps/files.c:856 src/apps/files.c:879
+#: src/apps/files.c:978 src/apps/files.c:1001
 msgid "Sort"
 msgstr "Panga"
 
-#: src/apps/files.c:856 src/apps/files.c:880 src/apps/notepad.c:715
+#: src/apps/files.c:978 src/apps/files.c:1002 src/apps/notepad.c:715
 msgid "View"
 msgstr "Tazama"
 
-#: src/apps/files.c:934 src/shell/start.c:2042
+#: src/apps/files.c:1056 src/shell/start.c:2042
 msgctxt "kind"
 msgid "Folder"
 msgstr "Folda"
 
-#: src/apps/files.c:936 src/shell/start.c:2042
+#: src/apps/files.c:1058 src/apps/files.c:1589
+msgid "Text document"
+msgstr "Hati ya maandishi"
+
+#: src/apps/files.c:1060 src/shell/start.c:2042
 msgctxt "kind"
 msgid "File"
 msgstr "Faili"
 
 #. a file type, such as "PDF file"
-#: src/apps/files.c:938
+#: src/apps/files.c:1066
 msgid "%s file"
 msgstr "Faili ya %s"
 
-#: src/apps/files.c:1007 src/apps/files.c:1007 src/apps/monitor.c:452
+#: src/apps/files.c:1133 src/apps/files.c:1133 src/apps/monitor.c:452
 msgctxt "column"
 msgid "Name"
 msgstr "Jina"
 
-#: src/apps/files.c:1013 src/apps/files.c:1013
+#: src/apps/files.c:1139 src/apps/files.c:1139
 msgctxt "column"
 msgid "Modified"
 msgstr "Tarehe ya kubadilishwa"
 
-#: src/apps/files.c:1015
+#: src/apps/files.c:1141
 msgctxt "column"
 msgid "Type"
 msgstr "Aina"
 
-#: src/apps/files.c:1019 src/apps/files.c:1019
+#: src/apps/files.c:1145 src/apps/files.c:1145
 msgctxt "column"
 msgid "Size"
 msgstr "Ukubwa"
 
-#: src/apps/files.c:1028
+#: src/apps/files.c:1154
 msgid "No items match your search"
 msgstr "Hakuna kipengee kinacholingana na utafutaji"
 
-#: src/apps/files.c:1029
+#: src/apps/files.c:1155
 msgid "Trash is empty"
 msgstr "Pipa la Taka ni tupu"
 
-#: src/apps/files.c:1030
+#: src/apps/files.c:1156
 msgid "This folder is empty"
 msgstr "Folda hii ni tupu"
 
-#: src/apps/files.c:1109
+#: src/apps/files.c:1235
 msgid "%d selected"
 msgstr "%d zimechaguliwa"
 
-#: src/apps/files.c:1115
+#: src/apps/files.c:1241
 msgid "%s free"
 msgstr "Nafasi %s"
 
 #. what dropping the dragged icons on a folder would do
-#: src/apps/files.c:1249 src/shell/desktop.c:436
+#: src/apps/files.c:1375 src/shell/desktop.c:436
 msgid "→ Move to %s"
 msgstr "→ Hamisha kwenda %s"
 
 #. what dropping the dragged icons on a folder would do
-#: src/apps/files.c:1249 src/shell/desktop.c:436
+#: src/apps/files.c:1375 src/shell/desktop.c:436
 msgid "+ Copy to %s"
 msgstr "+ Nakili kwenda %s"
 
-#: src/apps/files.c:1261 src/apps/notepad.c:555 src/apps/notepad.c:645
+#: src/apps/files.c:1387 src/apps/notepad.c:555 src/apps/notepad.c:645
 msgid "Save"
 msgstr "Hifadhi"
 
-#: src/apps/files.c:1261 src/apps/files.c:1440 src/apps/notepad.c:574
+#: src/apps/files.c:1387 src/apps/files.c:1672 src/apps/notepad.c:574
 msgid "Open"
 msgstr "Fungua"
 
-#: src/apps/files.c:1269
+#: src/apps/files.c:1395
 msgid "File name:"
 msgstr "Jina la faili:"
 
-#: src/apps/files.c:1273
+#: src/apps/files.c:1399
 msgid "Choose a folder, or select one and press Select Folder."
 msgstr "Chagua folda, au iteue kisha bonyeza Chagua folda."
 
-#: src/apps/files.c:1274
+#: src/apps/files.c:1400
 msgid "Select a file to open."
 msgstr "Chagua faili ya kufungua."
 
-#: src/apps/files.c:1372 src/apps/files.c:1551
+#: src/apps/files.c:1435
+msgid "How do you want to open this file?"
+msgstr "Unataka kufungua faili hii kwa nini?"
+
+#. %s is a file extension, such as ".png"
+#: src/apps/files.c:1440
+msgid "Choose an app to open your %s file"
+msgstr "Chagua programu ya kufungua faili yako ya %s"
+
+#: src/apps/files.c:1442
+msgid "Choose an app to open this file"
+msgstr "Chagua programu ya kufungua faili hini"
+
+#: src/apps/files.c:1461 src/apps/files.c:1677
+msgid "Default"
+msgstr "Chaguo-msingi"
+
+#: src/apps/files.c:1471
+msgid "Fewer apps"
+msgstr "Programu chache"
+
+#: src/apps/files.c:1471 src/shell/taskbar.c:560
+msgid "More apps"
+msgstr "Programu zaidi"
+
+#: src/apps/files.c:1479
+msgid "Look for another app…"
+msgstr "Tafuta programu nyingine…"
+
+#: src/apps/files.c:1486
+msgid "Just once"
+msgstr "Mara moja tu"
+
+#: src/apps/files.c:1487
+msgid "Always"
+msgstr "Daima"
+
+#: src/apps/files.c:1586 src/apps/files.c:1792
 msgid "Go to folder"
 msgstr "Nenda kwenye folda"
 
-#: src/apps/files.c:1372 src/apps/files.c:1551
+#: src/apps/files.c:1586 src/apps/files.c:1792
 msgid "Go"
 msgstr "Nenda"
 
-#: src/apps/files.c:1375 src/pins.c:253 src/pins.c:299
+#: src/apps/files.c:1589 src/pins.c:253 src/pins.c:299
 msgid "Folder"
 msgstr "Folda"
 
-#: src/apps/files.c:1375
-msgid "Text document"
-msgstr "Hati ya maandishi"
-
-#: src/apps/files.c:1386
+#: src/apps/files.c:1600
 msgid "Name"
 msgstr "Jina"
 
-#: src/apps/files.c:1387
+#: src/apps/files.c:1601
 msgid "Date modified"
 msgstr "Tarehe ya kubadilishwa"
 
-#: src/apps/files.c:1388 src/shell/start.c:2119
+#: src/apps/files.c:1602 src/shell/start.c:2119
 msgid "Size"
 msgstr "Ukubwa"
 
-#: src/apps/files.c:1395 src/apps/settings.c:33
+#: src/apps/files.c:1609 src/apps/settings.c:33
 msgid "Icons"
 msgstr "Aikoni"
 
-#: src/apps/files.c:1396
+#: src/apps/files.c:1610
 msgid "Details"
 msgstr "Maelezo"
 
-#: src/apps/files.c:1398 src/apps/files.c:1472
+#: src/apps/files.c:1612 src/apps/files.c:1713
 msgid "Show hidden items"
 msgstr "Onyesha vipengee vilivyofichwa"
 
-#: src/apps/files.c:1431
+#: src/apps/files.c:1638
+msgid "App command"
+msgstr "Amri ya programu"
+
+#: src/apps/files.c:1638
+msgid "Add"
+msgstr "Ongeza"
+
+#: src/apps/files.c:1661
 msgid "Delete permanently"
 msgstr "Futa kabisa"
 
-#: src/apps/files.c:1441 src/apps/files.c:1474 src/shell/desktop.c:818
+#: src/apps/files.c:1679
+msgid "Choose another app…"
+msgstr "Chagua programu nyingine…"
+
+#: src/apps/files.c:1682 src/apps/files.c:1715 src/shell/desktop.c:818
 msgid "Open in Terminal"
 msgstr "Fungua katika Kituo cha amri"
 
-#: src/apps/files.c:1442
+#: src/apps/files.c:1683
 msgid "Edit in Notepad"
 msgstr "Hariri kwenye Daftari"
 
-#: src/apps/files.c:1444 src/apps/notepad.c:886 src/apps/notepad.c:941
+#: src/apps/files.c:1685 src/apps/notepad.c:886 src/apps/notepad.c:941
 msgid "Cut"
 msgstr "Kata"
 
-#: src/apps/files.c:1445 src/apps/notepad.c:887 src/apps/notepad.c:942
+#: src/apps/files.c:1686 src/apps/notepad.c:887 src/apps/notepad.c:942
 msgid "Copy"
 msgstr "Nakili"
 
-#: src/apps/files.c:1447 src/shell/desktop.c:824 src/shell/start.c:1459
+#: src/apps/files.c:1688 src/shell/desktop.c:824 src/shell/start.c:1459
 msgid "Rename"
 msgstr "Badilisha jina"
 
-#: src/apps/files.c:1448 src/shell/desktop.c:825
+#: src/apps/files.c:1689 src/shell/desktop.c:825
 msgid "Move to Trash"
 msgstr "Hamishia Pipa la Taka"
 
-#: src/apps/files.c:1452 src/shell/desktop.c:837 src/shell/start.c:1473
+#: src/apps/files.c:1693 src/shell/desktop.c:837 src/shell/start.c:1473
 msgid "Unpin from Start"
 msgstr "Bandua kutoka Anza"
 
-#: src/apps/files.c:1453 src/shell/desktop.c:838 src/shell/start.c:1474
+#: src/apps/files.c:1694 src/shell/desktop.c:838 src/shell/start.c:1474
 msgid "Pin to Start"
 msgstr "Bandika kwenye Anza"
 
-#: src/apps/files.c:1454 src/shell/desktop.c:840 src/shell/start.c:1491
+#: src/apps/files.c:1695 src/shell/desktop.c:840 src/shell/start.c:1491
 msgid "Change icon…"
 msgstr "Badilisha aikoni…"
 
-#: src/apps/files.c:1461 src/apps/files.c:1473 src/shell/desktop.c:851
+#: src/apps/files.c:1702 src/apps/files.c:1714 src/shell/desktop.c:851
 msgid "Refresh"
 msgstr "Onyesha upya"
 
-#: src/apps/files.c:1469 src/apps/notepad.c:888 src/apps/notepad.c:943
+#: src/apps/files.c:1710 src/apps/notepad.c:888 src/apps/notepad.c:943
 msgid "Paste"
 msgstr "Bandika"
 
-#: src/apps/files.c:1470 src/apps/notepad.c:897 src/apps/notepad.c:945
+#: src/apps/files.c:1711 src/apps/notepad.c:897 src/apps/notepad.c:945
 msgid "Select all"
 msgstr "Chagua vyote"
 
-#: src/apps/files.c:1472
+#: src/apps/files.c:1713
 msgid "Hide hidden items"
 msgstr "Ficha vipengee vilivyofichwa"
 
-#: src/apps/files.c:1745 src/shell/taskbar.c:1109
+#: src/apps/files.c:2002 src/shell/taskbar.c:1109
 msgid "Files"
 msgstr "Faili"
 
@@ -1073,7 +1136,7 @@ msgstr "Imeunganishwa · %s"
 msgid "Not connected"
 msgstr "Haijaunganishwa"
 
-#: src/apps/settings.c:306 src/config.c:279 src/shell/widgets.c:120
+#: src/apps/settings.c:306 src/config.c:281 src/shell/widgets.c:120
 msgid "Network"
 msgstr "Mtandao"
 
@@ -1623,7 +1686,7 @@ msgstr "Weka upya aikoni zote?"
 msgid "Every app, folder and item goes back to its default icon."
 msgstr "Kila programu, folda na kipengee kitarudi kwenye aikoni yake ya msingi."
 
-#: src/apps/settings.c:1400 src/apps/settings.c:1450 src/config.c:272
+#: src/apps/settings.c:1400 src/apps/settings.c:1450 src/config.c:274
 msgid "Settings"
 msgstr "Mipangilio"
 
@@ -1659,11 +1722,11 @@ msgstr "Toleo chaguo-msingi"
 msgid "Install alsa-utils to control ALSA and JACK volume"
 msgstr "Sakinisha alsa-utils ili kudhibiti sauti ya ALSA na JACK"
 
-#: src/config.c:273
+#: src/config.c:275
 msgid "File Explorer"
 msgstr "Kichunguzi cha Faili"
 
-#: src/config.c:280
+#: src/config.c:282
 msgid "Personal folder"
 msgstr "Folda binafsi"
 
@@ -1969,33 +2032,33 @@ msgctxt "size"
 msgid "TB"
 msgstr "TB"
 
-#: src/icons.c:1487
+#: src/icons.c:1395
 msgid "There is no file %s."
 msgstr "Hakuna faili %s."
 
-#: src/icons.c:1491
+#: src/icons.c:1399
 msgid "Cannot write to %s."
 msgstr "Imeshindwa kuandika kwenye %s."
 
-#: src/icons.c:1519
+#: src/icons.c:1427
 msgid "Installed %s."
 msgstr "%s imesakinishwa."
 
-#: src/icons.c:1520
+#: src/icons.c:1428
 msgid "Installed %s and %d more."
 msgid_plural "Installed %s and %d more."
 msgstr[0] "%s na mandhari nyingine %d zimesakinishwa."
 msgstr[1] "%s na mandhari nyingine %d zimesakinishwa."
 
-#: src/icons.c:1523
+#: src/icons.c:1431
 msgid "That theme is already installed."
 msgstr "Mandhari hiyo tayari imesakinishwa."
 
-#: src/icons.c:1524
+#: src/icons.c:1432
 msgid "tar or unzip could not open this file."
 msgstr "tar au unzip haikuweza kufungua faili hili."
 
-#: src/icons.c:1525
+#: src/icons.c:1433
 msgid "There is no icon theme (a folder with index.theme) in this archive."
 msgstr "Hakuna mandhari ya aikoni (folda yenye index.theme) katika kumbukumbu hii."
 
@@ -2149,11 +2212,11 @@ msgstr "Sakinisha swaylock ili kufunga skrini."
 msgid "This session has no system service for that."
 msgstr "Kipindi hiki hakina huduma ya mfumo kwa ajili hiyo."
 
-#: src/shell/main.c:488
+#: src/shell/main.c:492
 msgid "Welcome to Winlose13"
 msgstr "Karibu kwenye Winlose13"
 
-#: src/shell/main.c:489
+#: src/shell/main.c:493
 msgid "Press Super for Start, Super+E for Files and Super+Z for snap layouts."
 msgstr "Bonyeza Super kwa Anza, Super+E kwa Faili na Super+Z kwa mipangilio ya madirisha."
 
@@ -2410,7 +2473,7 @@ msgstr "Huduma na zana"
 msgid "Other"
 msgstr "Nyingine"
 
-#: src/shell/start.c:607 src/util.c:459
+#: src/shell/start.c:607 src/util.c:460
 msgid "Just now"
 msgstr "Sasa hivi"
 
@@ -2723,10 +2786,6 @@ msgid_plural "%s — %d windows"
 msgstr[0] "%s — dirisha %d"
 msgstr[1] "%s — madirisha %d"
 
-#: src/shell/taskbar.c:560
-msgid "More apps"
-msgstr "Programu zaidi"
-
 #. a keyboard layout and the keys that change it
 #: src/shell/taskbar.c:566
 msgid "%s · switch with %s"
@@ -3029,19 +3088,19 @@ msgstr "Imechomekwa"
 msgid "Ethernet"
 msgstr "Ethernet"
 
-#: src/util.c:460
+#: src/util.c:461
 msgid "%lld min ago"
 msgstr "dakika %lld zilizopita"
 
-#: src/util.c:461
+#: src/util.c:462
 msgid "%lld h ago"
 msgstr "saa %lld zilizopita"
 
-#: src/util.c:462
+#: src/util.c:463
 msgid "Yesterday"
 msgstr "Jana"
 
-#: src/util.c:465
+#: src/util.c:466
 msgctxt "date"
 msgid "%d %b"
 msgstr "%-d %b"

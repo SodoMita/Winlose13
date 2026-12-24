@@ -99,6 +99,18 @@ wayvnc, wlr-randr, websockify and noVNC.
   another theme, change `XCURSOR_THEME` in `session/labwc/environment`. Some toolkits keep the theme
   from your desktop settings.
 
+## File types and Open with
+
+Winlose13 keeps its own extension → MIME type list, so icons and file types do not depend on the
+system's `shared-mime-info` database. Right-clicking a file offers **Open** (with its default app),
+a few quick **Open with** apps, and **Choose another app…**, which opens the Windows 11 style
+"How do you want to open this file?" dialog: pick an app and press **Just once** or **Always**,
+expand **More apps**, or type a command under **Look for another app…** (`%f` is replaced by the
+file). Installed `.desktop` entries contribute candidate apps through their `MimeType=` field;
+your choices are saved per extension in `~/.config/winlose13/open-with.conf` and apply across the
+desktop (Start, desktop icons and Files). Unknown file types still fall back to `xdg-open` until
+you choose an app for them.
+
 ## Sound
 
 The taskbar, Quick Settings, Settings and the volume keys control the output of whichever sound

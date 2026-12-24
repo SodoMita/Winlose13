@@ -6,6 +6,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
+#include "../mimetypes.h"
 #include "../thumbs.h"
 #include "app.h"
 
@@ -442,6 +443,7 @@ static int app_run(const AppDef *d, int argc, char **argv)
                     else app_set_title(_(d->title));
                 }
                 icons_reload();
+                mime_reload();
                 theme_set(cfg.dark, config_accent());
                 app_redraw();
             }

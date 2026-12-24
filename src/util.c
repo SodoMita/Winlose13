@@ -20,6 +20,7 @@
 #include "apps.h"
 #include "format.h"
 #include "i18n.h"
+#include "mimetypes.h"
 #include "recent.h"
 #include "util.h"
 
@@ -496,30 +497,9 @@ bool shell_send(const char *line)
     return ok;
 }
 
-static bool ext_in(const char *ext, const char *list)
-{
-    char pat[32];
-    snprintf(pat, sizeof pat, " %s ", ext);
-    for (char *c = pat; *c; c++)
-        if (*c >= 'A' && *c <= 'Z') *c += 32;
-    return strstr(list, pat) != NULL;
-}
-
 const char *file_icon_name(const char *name, bool is_dir)
 {
-    if (is_dir) return "folder";
-    const char *dot = strrchr(name, '.');
-    if (!dot || !dot[1] || strlen(dot) > 20) return "file";
-    const char *e = dot + 1;
-    if (ext_in(e, " txt md log ini conf cfg csv ")) return "file-text";
-    if (ext_in(e, " c h cpp hpp py js ts json rs go sh toml yaml yml xml html css lua java "))
-        return "file-code";
-    if (ext_in(e, " png jpg jpeg gif webp bmp svg qoi ")) return "file-image";
-    if (ext_in(e, " mp3 wav ogg flac m4a opus aac ")) return "file-audio";
-    if (ext_in(e, " mp4 mkv webm avi mov ")) return "file-video";
-    if (ext_in(e, " zip tar gz xz bz2 7z rar zst deb rpm ")) return "file-archive";
-    if (ext_in(e, " pdf doc docx odt rtf xls xlsx ods ppt pptx odp ")) return "file-doc";
-    return "file";
+    return is_dir ? "folder" : mime_kind(name);
 }
 
 // An executable .desktop file, as made by dragging a pin onto the desktop.
@@ -559,23 +539,19 @@ void open_path(const char *path)
         apps_launch(&app);
         return;
     }
-    char q[2100], cmd[2200];
-    shell_quote(q, sizeof q, path);
-    const char *kind = file_icon_name(path, dir_exists(path));
+    if (dir_exists(path)) {
+        char q[2100], cmd[2200];
+        shell_quote(q, sizeof q, path);
+        snprintf(cmd, sizeof cmd, "exec winlose-app files %s", q);
+        spawn(cmd);
+        return;
+    }
     // Only files of no known type: "photo.jpg" stays a picture whatever it holds.
-    if (!strcmp(kind, "file") && is_binary(path)) {
+    if (!strcmp(mime_of_name(path), "application/octet-stream") && is_binary(path)) {
         run_binary(path);
         return;
     }
-    if (!strcmp(kind, "folder")) snprintf(cmd, sizeof cmd, "exec winlose-app files %s", q);
-    else if (!strcmp(kind, "file-image") && !strstr(path, ".svg")) snprintf(cmd, sizeof cmd, "exec winlose-app photos %s", q);
-    else if (!strcmp(kind, "file-text") || !strcmp(kind, "file-code") || !have_cmd("xdg-open"))
-        snprintf(cmd, sizeof cmd, "exec winlose-app notepad %s", q);
-    else {
-        recent_opened("", path); // the other app does not tell us
-        snprintf(cmd, sizeof cmd, "exec xdg-open %s", q);
-    }
-    spawn(cmd);
+    mime_open(path, NULL);
 }
 
 /* ---------------------------------------------------------------- math */

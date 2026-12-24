@@ -207,6 +207,7 @@ static bool read_entry(const char *path, const char *id, App *out)
         else if (!strcmp(k, "OnlyShowIn")) str_copy(only, sizeof only, v);
         else if (!strcmp(k, "NotShowIn")) str_copy(notin, sizeof notin, v);
         else if (!strcmp(k, "Categories")) str_copy(a.categories, sizeof a.categories, v);
+        else if (!strcmp(k, "MimeType")) add_part(a.mimetypes, sizeof a.mimetypes, v);
     }
     fclose(f);
     if (only[0] && !in_list(only, "Winlose13") && !in_list(only, "wlroots")) a.nodisplay = true;

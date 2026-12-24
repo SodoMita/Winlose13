@@ -70,6 +70,8 @@ long long config_stamp(void)
     config_path(path, sizeof path);
     unsigned long long stamp = (unsigned long long)file_stamp(path);
     snprintf(path, sizeof path, "%s/winlose13/icons.conf", xdg_config_home());
+    stamp = stamp * 31 + (unsigned long long)file_stamp(path);
+    snprintf(path, sizeof path, "%s/winlose13/open-with.conf", xdg_config_home());
     return (long long)(stamp * 31 + (unsigned long long)file_stamp(path)); // a mix: may wrap
 }
 

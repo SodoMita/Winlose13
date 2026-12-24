@@ -8,11 +8,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#: src/apps/app.c:154 src/shell/dialogs.c:194
+#: src/apps/app.c:155 src/shell/dialogs.c:194
 msgid "OK"
 msgstr "ОК"
 
-#: src/apps/app.c:242 src/apps/files.c:1278 src/apps/iconpicker.c:284
+#: src/apps/app.c:243 src/apps/files.c:1404 src/apps/files.c:1485
 msgid "Cancel"
 msgstr "Отмена"
 
@@ -57,172 +57,172 @@ msgstr "Обычный"
 msgid "Calculator"
 msgstr "Калькулятор"
 
-#: src/apps/files.c:203 src/shell/desktop.c:563 src/shell/desktop.c:676
+#: src/apps/files.c:225 src/shell/desktop.c:563 src/shell/desktop.c:676
 msgid "Desktop"
 msgstr "Рабочий стол"
 
-#: src/apps/files.c:203 src/config.c:274 src/shell/start.c:67
+#: src/apps/files.c:225 src/config.c:276 src/shell/start.c:67
 msgid "Documents"
 msgstr "Документы"
 
-#: src/apps/files.c:203 src/config.c:275
+#: src/apps/files.c:225 src/config.c:277
 msgid "Downloads"
 msgstr "Загрузки"
 
-#: src/apps/files.c:204 src/config.c:277
+#: src/apps/files.c:226 src/config.c:279
 msgid "Pictures"
 msgstr "Изображения"
 
-#: src/apps/files.c:204 src/config.c:276 src/shell/start.c:74
+#: src/apps/files.c:226 src/config.c:278 src/shell/start.c:74
 msgid "Music"
 msgstr "Музыка"
 
-#: src/apps/files.c:204 src/config.c:278 src/shell/start.c:74
+#: src/apps/files.c:226 src/config.c:280 src/shell/start.c:74
 msgid "Videos"
 msgstr "Видео"
 
-#: src/apps/files.c:206 src/shell/desktop.c:272
+#: src/apps/files.c:228 src/shell/desktop.c:272
 msgid "Trash"
 msgstr "Корзина"
 
-#: src/apps/files.c:207 src/pins.c:158 src/shell/desktop.c:270
+#: src/apps/files.c:229 src/pins.c:158 src/shell/desktop.c:270
 msgid "Computer"
 msgstr "Этот компьютер"
 
-#: src/apps/files.c:208
+#: src/apps/files.c:230
 msgid "Home"
 msgstr "Главная"
 
-#: src/apps/files.c:219
+#: src/apps/files.c:241
 msgid "Save File"
 msgstr "Сохранение"
 
-#: src/apps/files.c:219 src/apps/files.c:1261
+#: src/apps/files.c:241 src/apps/files.c:1387
 msgid "Select Folder"
 msgstr "Выбор папки"
 
-#: src/apps/files.c:219
+#: src/apps/files.c:241
 msgid "Open File"
 msgstr "Открытие файла"
 
 #. a folder's name in the window title
-#: src/apps/files.c:222
+#: src/apps/files.c:244
 msgid "%s — Files"
 msgstr "%s — Проводник"
 
-#: src/apps/files.c:255
+#: src/apps/files.c:277
 msgid "Folder not found"
 msgstr "Папка не найдена"
 
-#: src/apps/files.c:259
+#: src/apps/files.c:281
 msgid "Access denied"
 msgstr "Нет доступа"
 
-#: src/apps/files.c:259
+#: src/apps/files.c:281
 msgid "You don't have permission to open this folder."
 msgstr "У вас нет разрешения на открытие этой папки."
 
-#: src/apps/files.c:390
+#: src/apps/files.c:412
 msgid "Restore this item to open it."
 msgstr "Чтобы открыть этот объект, восстановите его."
 
-#: src/apps/files.c:441
+#: src/apps/files.c:463
 msgid "Can't move here"
 msgstr "Сюда нельзя переместить"
 
-#: src/apps/files.c:441
+#: src/apps/files.c:463
 msgid "Can't copy here"
 msgstr "Сюда нельзя скопировать"
 
-#: src/apps/files.c:442
+#: src/apps/files.c:464
 msgid "The destination folder is inside the folder being moved or copied."
 msgstr "Конечная папка находится внутри перемещаемой или копируемой папки."
 
-#: src/apps/files.c:454
+#: src/apps/files.c:476
 msgid "Can't paste"
 msgstr "Не удаётся вставить"
 
-#: src/apps/files.c:454 src/shell/desktop.c:710
+#: src/apps/files.c:476 src/shell/desktop.c:710
 msgid "The copied files are no longer there."
 msgstr "Скопированных файлов больше нет."
 
-#: src/apps/files.c:468
+#: src/apps/files.c:490
 msgid "Couldn't move to Trash"
 msgstr "Не удалось переместить в корзину"
 
-#: src/apps/files.c:468
+#: src/apps/files.c:490
 msgid "Some items are on another drive or are protected."
 msgstr "Некоторые объекты находятся на другом диске или защищены."
 
-#: src/apps/files.c:497
+#: src/apps/files.c:519
 msgid "\"%s\" will be permanently deleted. This can't be undone."
 msgstr "«%s» будет удалён без возможности восстановления."
 
-#: src/apps/files.c:498
+#: src/apps/files.c:520
 msgid "%d item will be permanently deleted. This can't be undone."
 msgid_plural "%d items will be permanently deleted. This can't be undone."
 msgstr[0] "%d объект будет удалён без возможности восстановления."
 msgstr[1] "%d объекта будут удалены без возможности восстановления."
 msgstr[2] "%d объектов будут удалены без возможности восстановления."
 
-#: src/apps/files.c:500
+#: src/apps/files.c:522
 msgid "Delete permanently?"
 msgstr "Удалить без возможности восстановления?"
 
-#: src/apps/files.c:500 src/apps/files.c:853 src/apps/files.c:864
+#: src/apps/files.c:522 src/apps/files.c:975 src/apps/files.c:986
 msgid "Delete"
 msgstr "Удалить"
 
-#: src/apps/files.c:515
+#: src/apps/files.c:537
 msgctxt "file name suffix"
 msgid "Restored"
 msgstr "восстановлено"
 
-#: src/apps/files.c:538
+#: src/apps/files.c:560
 msgid "Empty Trash?"
 msgstr "Очистить корзину?"
 
-#: src/apps/files.c:538
+#: src/apps/files.c:560
 msgid "All items in the Trash will be permanently deleted."
 msgstr "Все объекты в корзине будут удалены без возможности восстановления."
 
-#: src/apps/files.c:538
+#: src/apps/files.c:560
 msgid "Empty"
 msgstr "Очистить"
 
-#: src/apps/files.c:544
+#: src/apps/files.c:566
 msgid "Invalid name"
 msgstr "Недопустимое имя"
 
-#: src/apps/files.c:544 src/shell/desktop.c:580
+#: src/apps/files.c:566 src/shell/desktop.c:580
 msgid "Names can't be empty or contain \"/\"."
 msgstr "Имя не может быть пустым или содержать «/»."
 
-#: src/apps/files.c:556 src/apps/files.c:557 src/shell/desktop.c:563
+#: src/apps/files.c:578 src/apps/files.c:579 src/shell/desktop.c:563
 msgid "Couldn't rename"
 msgstr "Не удалось переименовать"
 
-#: src/apps/files.c:556 src/shell/desktop.c:581
+#: src/apps/files.c:578 src/shell/desktop.c:581
 msgid "An item with that name already exists."
 msgstr "Объект с таким именем уже существует."
 
-#: src/apps/files.c:592 src/apps/files.c:1466 src/shell/desktop.c:749
+#: src/apps/files.c:614 src/apps/files.c:1707 src/shell/desktop.c:749
 msgid "New folder"
 msgstr "Новая папка"
 
-#: src/apps/files.c:592 src/apps/files.c:1467 src/shell/desktop.c:752
+#: src/apps/files.c:614 src/apps/files.c:1708 src/shell/desktop.c:752
 msgid "New text document"
 msgstr "Новый текстовый документ"
 
-#: src/apps/files.c:595
+#: src/apps/files.c:617
 msgid "Couldn't create the folder"
 msgstr "Не удалось создать папку"
 
-#: src/apps/files.c:601
+#: src/apps/files.c:623
 msgid "Couldn't create the file"
 msgstr "Не удалось создать файл"
 
-#: src/apps/files.c:629
+#: src/apps/files.c:651
 msgid ""
 "%d item\n"
 "Files total %s"
@@ -239,23 +239,23 @@ msgstr[2] ""
 "%d объектов\n"
 "Общий размер файлов: %s"
 
-#: src/apps/files.c:630 src/apps/files.c:1433 src/apps/files.c:1455
+#: src/apps/files.c:652 src/apps/files.c:1663 src/apps/files.c:1696
 msgid "Properties"
 msgstr "Свойства"
 
-#: src/apps/files.c:637 src/apps/files.c:991
+#: src/apps/files.c:659 src/apps/files.c:1117
 msgctxt "file time"
 msgid "%d.%m.%Y %H:%M"
 msgstr "%d.%m.%Y %H:%M"
 
-#: src/apps/files.c:646 src/apps/files.c:1106
+#: src/apps/files.c:668 src/apps/files.c:1232
 msgid "%d item"
 msgid_plural "%d items"
 msgstr[0] "%d элемент"
 msgstr[1] "%d элемента"
 msgstr[2] "%d элементов"
 
-#: src/apps/files.c:649
+#: src/apps/files.c:671
 msgid ""
 "Location: %s\n"
 "Contains: %s\n"
@@ -267,212 +267,275 @@ msgstr ""
 "Изменён: %s\n"
 "Разрешения: %o"
 
-#: src/apps/files.c:815 src/apps/iconpicker.c:244
+#: src/apps/files.c:675
+msgid ""
+"\n"
+"Type: %s\n"
+"Opens with: %s"
+msgstr ""
+"\n"
+"Тип: %s\n"
+"Открывается в: %s"
+
+#: src/apps/files.c:676
+msgid "None"
+msgstr "Нет"
+
+#: src/apps/files.c:937 src/apps/iconpicker.c:244
 msgid "Search this folder"
 msgstr "Поиск в этой папке"
 
-#: src/apps/files.c:853 src/apps/files.c:863 src/apps/files.c:1430
+#: src/apps/files.c:975 src/apps/files.c:985 src/apps/files.c:1660
 msgid "Restore"
 msgstr "Восстановить"
 
-#: src/apps/files.c:854 src/apps/files.c:865 src/apps/files.c:1460
+#: src/apps/files.c:976 src/apps/files.c:987 src/apps/files.c:1701
 msgid "Empty Trash"
 msgstr "Очистить корзину"
 
-#: src/apps/files.c:855 src/apps/files.c:867 src/apps/files.c:870
+#: src/apps/files.c:977 src/apps/files.c:989 src/apps/files.c:992
 msgid "New"
 msgstr "Создать"
 
-#: src/apps/files.c:856 src/apps/files.c:879
+#: src/apps/files.c:978 src/apps/files.c:1001
 msgid "Sort"
 msgstr "Сортировать"
 
-#: src/apps/files.c:856 src/apps/files.c:880 src/apps/notepad.c:715
+#: src/apps/files.c:978 src/apps/files.c:1002 src/apps/notepad.c:715
 msgid "View"
 msgstr "Вид"
 
-#: src/apps/files.c:934 src/shell/start.c:2042
+#: src/apps/files.c:1056 src/shell/start.c:2042
 msgctxt "kind"
 msgid "Folder"
 msgstr "Папка"
 
-#: src/apps/files.c:936 src/shell/start.c:2042
+#: src/apps/files.c:1058 src/apps/files.c:1589
+msgid "Text document"
+msgstr "Текстовый документ"
+
+#: src/apps/files.c:1060 src/shell/start.c:2042
 msgctxt "kind"
 msgid "File"
 msgstr "Файл"
 
 #. a file type, such as "PDF file"
-#: src/apps/files.c:938
+#: src/apps/files.c:1066
 msgid "%s file"
 msgstr "Файл %s"
 
-#: src/apps/files.c:1007 src/apps/files.c:1007 src/apps/monitor.c:452
+#: src/apps/files.c:1133 src/apps/files.c:1133 src/apps/monitor.c:452
 msgctxt "column"
 msgid "Name"
 msgstr "Имя"
 
-#: src/apps/files.c:1013 src/apps/files.c:1013
+#: src/apps/files.c:1139 src/apps/files.c:1139
 msgctxt "column"
 msgid "Modified"
 msgstr "Дата изменения"
 
-#: src/apps/files.c:1015
+#: src/apps/files.c:1141
 msgctxt "column"
 msgid "Type"
 msgstr "Тип"
 
-#: src/apps/files.c:1019 src/apps/files.c:1019
+#: src/apps/files.c:1145 src/apps/files.c:1145
 msgctxt "column"
 msgid "Size"
 msgstr "Размер"
 
-#: src/apps/files.c:1028
+#: src/apps/files.c:1154
 msgid "No items match your search"
 msgstr "Нет элементов, соответствующих запросу"
 
-#: src/apps/files.c:1029
+#: src/apps/files.c:1155
 msgid "Trash is empty"
 msgstr "Корзина пуста"
 
-#: src/apps/files.c:1030
+#: src/apps/files.c:1156
 msgid "This folder is empty"
 msgstr "Эта папка пуста"
 
-#: src/apps/files.c:1109
+#: src/apps/files.c:1235
 msgid "%d selected"
 msgstr "Выбрано: %d"
 
-#: src/apps/files.c:1115
+#: src/apps/files.c:1241
 msgid "%s free"
 msgstr "Свободно %s"
 
 #. what dropping the dragged icons on a folder would do
-#: src/apps/files.c:1249 src/shell/desktop.c:436
+#: src/apps/files.c:1375 src/shell/desktop.c:436
 msgid "→ Move to %s"
 msgstr "→ Переместить в «%s»"
 
 #. what dropping the dragged icons on a folder would do
-#: src/apps/files.c:1249 src/shell/desktop.c:436
+#: src/apps/files.c:1375 src/shell/desktop.c:436
 msgid "+ Copy to %s"
 msgstr "+ Копировать в «%s»"
 
-#: src/apps/files.c:1261 src/apps/notepad.c:555 src/apps/notepad.c:645
+#: src/apps/files.c:1387 src/apps/notepad.c:555 src/apps/notepad.c:645
 msgid "Save"
 msgstr "Сохранить"
 
-#: src/apps/files.c:1261 src/apps/files.c:1440 src/apps/notepad.c:574
+#: src/apps/files.c:1387 src/apps/files.c:1672 src/apps/notepad.c:574
 msgid "Open"
 msgstr "Открыть"
 
-#: src/apps/files.c:1269
+#: src/apps/files.c:1395
 msgid "File name:"
 msgstr "Имя файла:"
 
-#: src/apps/files.c:1273
+#: src/apps/files.c:1399
 msgid "Choose a folder, or select one and press Select Folder."
 msgstr "Выберите папку или выделите её и нажмите «Выбор папки»."
 
-#: src/apps/files.c:1274
+#: src/apps/files.c:1400
 msgid "Select a file to open."
 msgstr "Выберите файл для открытия."
 
-#: src/apps/files.c:1372 src/apps/files.c:1551
+#: src/apps/files.c:1435
+msgid "How do you want to open this file?"
+msgstr "Чем открыть этот файл?"
+
+#. %s is a file extension, such as ".png"
+#: src/apps/files.c:1440
+msgid "Choose an app to open your %s file"
+msgstr "Выберите приложение для открытия файла %s"
+
+#: src/apps/files.c:1442
+msgid "Choose an app to open this file"
+msgstr "Выберите приложение для открытия этого файла"
+
+#: src/apps/files.c:1461 src/apps/files.c:1677
+msgid "Default"
+msgstr "По умолчанию"
+
+#: src/apps/files.c:1471
+msgid "Fewer apps"
+msgstr "Меньше приложений"
+
+#: src/apps/files.c:1471 src/shell/taskbar.c:560
+msgid "More apps"
+msgstr "Другие приложения"
+
+#: src/apps/files.c:1479
+msgid "Look for another app…"
+msgstr "Найти другое приложение…"
+
+#: src/apps/files.c:1486
+msgid "Just once"
+msgstr "Только один раз"
+
+#: src/apps/files.c:1487
+msgid "Always"
+msgstr "Всегда"
+
+#: src/apps/files.c:1586 src/apps/files.c:1792
 msgid "Go to folder"
 msgstr "Перейти в папку"
 
-#: src/apps/files.c:1372 src/apps/files.c:1551
+#: src/apps/files.c:1586 src/apps/files.c:1792
 msgid "Go"
 msgstr "Перейти"
 
-#: src/apps/files.c:1375 src/pins.c:253 src/pins.c:299
+#: src/apps/files.c:1589 src/pins.c:253 src/pins.c:299
 msgid "Folder"
 msgstr "Папка"
 
-#: src/apps/files.c:1375
-msgid "Text document"
-msgstr "Текстовый документ"
-
-#: src/apps/files.c:1386
+#: src/apps/files.c:1600
 msgid "Name"
 msgstr "Имя"
 
-#: src/apps/files.c:1387
+#: src/apps/files.c:1601
 msgid "Date modified"
 msgstr "Дата изменения"
 
-#: src/apps/files.c:1388 src/shell/start.c:2119
+#: src/apps/files.c:1602 src/shell/start.c:2119
 msgid "Size"
 msgstr "Размер"
 
-#: src/apps/files.c:1395 src/apps/settings.c:33
+#: src/apps/files.c:1609 src/apps/settings.c:33
 msgid "Icons"
 msgstr "Значки"
 
-#: src/apps/files.c:1396
+#: src/apps/files.c:1610
 msgid "Details"
 msgstr "Таблица"
 
-#: src/apps/files.c:1398 src/apps/files.c:1472
+#: src/apps/files.c:1612 src/apps/files.c:1713
 msgid "Show hidden items"
 msgstr "Показывать скрытые элементы"
 
-#: src/apps/files.c:1431
+#: src/apps/files.c:1638
+msgid "App command"
+msgstr "Команда приложения"
+
+#: src/apps/files.c:1638
+msgid "Add"
+msgstr "Добавить"
+
+#: src/apps/files.c:1661
 msgid "Delete permanently"
 msgstr "Удалить без возможности восстановления"
 
-#: src/apps/files.c:1441 src/apps/files.c:1474 src/shell/desktop.c:818
+#: src/apps/files.c:1679
+msgid "Choose another app…"
+msgstr "Выбрать другое приложение…"
+
+#: src/apps/files.c:1682 src/apps/files.c:1715 src/shell/desktop.c:818
 msgid "Open in Terminal"
 msgstr "Открыть в терминале"
 
-#: src/apps/files.c:1442
+#: src/apps/files.c:1683
 msgid "Edit in Notepad"
 msgstr "Изменить в Блокноте"
 
-#: src/apps/files.c:1444 src/apps/notepad.c:886 src/apps/notepad.c:941
+#: src/apps/files.c:1685 src/apps/notepad.c:886 src/apps/notepad.c:941
 msgid "Cut"
 msgstr "Вырезать"
 
-#: src/apps/files.c:1445 src/apps/notepad.c:887 src/apps/notepad.c:942
+#: src/apps/files.c:1686 src/apps/notepad.c:887 src/apps/notepad.c:942
 msgid "Copy"
 msgstr "Копировать"
 
-#: src/apps/files.c:1447 src/shell/desktop.c:824 src/shell/start.c:1459
+#: src/apps/files.c:1688 src/shell/desktop.c:824 src/shell/start.c:1459
 msgid "Rename"
 msgstr "Переименовать"
 
-#: src/apps/files.c:1448 src/shell/desktop.c:825
+#: src/apps/files.c:1689 src/shell/desktop.c:825
 msgid "Move to Trash"
 msgstr "Переместить в корзину"
 
-#: src/apps/files.c:1452 src/shell/desktop.c:837 src/shell/start.c:1473
+#: src/apps/files.c:1693 src/shell/desktop.c:837 src/shell/start.c:1473
 msgid "Unpin from Start"
 msgstr "Открепить от меню «Пуск»"
 
-#: src/apps/files.c:1453 src/shell/desktop.c:838 src/shell/start.c:1474
+#: src/apps/files.c:1694 src/shell/desktop.c:838 src/shell/start.c:1474
 msgid "Pin to Start"
 msgstr "Закрепить на начальном экране"
 
-#: src/apps/files.c:1454 src/shell/desktop.c:840 src/shell/start.c:1491
+#: src/apps/files.c:1695 src/shell/desktop.c:840 src/shell/start.c:1491
 msgid "Change icon…"
 msgstr "Сменить значок…"
 
-#: src/apps/files.c:1461 src/apps/files.c:1473 src/shell/desktop.c:851
+#: src/apps/files.c:1702 src/apps/files.c:1714 src/shell/desktop.c:851
 msgid "Refresh"
 msgstr "Обновить"
 
-#: src/apps/files.c:1469 src/apps/notepad.c:888 src/apps/notepad.c:943
+#: src/apps/files.c:1710 src/apps/notepad.c:888 src/apps/notepad.c:943
 msgid "Paste"
 msgstr "Вставить"
 
-#: src/apps/files.c:1470 src/apps/notepad.c:897 src/apps/notepad.c:945
+#: src/apps/files.c:1711 src/apps/notepad.c:897 src/apps/notepad.c:945
 msgid "Select all"
 msgstr "Выделить все"
 
-#: src/apps/files.c:1472
+#: src/apps/files.c:1713
 msgid "Hide hidden items"
 msgstr "Скрыть скрытые элементы"
 
-#: src/apps/files.c:1745 src/shell/taskbar.c:1109
+#: src/apps/files.c:2002 src/shell/taskbar.c:1109
 msgid "Files"
 msgstr "Проводник"
 
@@ -1080,7 +1143,7 @@ msgstr "Подключено · %s"
 msgid "Not connected"
 msgstr "Нет подключения"
 
-#: src/apps/settings.c:306 src/config.c:279 src/shell/widgets.c:120
+#: src/apps/settings.c:306 src/config.c:281 src/shell/widgets.c:120
 msgid "Network"
 msgstr "Сеть"
 
@@ -1630,7 +1693,7 @@ msgstr "Сбросить все значки?"
 msgid "Every app, folder and item goes back to its default icon."
 msgstr "Все приложения, папки и объекты получат значки по умолчанию."
 
-#: src/apps/settings.c:1400 src/apps/settings.c:1450 src/config.c:272
+#: src/apps/settings.c:1400 src/apps/settings.c:1450 src/config.c:274
 msgid "Settings"
 msgstr "Параметры"
 
@@ -1666,11 +1729,11 @@ msgstr "Выход по умолчанию"
 msgid "Install alsa-utils to control ALSA and JACK volume"
 msgstr "Установите alsa-utils, чтобы управлять громкостью ALSA и JACK"
 
-#: src/config.c:273
+#: src/config.c:275
 msgid "File Explorer"
 msgstr "Проводник"
 
-#: src/config.c:280
+#: src/config.c:282
 msgid "Personal folder"
 msgstr "Личная папка"
 
@@ -1976,34 +2039,34 @@ msgctxt "size"
 msgid "TB"
 msgstr "ТБ"
 
-#: src/icons.c:1487
+#: src/icons.c:1395
 msgid "There is no file %s."
 msgstr "Файл %s не найден."
 
-#: src/icons.c:1491
+#: src/icons.c:1399
 msgid "Cannot write to %s."
 msgstr "Не удаётся записать в %s."
 
-#: src/icons.c:1519
+#: src/icons.c:1427
 msgid "Installed %s."
 msgstr "Тема %s установлена."
 
-#: src/icons.c:1520
+#: src/icons.c:1428
 msgid "Installed %s and %d more."
 msgid_plural "Installed %s and %d more."
 msgstr[0] "Установлено: %s и ещё %d тема."
 msgstr[1] "Установлено: %s и ещё %d темы."
 msgstr[2] "Установлено: %s и ещё %d тем."
 
-#: src/icons.c:1523
+#: src/icons.c:1431
 msgid "That theme is already installed."
 msgstr "Эта тема уже установлена."
 
-#: src/icons.c:1524
+#: src/icons.c:1432
 msgid "tar or unzip could not open this file."
 msgstr "tar или unzip не смогли открыть этот файл."
 
-#: src/icons.c:1525
+#: src/icons.c:1433
 msgid "There is no icon theme (a folder with index.theme) in this archive."
 msgstr "В этом архиве нет темы значков (папки с index.theme)."
 
@@ -2157,11 +2220,11 @@ msgstr "Установите swaylock, чтобы блокировать экр�
 msgid "This session has no system service for that."
 msgstr "В этом сеансе нет системной службы для этого."
 
-#: src/shell/main.c:488
+#: src/shell/main.c:492
 msgid "Welcome to Winlose13"
 msgstr "Добро пожаловать в Winlose13"
 
-#: src/shell/main.c:489
+#: src/shell/main.c:493
 msgid "Press Super for Start, Super+E for Files and Super+Z for snap layouts."
 msgstr "Super открывает «Пуск», Super+E — Проводник, Super+Z — макеты прикрепления."
 
@@ -2418,7 +2481,7 @@ msgstr "Служебные"
 msgid "Other"
 msgstr "Другое"
 
-#: src/shell/start.c:607 src/util.c:459
+#: src/shell/start.c:607 src/util.c:460
 msgid "Just now"
 msgstr "Только что"
 
@@ -2732,10 +2795,6 @@ msgstr[0] "%s — %d окно"
 msgstr[1] "%s — %d окна"
 msgstr[2] "%s — %d окон"
 
-#: src/shell/taskbar.c:560
-msgid "More apps"
-msgstr "Другие приложения"
-
 #. a keyboard layout and the keys that change it
 #: src/shell/taskbar.c:566
 msgid "%s · switch with %s"
@@ -3038,19 +3097,19 @@ msgstr "От сети"
 msgid "Ethernet"
 msgstr "Ethernet"
 
-#: src/util.c:460
+#: src/util.c:461
 msgid "%lld min ago"
 msgstr "%lld мин назад"
 
-#: src/util.c:461
+#: src/util.c:462
 msgid "%lld h ago"
 msgstr "%lld ч назад"
 
-#: src/util.c:462
+#: src/util.c:463
 msgid "Yesterday"
 msgstr "Вчера"
 
-#: src/util.c:465
+#: src/util.c:466
 msgctxt "date"
 msgid "%d %b"
 msgstr "%-d %b"
