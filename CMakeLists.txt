@@ -63,7 +63,7 @@ file(MAKE_DIRECTORY ${GEN})
 set(PROTOCOL_SOURCES)
 foreach(name IN ITEMS xdg-shell xdg-decoration-unstable-v1 wlr-layer-shell-unstable-v1
         wlr-foreign-toplevel-management-unstable-v1 virtual-keyboard-unstable-v1
-        wlr-data-control-unstable-v1)
+        wlr-data-control-unstable-v1 text-input-unstable-v3)
     set(xml ${CMAKE_CURRENT_SOURCE_DIR}/protocols/${name}.xml)
     set(header ${GEN}/${name}-client-protocol.h)
     set(code ${GEN}/${name}-protocol.c)
@@ -86,7 +86,7 @@ add_compile_options(-Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initi
 
 add_library(winlose_core STATIC
     src/wl.c src/x11.c src/backend.c src/util.c src/gfx.c src/font.c src/icons.c src/config.c src/pins.c src/recent.c src/ui.c src/layout.c
-    src/apps.c src/sys.c src/audio.c src/match.c src/unicode.c src/i18n.c src/format.c src/csd.c src/thumbs.c src/fileclip.c
+    src/apps.c src/sys.c src/audio.c src/match.c src/unicode.c src/i18n.c src/format.c src/ime.c src/csd.c src/thumbs.c src/fileclip.c
     ${PROTOCOL_SOURCES})
 target_include_directories(winlose_core PUBLIC src ${GEN})
 target_include_directories(winlose_core SYSTEM PUBLIC ${clay_SOURCE_DIR})

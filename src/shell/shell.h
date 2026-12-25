@@ -7,6 +7,7 @@
 
 #include "../format.h"
 #include "../i18n.h"
+#include "../ime.h"
 #include "../apps.h"
 #include "../config.h"
 #include "../gfx.h"

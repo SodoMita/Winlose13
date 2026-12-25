@@ -25,8 +25,11 @@ fi
 # Our pointer theme, next to the user's own ones.
 export XCURSOR_PATH="$share/cursors:${XCURSOR_PATH:-$HOME/.local/share/icons:$HOME/.icons:/usr/share/icons:/usr/share/pixmaps}"
 
-# Terminals and toolkits want a UTF-8 locale.
-case "${LC_ALL:-${LC_CTYPE:-$LANG}}" in "" | C | POSIX) export LANG=C.UTF-8 ;; esac
+# Terminals, toolkits and input methods want a UTF-8 locale: XIM cannot
+# commit strings at all in a POSIX locale.
+case "${LC_ALL:-${LC_CTYPE:-$LANG}}" in
+"" | C | POSIX) export LANG=C.UTF-8 LC_ALL=C.UTF-8 LC_CTYPE=C.UTF-8 ;;
+esac
 export XDG_CURRENT_DESKTOP=Winlose13:x11
 export XDG_SESSION_TYPE=x11
 # This launcher is for X11 sessions: force the X11 backend even if a Wayland
@@ -65,6 +68,17 @@ cd "$HOME" || cd /
 
 if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null 2>&1; then
     exec dbus-run-session -- "$0" "$@"
+fi
+
+# Input methods (fcitx, ibus) for languages such as Chinese.
+if command -v fcitx5 >/dev/null 2>&1; then
+    export XMODIFIERS=@im=fcitx QT_IM_MODULE=fcitx GTK_IM_MODULE=fcitx
+    if ! pgrep -x fcitx5 >/dev/null 2>&1; then
+        fcitx5 -d >/dev/null 2>&1
+    fi
+elif command -v ibus-daemon >/dev/null 2>&1; then
+    export XMODIFIERS=@im=ibus
+    ibus-daemon -drx >/dev/null 2>&1
 fi
 
 # Secret service (passwords/tokens for apps such as Authenticator).

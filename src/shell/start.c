@@ -2492,18 +2492,25 @@ static void paint_search(Rectangle r, const void *data)
     gfx_glyph("search", r.x + 15, r.y + (r.height - 16) / 2, 16, T.text2);
     float tx = r.x + 42, ty = r.y + (r.height - 14) / 2, maxw = r.width - 58;
     gfx_push_clip((Rectangle){ tx - 1, r.y, maxw + 2, r.height });
-    if (!query.text[0]) {
+    char shown[1600];
+    int cursor = query.cursor, from = 0, to = 0;
+    const char *text = active ? tf_composed(&query, shown, sizeof shown, &cursor, &from, &to) : query.text;
+    float caret = tx;
+    if (!text[0]) {
         gfx_text(FW_REGULAR, 14, tx + 3, ty, T.text3, _("Search for apps, settings and documents"));
         if (active) gfx_fill((Rectangle){ tx, ty, 1, 15 }, T.text);
     } else {
-        char before[1024];
-        snprintf(before, sizeof before, "%.*s", query.cursor, query.text);
+        char before[1600];
+        snprintf(before, sizeof before, "%.*s", cursor, text);
         float cw = gfx_text_w(FW_REGULAR, 14, before), off = cw > maxw - 2 ? cw - maxw + 2 : 0;
-        if (query.select_all)
+        if (query.select_all && text == query.text)
             gfx_fill((Rectangle){ tx - off, ty - 2, gfx_text_w(FW_REGULAR, 14, query.text), 18 }, T.accent_soft);
-        gfx_text(FW_REGULAR, 14, tx - off, ty, T.text, query.text);
-        if (active) gfx_fill((Rectangle){ tx - off + cw, ty, 1.2f, 15 }, T.text);
+        gfx_text(FW_REGULAR, 14, tx - off, ty, T.text, text);
+        tf_underline(tx - off, ty, 14, text, from, to);
+        caret = tx - off + cw;
+        if (active) gfx_fill((Rectangle){ caret, ty, 1.2f, 15 }, T.text);
     }
+    if (active) ime_field(caret, ty, 15);
     gfx_pop_clip();
 }
 

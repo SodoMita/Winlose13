@@ -19,6 +19,7 @@
 #include "backend_internal.h"
 #include "csd.h"
 #include "gfx.h"
+#include "ime.h"
 #include "util.h"
 #include "xdg-shell-client-protocol.h"
 #include "xdg-decoration-unstable-v1-client-protocol.h"
@@ -26,6 +27,7 @@
 #include "wlr-foreign-toplevel-management-unstable-v1-client-protocol.h"
 #include "virtual-keyboard-unstable-v1-client-protocol.h"
 #include "wlr-data-control-unstable-v1-client-protocol.h"
+#include "text-input-unstable-v3-client-protocol.h"
 
 struct wl_display *g_display;
 struct wl_seat *g_seat;
@@ -53,6 +55,16 @@ static uint32_t last_serial;
 
 static Win *windows, *graveyard;
 static Win *pointer_focus, *keyboard_focus;
+
+// Input methods, through text-input-v3.
+static struct zwp_text_input_manager_v3 *ti_manager;
+static struct zwp_text_input_v3 *text_input;
+static Win *ti_win;               // the window with text-input focus
+static bool ti_enabled;
+static int ti_x, ti_y, ti_h;      // the caret last sent
+static char ti_preedit[512], *ti_commit; // collected until "done"
+static int ti_caret = -1;
+void wayland_win_redraw(Win *w);
 static float ptr_x, ptr_y;
 static uint32_t pointer_enter_serial;
 static struct wl_cursor_theme *cursor_theme;
@@ -531,6 +543,77 @@ static void kb_repeat_info(void *d, struct wl_keyboard *k, int32_t rate, int32_t
 static const struct wl_keyboard_listener keyboard_listener = {
     .keymap = kb_keymap, .enter = kb_enter, .leave = kb_leave, .key = kb_key,
     .modifiers = kb_modifiers, .repeat_info = kb_repeat_info,
+};
+
+/* ---------------------------------------------------------------- input method */
+
+// Turns the input method on while ti_win's focused text field is drawn, and
+// tells it where the caret is.
+static void text_input_update(void)
+{
+    if (!text_input) return;
+    bool want = ti_win && ti_win->ime_on;
+    int x = want ? (int)ti_win->ime_x : 0, y = want ? (int)ti_win->ime_y : 0, h = want ? (int)ceilf(ti_win->ime_h) : 0;
+    if (want == ti_enabled && x == ti_x && y == ti_y && h == ti_h) return;
+    if (want) {
+        if (!ti_enabled) {
+            zwp_text_input_v3_enable(text_input);
+            zwp_text_input_v3_set_content_type(text_input, ZWP_TEXT_INPUT_V3_CONTENT_HINT_NONE,
+                                               ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_NORMAL);
+        }
+        zwp_text_input_v3_set_cursor_rectangle(text_input, x, y, 1, h);
+    } else
+        zwp_text_input_v3_disable(text_input);
+    zwp_text_input_v3_commit(text_input);
+    ti_enabled = want, ti_x = x, ti_y = y, ti_h = h;
+    if (!want && *ime_preedit()) {
+        ime_set_preedit("", -1);
+        if (ti_win) wayland_win_redraw(ti_win);
+    }
+}
+
+static void ti_enter(void *d, struct zwp_text_input_v3 *t, struct wl_surface *s)
+{
+    ti_win = s ? wl_surface_get_user_data(s) : NULL;
+    ti_enabled = false;
+    ti_x = ti_y = ti_h = 0;
+    text_input_update();
+}
+static void ti_leave(void *d, struct zwp_text_input_v3 *t, struct wl_surface *s)
+{
+    Win *left = ti_win;
+    ti_win = NULL;
+    text_input_update(); // disables
+    if (*ime_preedit()) {
+        ime_set_preedit("", -1);
+        if (left) wayland_win_redraw(left);
+    }
+}
+static void ti_preedit_string(void *d, struct zwp_text_input_v3 *t, const char *text, int32_t begin, int32_t end)
+{
+    str_copy(ti_preedit, sizeof ti_preedit, text ? text : "");
+    ti_caret = begin;
+}
+static void ti_commit_string(void *d, struct zwp_text_input_v3 *t, const char *text)
+{
+    free(ti_commit);
+    ti_commit = text ? strdup(text) : NULL;
+}
+static void ti_delete_surrounding(void *d, struct zwp_text_input_v3 *t, uint32_t before, uint32_t after) {}
+static void ti_done(void *d, struct zwp_text_input_v3 *t, uint32_t serial)
+{
+    ime_set_preedit("", -1);
+    if (ti_commit) ime_commit(ti_win, ti_commit);
+    free(ti_commit);
+    ti_commit = NULL;
+    ime_set_preedit(ti_preedit, ti_caret);
+    ti_preedit[0] = 0;
+    ti_caret = -1;
+    if (ti_win) wayland_win_redraw(ti_win);
+}
+static const struct zwp_text_input_v3_listener text_input_listener = {
+    .enter = ti_enter, .leave = ti_leave, .preedit_string = ti_preedit_string, .commit_string = ti_commit_string,
+    .delete_surrounding_text = ti_delete_surrounding, .done = ti_done,
 };
 
 /* ---------------------------------------------------------------- seat */
@@ -1032,6 +1115,7 @@ void wayland_win_destroy(Win *w)
         }
     if (pointer_focus == w) pointer_focus = NULL;
     if (keyboard_focus == w) keyboard_focus = NULL;
+    if (ti_win == w) ti_win = NULL;
     if (repeat_win == w) repeat_key = 0;
     if (press_win == w) press_win = NULL;
     if (w->frame) wl_callback_destroy(w->frame);
@@ -1102,6 +1186,7 @@ static void render(Win *w)
     wl_surface_set_buffer_scale(w->surface, w->scale);
     w->dirty = false;
     gfx_frame_begin(sw, sh, w->scale);
+    ime_frame_begin();
     if (w->csd) csd_begin(w);
     else if (w->popup) gfx_set_offset((float)w->margin, (float)w->margin, w->width, w->height);
     else if (w->view_w > 0) {
@@ -1114,8 +1199,10 @@ static void render(Win *w)
         Rectangle in = { (float)w->margin, (float)w->margin, (float)w->width, (float)w->height };
         wayland_win_input_region(w, &in, 1);
     }
+    w->ime_on = !w->dead && ime_frame_field(&w->ime_x, &w->ime_y, &w->ime_h);
     gfx_frame_end();
     if (w->dead) return;
+    if (w == ti_win) text_input_update();
     w->frame = wl_surface_frame(w->surface);
     wl_callback_add_listener(w->frame, &frame_listener, w);
     eglSwapBuffers(egl_dpy, w->egl_surface);
@@ -1197,6 +1284,8 @@ static void reg_global(void *d, struct wl_registry *reg, uint32_t name, const ch
         compositor = wl_registry_bind(reg, name, &wl_compositor_interface, ver < 6 ? ver : 6);
     else if (IS(wl_shm_interface))
         shm = wl_registry_bind(reg, name, &wl_shm_interface, 1);
+    else if (IS(zwp_text_input_manager_v3_interface))
+        ti_manager = wl_registry_bind(reg, name, &zwp_text_input_manager_v3_interface, 1);
     else if (IS(wl_seat_interface) && !g_seat) {
         g_seat = wl_registry_bind(reg, name, &wl_seat_interface, ver < 5 ? ver : 5);
         wl_seat_add_listener(g_seat, &seat_listener, NULL);
@@ -1289,6 +1378,10 @@ bool wayland_connect(GlobalHook hook)
     if (!compositor || !wm_base) {
         fprintf(stderr, "winlose: compositor is missing core protocols\n");
         return false;
+    }
+    if (ti_manager && g_seat) {
+        text_input = zwp_text_input_manager_v3_get_text_input(ti_manager, g_seat);
+        zwp_text_input_v3_add_listener(text_input, &text_input_listener, NULL);
     }
     if (data_manager && g_seat) {
         data_device = wl_data_device_manager_get_data_device(data_manager, g_seat);

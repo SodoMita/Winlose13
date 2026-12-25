@@ -83,6 +83,10 @@ typedef struct {
 void tf_set(TextField *f, const char *s);
 bool tf_key(TextField *f, const Event *e);   // true if the key was used
 void tf_draw(Rectangle r, TextField *f, const char *placeholder, bool focused, float size, float pad_left);
+// f's text with what the input method is composing at the cursor (replacing a
+// selection), else f->text. [*from, *to) is the composed part.
+const char *tf_composed(const TextField *f, char *buf, size_t n, int *caret, int *from, int *to);
+void tf_underline(float x, float y, float size, const char *text, int from, int to); // the composed part
 
 typedef struct {
     const char *label, *glyph, *hint;

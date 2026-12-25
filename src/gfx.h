@@ -39,6 +39,7 @@ void gfx_window_frame(Rectangle r, float radius, Color border, Color shadow, flo
 int gfx_scale(void);
 void gfx_set_backdrop(Texture2D blurred, int screen_w, int screen_h);
 void gfx_set_origin(float x, float y);   // position of the surface on screen
+Vector2 gfx_offset(void);                 // where drawing coordinates start in the surface
 
 Color gfx_fade(Color c, float a);
 Color gfx_mix(Color a, Color b, float t);

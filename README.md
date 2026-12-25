@@ -25,6 +25,13 @@ Text is shaped with HarfBuzz, so scripts such as Devanagari join and reorder as 
 UI font lacks a script, a system font is used instead. For Chinese and Hindi, install one that has
 them, for example `fonts-noto-cjk` and `fonts-noto-core` on Debian.
 
+## Input methods
+
+Typing Chinese, Japanese and other languages that need an input method goes
+through fcitx5 or ibus: text-input-v3 on Wayland (with the composition at the
+caret) and XIM on X11. Both sessions start fcitx5 when it is installed and
+point toolkits at it; install an engine too, for example `fcitx5-pinyin`.
+
 ## Windows fonts (optional)
 
 For the closest match, Winlose13 uses Segoe UI Variable and Segoe Fluent Icons. They belong to

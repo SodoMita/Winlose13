@@ -88,6 +88,10 @@ struct Win {
     char title[256];
     long long thumb_at;
     bool thumb_due;
+    bool ime_on;                    // a text field drew itself: input method on
+    float ime_x, ime_y, ime_h;      // its caret, in surface coordinates
+    void *xic;                      // X11: input context
+    bool xic_focused;
     void (*draw)(Win *);
     void (*event)(Win *, const Event *);
     void *user;

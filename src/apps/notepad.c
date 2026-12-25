@@ -8,6 +8,7 @@
 #include <unistd.h>
 
 #include "app.h"
+#include "ime.h"
 #include "unicode.h"
 #include "../recent.h"
 
@@ -683,10 +684,24 @@ static void paint_text(Rectangle area, const void *data)
                 tmp[j++] = buf[l.start + k];
         }
         tmp[j] = 0;
-        gfx_text(FW_REGULAR, fs, text_rect.x - scroll_x, y + (lh - fs) / 2, T.text, tmp);
+        float tx = text_rect.x - scroll_x, ty = y + (lh - fs) / 2;
+        if (i == cl && *ime_preedit()) { // what the input method is composing, at the cursor
+            int at = 0;
+            for (int k = l.start; k < cursor && at < j; k++) at += buf[k] == '\t' ? 4 : 1;
+            char composed[sizeof tmp + 512], before[sizeof tmp + 512];
+            int end, caret = ime_compose(tmp, at, composed, sizeof composed, &end);
+            gfx_text(FW_REGULAR, fs, tx, ty, T.text, composed);
+            tf_underline(tx, ty, fs, composed, at, end);
+            snprintf(before, sizeof before, "%.*s", caret, composed);
+            float to_caret = gfx_text_w(FW_REGULAR, fs, before);
+            snprintf(before, sizeof before, "%.*s", at, composed);
+            cx += to_caret - gfx_text_w(FW_REGULAR, fs, before);
+        } else
+            gfx_text(FW_REGULAR, fs, tx, ty, T.text, tmp);
     }
     float cy = text_rect.y + cl * lh - scroll;
     gfx_fill((Rectangle){ text_rect.x + cx - scroll_x, cy + 2, 1.5f, lh - 4 }, T.accent);
+    if (finder.focus == 0) ime_field(text_rect.x + cx - scroll_x, cy + 2, lh - 4);
     gfx_pop_clip();
 }
 
