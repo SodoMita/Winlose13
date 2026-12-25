@@ -88,6 +88,10 @@ struct Win {
     char title[256];
     long long thumb_at;
     bool thumb_due;
+    bool ime_on;                    // a text field drew itself: input method on
+    float ime_x, ime_y, ime_h;      // its caret, in surface coordinates
+    void *xic;                      // X11: input context
+    bool xic_focused;
     void (*draw)(Win *);
     void (*event)(Win *, const Event *);
     void *user;
@@ -195,5 +199,6 @@ bool wl_output_info(struct wl_output *handle, WlOutputInfo *out);
 extern void (*wl_output_added_hook)(struct wl_output *output);
 extern void (*wl_output_removed_hook)(struct wl_output *output);
 extern void (*wl_output_changed_hook)(void); // a mode or scale was (re)announced
+extern void (*wl_x11_toplevel_hook)(void); // a root/window property changed on X11
 
 #endif

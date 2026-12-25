@@ -293,6 +293,8 @@ void gfx_set_backdrop(Texture2D blurred, int sw, int sh)
     screen_h = sh > 0 ? sh : 1;
 }
 
+Vector2 gfx_offset(void) { return (Vector2){ off_x, off_y }; }
+
 void gfx_set_origin(float x, float y)
 {
     origin_x = x;

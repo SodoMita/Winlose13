@@ -70,7 +70,7 @@ void x11_snap_apply(int zone, int uid)
     pending_zone = zone; target_uid = uid; pending_at = now_s() + 0.05;
 }
 
-bool x11_snap_pending(void) { return pending_zone >= 0; }
+double x11_snap_deadline(void) { return pending_zone >= 0 ? pending_at : 0; }
 
 void x11_snap_tick(void)
 {

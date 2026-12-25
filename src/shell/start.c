@@ -2492,18 +2492,25 @@ static void paint_search(Rectangle r, const void *data)
     gfx_glyph("search", r.x + 15, r.y + (r.height - 16) / 2, 16, T.text2);
     float tx = r.x + 42, ty = r.y + (r.height - 14) / 2, maxw = r.width - 58;
     gfx_push_clip((Rectangle){ tx - 1, r.y, maxw + 2, r.height });
-    if (!query.text[0]) {
+    char shown[1600];
+    TfShown sh = { .text = query.text, .cursor = query.cursor };
+    if (active) tf_shown(&query, shown, sizeof shown, 14, maxw, &sh);
+    const char *text = sh.text;
+    int cursor = sh.cursor, from = sh.from, to = sh.to;
+    float caret = tx;
+    if (!text[0]) {
         gfx_text(FW_REGULAR, 14, tx + 3, ty, T.text3, _("Search for apps, settings and documents"));
         if (active) gfx_fill((Rectangle){ tx, ty, 1, 15 }, T.text);
     } else {
-        char before[1024];
-        snprintf(before, sizeof before, "%.*s", query.cursor, query.text);
-        float cw = gfx_text_w(FW_REGULAR, 14, before), off = cw > maxw - 2 ? cw - maxw + 2 : 0;
-        if (query.select_all)
+        float cw = sh.caret, off = sh.scroll;
+        if (query.select_all && text == query.text)
             gfx_fill((Rectangle){ tx - off, ty - 2, gfx_text_w(FW_REGULAR, 14, query.text), 18 }, T.accent_soft);
-        gfx_text(FW_REGULAR, 14, tx - off, ty, T.text, query.text);
-        if (active) gfx_fill((Rectangle){ tx - off + cw, ty, 1.2f, 15 }, T.text);
+        gfx_text(FW_REGULAR, 14, tx - off, ty, T.text, text);
+        tf_underline(tx - off, ty, 14, text, from, to);
+        caret = tx - off + cw;
+        if (active) gfx_fill((Rectangle){ caret, ty, 1.2f, 15 }, T.text);
     }
+    if (active) ime_field(caret, ty, 15);
     gfx_pop_clip();
 }
 
@@ -2669,6 +2676,11 @@ static void open_start(void)
 void start_tick(void)
 {
     if (phone_here && phone_open) phone_tick();
+}
+
+double start_deadline(void)
+{
+    return phone_here && phone_open ? phone_deadline() : 0;
 }
 
 static void click_start(Ui *u, const Hit *h, const Event *e)

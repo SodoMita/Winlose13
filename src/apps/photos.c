@@ -205,7 +205,7 @@ static void toolbar(float W)
             tool(ID_WALL, "image", tex.id != 0);
         else
             CLAY_AUTO_ID({ .layout.padding = { 0, 0, 1, 0 } }) {
-                lay_button(fmaxf(136, ceilf(gfx_text_w(FW_MEDIUM, 13, _("Set as wallpaper"))) + 24), 32, tex.id ? ID_WALL : 0, 0,
+                lay_button(ui_button_width(_("Set as wallpaper"), 136), 32, tex.id ? ID_WALL : 0, 0,
                    _("Set as wallpaper"), NULL, false);
             }
     }

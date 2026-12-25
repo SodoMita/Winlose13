@@ -288,3 +288,16 @@ void toasts_tick(void)
     }
     if (update) toasts_update();
 }
+
+int toasts_timeout(void)
+{
+    double now = now_s(), next = 0;
+    for (int i = 0; i < nnotes; i++) {
+        Note *n = &notes[i];
+        if (!n->toast || !n->expire || held(n)) continue;
+        if (!next || n->expire < next) next = n->expire;
+    }
+    if (!next) return -1;
+    double remaining = (next - now) * 1000;
+    return remaining <= 0 ? 0 : (int)ceil(remaining);
+}

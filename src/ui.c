@@ -6,6 +6,7 @@
 #include <xkbcommon/xkbcommon-keysyms.h>
 
 #include "layout.h"
+#include "ime.h"
 #include "ui.h"
 #include "unicode.h"
 #include "util.h"
@@ -434,6 +435,41 @@ bool tf_key(TextField *f, const Event *e)
     }
 }
 
+const char *tf_composed(const TextField *f, char *buf, size_t n, int *caret, int *from, int *to)
+{
+    *caret = f->cursor;
+    *from = *to = 0;
+    if (!*ime_preedit()) return f->text;
+    int len = (int)strlen(f->text); // typing replaces a selection, which starts the text
+    int sel = f->select_all || f->sel_len > len ? len : f->sel_len;
+    *from = sel ? 0 : f->cursor;
+    *caret = ime_compose(f->text + sel, *from, buf, n, to);
+    return buf;
+}
+
+void tf_shown(const TextField *f, char *buf, size_t n, float size, float maxw, TfShown *out)
+{
+    int cursor = f->cursor, from = 0, to = 0;
+    out->text = tf_composed(f, buf, n, &cursor, &from, &to);
+    out->cursor = cursor;
+    out->from = from;
+    out->to = to;
+    char before[1600];
+    snprintf(before, sizeof before, "%.*s", cursor, out->text);
+    out->caret = gfx_text_w(FW_REGULAR, size, before);
+    out->scroll = out->caret > maxw - 2 ? out->caret - maxw + 2 : 0;
+}
+
+void tf_underline(float x, float y, float size, const char *text, int from, int to)
+{
+    if (to <= from) return;
+    char part[1600];
+    snprintf(part, sizeof part, "%.*s", from, text);
+    float x0 = x + gfx_text_w(FW_REGULAR, size, part);
+    snprintf(part, sizeof part, "%.*s", to, text);
+    gfx_fill((Rectangle){ x0, y + size + 1, x + gfx_text_w(FW_REGULAR, size, part) - x0, 1 }, T.text);
+}
+
 void tf_draw(Rectangle r, TextField *f, const char *placeholder, bool focused, float size, float pad)
 {
     // Windows 11's text box: a stronger bottom edge, in the accent color when typing.
@@ -442,25 +478,35 @@ void tf_draw(Rectangle r, TextField *f, const char *placeholder, bool focused, f
              focused ? T.accent : T.stroke_strong);
     float tx = r.x + pad, ty = r.y + (r.height - size) / 2, maxw = r.width - pad - 12;
     gfx_push_clip((Rectangle){ tx - 1, r.y, maxw + 2, r.height });
-    if (!f->text[0]) {
+    char shown[1600];
+    TfShown sh = { .text = f->text, .cursor = f->cursor };
+    if (focused) tf_shown(f, shown, sizeof shown, size, maxw, &sh);
+    const char *text = sh.text;
+    int cursor = sh.cursor, from = sh.from, to = sh.to;
+    bool composing = text != f->text;
+    float caret = tx;
+    if (!text[0]) {
         gfx_text(FW_REGULAR, size, tx + (focused ? 3 : 0), ty, T.text3, placeholder); // after the caret
         if (focused) gfx_fill((Rectangle){ tx, ty, 1, size + 1 }, T.text);
     } else {
-        char before[1024];
-        snprintf(before, sizeof before, "%.*s", f->cursor, f->text);
-        float cw = gfx_text_w(FW_REGULAR, size, before);
-        float off = cw > maxw - 2 ? cw - maxw + 2 : 0;
-        int len = (int)strlen(f->text);
-        int sel = f->select_all || f->sel_len > len ? len : f->sel_len; // highlighted from the start
-        snprintf(before, sizeof before, "%.*s", sel, f->text);
+        float cw = sh.caret;
+        float off = sh.scroll;
+        int len = (int)strlen(text);
+        // highlighted from the start
+        int sel = composing ? 0 : f->select_all || f->sel_len > len ? len : f->sel_len;
+        char before[1600];
+        snprintf(before, sizeof before, "%.*s", sel, text);
         float sw = sel ? gfx_text_w(FW_REGULAR, size, before) : 0;
         if (sel) {
             gfx_fill((Rectangle){ tx - off, ty - 2, sw, size + 4 }, T.accent);
             gfx_text(FW_REGULAR, size, tx - off, ty, T.on_accent, before);
         }
-        gfx_text(FW_REGULAR, size, tx - off + sw, ty, T.text, f->text + sel);
-        if (focused && !sel) gfx_fill((Rectangle){ tx - off + cw, ty, 1.2f, size + 1 }, T.text);
+        gfx_text(FW_REGULAR, size, tx - off + sw, ty, T.text, text + sel);
+        tf_underline(tx - off, ty, size, text, from, to);
+        caret = tx - off + cw;
+        if (focused && !sel) gfx_fill((Rectangle){ caret, ty, 1.2f, size + 1 }, T.text);
     }
+    if (focused) ime_field(caret, ty, size + 1);
     gfx_pop_clip();
 }
 
@@ -489,6 +535,11 @@ static const char *key_label(const MenuItem *m, char *out, size_t n)
     if (l + 5 > n) return NULL;
     snprintf(out + l, n - l, " (%c)", toupper((unsigned char)m->key));
     return out + l + 2;
+}
+
+float ui_button_width(const char *label, float min)
+{
+    return fmaxf(min, ceilf(gfx_text_w(FW_MEDIUM, 13, label)) + 24);
 }
 
 float menu_width(const MenuItem *items, int n)

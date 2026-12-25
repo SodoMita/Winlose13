@@ -8,6 +8,8 @@
 #include <sys/time.h>
 #include <unistd.h>
 
+#include <locale.h>
+
 #include <X11/Xatom.h>
 #define Font X11Font
 #include <X11/Xlib.h>
@@ -32,6 +34,7 @@
 #include "backend_internal.h"
 #include "csd.h"
 #include "gfx.h"
+#include "ime.h"
 #include "util.h"
 #include "config.h"
 #include "thumbs.h"
@@ -44,6 +47,7 @@ static int screen_idx;
 static Atom A_WM_PROTOCOLS, A_WM_DELETE_WINDOW, A_NET_WM_NAME, A_UTF8_STRING, A_CLIPBOARD, A_TARGETS;
 static Atom A_NET_WM_STATE, A_NET_WM_STATE_FULLSCREEN, A_NET_WM_STATE_MAXIMIZED_VERT, A_NET_WM_STATE_MAXIMIZED_HORZ;
 static Atom A_NET_WM_STATE_HIDDEN, A_NET_ACTIVE_WINDOW, A_NET_WM_WINDOW_TYPE, A_NET_WM_WINDOW_TYPE_DOCK;
+static Atom A_NET_CLIENT_LIST, A_NET_CLIENT_LIST_STACKING;
 static Atom A_NET_WM_WINDOW_TYPE_NORMAL, A_NET_WM_WINDOW_TYPE_DIALOG, A_NET_WM_STRUT_PARTIAL, A_NET_WM_STRUT;
 static Atom A_NET_WM_DESKTOP, A_NET_WM_MOVERESIZE, A_NET_WM_PID, A_MOTIF_WM_HINTS;
 static Atom A_TEXT_PLAIN, A_UTF8_MIME, A_XSEL_DATA;
@@ -1127,8 +1131,96 @@ void x11_win_window_menu(Win *w, int x, int y)
     XSendEvent(x11_display, root_win, False, SubstructureRedirectMask | SubstructureNotifyMask, &ev);
 }
 
+/* ---------------------------------------------------------------- input method */
+
+// XIM, so that fcitx, ibus and friends can compose text on X11.
+static XIM xim;
+static Win *xic_win; // the window whose input context has focus
+
+static void xim_open(void)
+{
+    if (xim || !x11_display) return;
+    const char *mods = getenv("XMODIFIERS");
+    if (!mods || !strstr(mods, "@im=")) {
+        return; // no input method is configured
+    }
+    setlocale(LC_ALL, "");
+    // XIM cannot commit strings in a POSIX locale; use UTF-8 if that is what
+    // the environment asked for.
+    const char *ct = setlocale(LC_CTYPE, NULL);
+    if (!ct || (!strstr(ct, "UTF-8") && !strstr(ct, "utf8"))) setlocale(LC_CTYPE, "C.UTF-8");
+    XSetLocaleModifiers("");
+    xim = XOpenIM(x11_display, NULL, NULL, NULL);
+}
+
+// An input method follows the window with the keyboard, and needs the caret.
+static void xim_focus(Win *w, bool on)
+{
+    if (!xim) return;
+    if (xic_win && (xic_win != w || !on)) {
+        if (xic_win->xic) XUnsetICFocus((XIC)xic_win->xic);
+        xic_win->xic_focused = false;
+        if (!on && xic_win == w) xic_win = NULL;
+    }
+    if (!on || !w) return;
+    xic_win = w;
+    if (!w->xic)
+        w->xic = XCreateIC(xim, XNInputStyle, XIMPreeditNothing | XIMStatusNothing, XNClientWindow, w->xwin,
+                           XNFocusWindow, w->xwin, NULL);
+    if (!w->xic) return;
+    XSetICFocus((XIC)w->xic);
+    w->xic_focused = true;
+}
+
+// The window of an X event, if it is one of ours.
+static Win *win_of(Window xw)
+{
+    for (Win *w = windows; w; w = w->next)
+        if (w->xwin == xw) return w;
+    return NULL;
+}
+
+// An input method may take the key: text comes back through
+// Xutf8LookupString. False means pass it on as an ordinary key.
+static bool xim_filter(XEvent *ev)
+{
+    Win *w = win_of(ev->xany.window);
+    if (!xim) xim_open(); // the input method may have started after us
+    if (!xim || !w || (ev->type != KeyPress && ev->type != KeyRelease)) return false;
+    if (xic_win != w) xim_focus(w, true); // a focus event may have been missed
+    if (!w->xic) return false;
+    int filt = XFilterEvent(ev, ev->xany.window);
+    if (!filt) return false;
+    keyboard_focus = w; // a consumed key still means this window has the keyboard
+    if (ev->type != KeyPress) return true; // the release of a key it consumed
+    char text[256];
+    KeySym keysym = 0;
+    Status status = 0;
+    int n = Xutf8LookupString((XIC)w->xic, &ev->xkey, text, sizeof text - 1, &keysym, &status);
+    for (int i = 0; i < n && i < 12; i++) fprintf(stderr, "%02x", (unsigned char)text[i]);
+    fprintf(stderr, "\n");
+    // Shortcuts go to the application even if the input method saw them.
+    if (ev->xkey.state & (ControlMask | Mod1Mask)) return false;
+    // Only what the input method turned into other text is committed here;
+    // anything else keeps going to the application as the ordinary key, so
+    // typing works whether or not an input method is composing.
+    bool transformed = n > 1 || (n == 1 && (unsigned char)text[0] >= 0x80);
+    if (transformed && (status == XLookupChars || status == XLookupBoth)) {
+        Event e = { .type = EV_KEY };
+        str_copy(e.text, sizeof e.text, text);
+        emit(w, &e);
+        return true;
+    }
+    return false;
+}
+
 void x11_win_destroy(Win *w)
 {
+    if (w->xic) {
+        if (xic_win == w) xic_win = NULL;
+        XDestroyIC((XIC)w->xic);
+        w->xic = NULL;
+    }
     if (!w || w->dead) return;
     w->dead = true;
     csd_free(w);
@@ -1180,6 +1272,7 @@ static void render(Win *w)
     eglMakeCurrent(egl_dpy, w->egl_surface, w->egl_surface, egl_ctx);
     w->dirty = false;
     gfx_frame_begin(sw, sh, w->scale);
+    ime_frame_begin();
     if (w->csd) csd_begin(w);
     else if (w->margin > 0) gfx_set_offset((float)w->margin, (float)w->margin, w->width, w->height);
     else if (w->view_w > 0) {
@@ -1208,6 +1301,7 @@ static void render(Win *w)
         } else
             w->thumb_due = true;
     }
+    w->ime_on = !w->dead && ime_frame_field(&w->ime_x, &w->ime_y, &w->ime_h);
     gfx_frame_end();
     if (w->dead) return;
     if (w->alpha_shape) {
@@ -1369,11 +1463,30 @@ static void handle_property(Win *w, XPropertyEvent *pe)
 
 static void handle_focus(Win *w, bool in)
 {
+    xim_focus(w, in);
     w->activated = in;
     Event e = { .type = in ? EV_FOCUS_IN : EV_FOCUS_OUT };
     emit(w, &e);
     if (!in && repeat_win == w) repeat_keycode = 0;
     w->dirty = true;
+}
+
+static bool x11_toplevel_event(const XEvent *ev)
+{
+    switch (ev->type) {
+    case PropertyNotify:
+        if (ev->xproperty.window == root_win)
+            return ev->xproperty.atom == A_NET_CLIENT_LIST || ev->xproperty.atom == A_NET_CLIENT_LIST_STACKING ||
+                   ev->xproperty.atom == A_NET_ACTIVE_WINDOW;
+        return ev->xproperty.atom == A_NET_WM_STATE || ev->xproperty.atom == A_NET_WM_NAME ||
+               ev->xproperty.atom == XA_WM_NAME || ev->xproperty.atom == A_NET_WM_WINDOW_TYPE;
+    case CreateNotify: return ev->xcreatewindow.parent == root_win;
+    case DestroyNotify: return ev->xdestroywindow.event == root_win;
+    case MapNotify: return ev->xmap.event == root_win;
+    case UnmapNotify: return ev->xunmap.event == root_win;
+    case ConfigureNotify: return ev->xconfigure.event == root_win;
+    default: return false;
+    }
 }
 
 static void dispatch_xevent(XEvent *ev)
@@ -1415,6 +1528,7 @@ static void dispatch_xevent(XEvent *ev)
     default: return;
     }
     if (ev->type == KeyPress || ev->type == KeyRelease) {
+        if (xim_filter(ev)) return; // composed by an input method
         KeySym ks = XkbKeycodeToKeysym(x11_display, ev->xkey.keycode, 0, 0);
         bool is_super = (ks == XK_Super_L || ks == XK_Super_R);
         if (is_super) {
@@ -1624,6 +1738,7 @@ bool x11_iterate(struct pollfd *extra, int nextra, int timeout_ms)
     while (XPending(x11_display)) {
         XEvent ev;
         XNextEvent(x11_display, &ev);
+        if (wl_x11_toplevel_hook && x11_toplevel_event(&ev)) wl_x11_toplevel_hook();
         if (ev.type == SelectionRequest) {
             handle_selection_request(&ev.xselectionrequest);
             continue;
@@ -1728,6 +1843,8 @@ static void setup_atoms(void)
     A_NET_WM_STATE_MAXIMIZED_HORZ = XInternAtom(x11_display, "_NET_WM_STATE_MAXIMIZED_HORZ", False);
     A_NET_WM_STATE_HIDDEN = XInternAtom(x11_display, "_NET_WM_STATE_HIDDEN", False);
     A_NET_ACTIVE_WINDOW = XInternAtom(x11_display, "_NET_ACTIVE_WINDOW", False);
+    A_NET_CLIENT_LIST = XInternAtom(x11_display, "_NET_CLIENT_LIST", False);
+    A_NET_CLIENT_LIST_STACKING = XInternAtom(x11_display, "_NET_CLIENT_LIST_STACKING", False);
     A_NET_WM_WINDOW_TYPE = XInternAtom(x11_display, "_NET_WM_WINDOW_TYPE", False);
     A_NET_WM_WINDOW_TYPE_DOCK = XInternAtom(x11_display, "_NET_WM_WINDOW_TYPE_DOCK", False);
     A_NET_WM_WINDOW_TYPE_NORMAL = XInternAtom(x11_display, "_NET_WM_WINDOW_TYPE_NORMAL", False);
@@ -1789,6 +1906,7 @@ bool x11_connect(GlobalHook hook)
     root_win = RootWindow(x11_display, screen_idx);
     setup_atoms();
     setup_xkb();
+    xim_open();
     setup_cursors();
     refresh_outputs();
     if (XRRQueryExtension(x11_display, &rr_event_base, &rr_error_base))
