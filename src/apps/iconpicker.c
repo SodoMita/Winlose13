@@ -277,7 +277,7 @@ static void draw(Win *w, Ui *u)
                                                           : install ? _("No theme archives here") : _("No pictures here"));
         }
         CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(inner), FIXED(foot) }, .childGap = 8, .childAlignment.y = CENTER_Y } }) {
-            if (!install && icons_custom(key)) lay_button(fmaxf(130, ceilf(gfx_text_w(FW_MEDIUM, 13, _("Use the default"))) + 24), 32, ID_DEFAULT, 0,
+            if (!install && icons_custom(key)) lay_button(ui_button_width(_("Use the default"), 130), 32, ID_DEFAULT, 0,
                        _("Use the default"), NULL, false);
             if (tab == TAB_FILES && !install) lay_label(FW_REGULAR, 12, T.text2, folder);
             lay_space(GROW, FIXED(0));

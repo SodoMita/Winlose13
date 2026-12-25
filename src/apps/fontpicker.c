@@ -163,7 +163,7 @@ static void draw(Win *w, Ui *u)
         }
 
         CLAY_AUTO_ID({ .layout = { .sizing = { FIXED(inner), FIXED(foot) }, .childGap = 8, .childAlignment.y = CENTER_Y } }) {
-            lay_button(fmaxf(130, ceilf(gfx_text_w(FW_MEDIUM, 13, _("System default"))) + 24), 32, ID_DEFAULT, 0,
+            lay_button(ui_button_width(_("System default"), 130), 32, ID_DEFAULT, 0,
                        _("System default"), NULL, false);
             lay_space(GROW, FIXED(0));
             lay_button(96, 32, ID_CANCEL, 0, _("Close"), NULL, false);

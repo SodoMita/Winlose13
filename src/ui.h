@@ -86,6 +86,16 @@ void tf_draw(Rectangle r, TextField *f, const char *placeholder, bool focused, f
 // f's text with what the input method is composing at the cursor (replacing a
 // selection), else f->text. [*from, *to) is the composed part.
 const char *tf_composed(const TextField *f, char *buf, size_t n, int *caret, int *from, int *to);
+
+// What a field shows and where its caret falls: the text (in buf), the caret's
+// offset in it, the composed part, and how far to scroll to keep the caret in
+// a line `maxw` wide.
+typedef struct {
+    const char *text;
+    float caret, scroll;
+    int cursor, from, to;
+} TfShown;
+void tf_shown(const TextField *f, char *buf, size_t n, float size, float maxw, TfShown *out);
 void tf_underline(float x, float y, float size, const char *text, int from, int to); // the composed part
 
 typedef struct {
@@ -98,6 +108,8 @@ typedef struct {
 
 float menu_height(const MenuItem *items, int n);
 float menu_width(const MenuItem *items, int n);
+// A button's width for its label: the text plus padding, at least `min`.
+float ui_button_width(const char *label, float min);
 void menu_draw(Ui *u, Rectangle r, const MenuItem *items, int n, int hit_id, float scroll);
 // Arrows, Enter and accelerators in a menu drawn with menu_draw(), which
 // highlights the row under u->hover_id/arg. Returns the chosen id, or 0.

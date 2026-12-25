@@ -792,8 +792,8 @@ static void find_bar(float W)
         }
         if (finder.replace)
             CLAY_AUTO_ID({ .layout = { .sizing = { GROW, FIXED(30) }, .childGap = 6 } }) {
-                float one = fmaxf(80, ceilf(gfx_text_w(FW_MEDIUM, 13, _("Replace"))) + 20);
-                float all = fmaxf(90, ceilf(gfx_text_w(FW_MEDIUM, 13, _("Replace all"))) + 20);
+                float one = ui_button_width(_("Replace"), 80);
+                float all = ui_button_width(_("Replace all"), 90);
                 lay_field(fmaxf(60, inner - one - all - 12), 30, ID_WITH, (LayField){ .field = &finder.with, .placeholder = _("Replace"),
                                                                         .focused = finder.focus == 2, .size = 13,
                                                                         .pad = 8 });

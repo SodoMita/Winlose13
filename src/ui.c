@@ -447,6 +447,19 @@ const char *tf_composed(const TextField *f, char *buf, size_t n, int *caret, int
     return buf;
 }
 
+void tf_shown(const TextField *f, char *buf, size_t n, float size, float maxw, TfShown *out)
+{
+    int cursor = f->cursor, from = 0, to = 0;
+    out->text = tf_composed(f, buf, n, &cursor, &from, &to);
+    out->cursor = cursor;
+    out->from = from;
+    out->to = to;
+    char before[1600];
+    snprintf(before, sizeof before, "%.*s", cursor, out->text);
+    out->caret = gfx_text_w(FW_REGULAR, size, before);
+    out->scroll = out->caret > maxw - 2 ? out->caret - maxw + 2 : 0;
+}
+
 void tf_underline(float x, float y, float size, const char *text, int from, int to)
 {
     if (to <= from) return;
@@ -466,21 +479,22 @@ void tf_draw(Rectangle r, TextField *f, const char *placeholder, bool focused, f
     float tx = r.x + pad, ty = r.y + (r.height - size) / 2, maxw = r.width - pad - 12;
     gfx_push_clip((Rectangle){ tx - 1, r.y, maxw + 2, r.height });
     char shown[1600];
-    int cursor = f->cursor, from = 0, to = 0;
-    const char *text = focused ? tf_composed(f, shown, sizeof shown, &cursor, &from, &to) : f->text;
+    TfShown sh = { .text = f->text, .cursor = f->cursor };
+    if (focused) tf_shown(f, shown, sizeof shown, size, maxw, &sh);
+    const char *text = sh.text;
+    int cursor = sh.cursor, from = sh.from, to = sh.to;
     bool composing = text != f->text;
     float caret = tx;
     if (!text[0]) {
         gfx_text(FW_REGULAR, size, tx + (focused ? 3 : 0), ty, T.text3, placeholder); // after the caret
         if (focused) gfx_fill((Rectangle){ tx, ty, 1, size + 1 }, T.text);
     } else {
-        char before[1600];
-        snprintf(before, sizeof before, "%.*s", cursor, text);
-        float cw = gfx_text_w(FW_REGULAR, size, before);
-        float off = cw > maxw - 2 ? cw - maxw + 2 : 0;
+        float cw = sh.caret;
+        float off = sh.scroll;
         int len = (int)strlen(text);
         // highlighted from the start
         int sel = composing ? 0 : f->select_all || f->sel_len > len ? len : f->sel_len;
+        char before[1600];
         snprintf(before, sizeof before, "%.*s", sel, text);
         float sw = sel ? gfx_text_w(FW_REGULAR, size, before) : 0;
         if (sel) {
@@ -521,6 +535,11 @@ static const char *key_label(const MenuItem *m, char *out, size_t n)
     if (l + 5 > n) return NULL;
     snprintf(out + l, n - l, " (%c)", toupper((unsigned char)m->key));
     return out + l + 2;
+}
+
+float ui_button_width(const char *label, float min)
+{
+    return fmaxf(min, ceilf(gfx_text_w(FW_MEDIUM, 13, label)) + 24);
 }
 
 float menu_width(const MenuItem *items, int n)

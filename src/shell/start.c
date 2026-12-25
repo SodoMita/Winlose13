@@ -2493,16 +2493,16 @@ static void paint_search(Rectangle r, const void *data)
     float tx = r.x + 42, ty = r.y + (r.height - 14) / 2, maxw = r.width - 58;
     gfx_push_clip((Rectangle){ tx - 1, r.y, maxw + 2, r.height });
     char shown[1600];
-    int cursor = query.cursor, from = 0, to = 0;
-    const char *text = active ? tf_composed(&query, shown, sizeof shown, &cursor, &from, &to) : query.text;
+    TfShown sh = { .text = query.text, .cursor = query.cursor };
+    if (active) tf_shown(&query, shown, sizeof shown, 14, maxw, &sh);
+    const char *text = sh.text;
+    int cursor = sh.cursor, from = sh.from, to = sh.to;
     float caret = tx;
     if (!text[0]) {
         gfx_text(FW_REGULAR, 14, tx + 3, ty, T.text3, _("Search for apps, settings and documents"));
         if (active) gfx_fill((Rectangle){ tx, ty, 1, 15 }, T.text);
     } else {
-        char before[1600];
-        snprintf(before, sizeof before, "%.*s", cursor, text);
-        float cw = gfx_text_w(FW_REGULAR, 14, before), off = cw > maxw - 2 ? cw - maxw + 2 : 0;
+        float cw = sh.caret, off = sh.scroll;
         if (query.select_all && text == query.text)
             gfx_fill((Rectangle){ tx - off, ty - 2, gfx_text_w(FW_REGULAR, 14, query.text), 18 }, T.accent_soft);
         gfx_text(FW_REGULAR, 14, tx - off, ty, T.text, text);

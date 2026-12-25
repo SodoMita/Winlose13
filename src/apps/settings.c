@@ -386,12 +386,11 @@ static const char *render_label(int i)
     return i == 0 ? tr_c("font rendering", "System") : i == 1 ? _("Sharp") : _("Smooth");
 }
 
-static float segment(const char *label, float min) { return fmaxf(min, ceilf(gfx_text_w(FW_MEDIUM, 13, label)) + 24); }
 
 static float segments(const char *const *labels, int n, float min)
 {
     float w = 4.0f * (n - 1);
-    for (int i = 0; i < n; i++) w += segment(_(labels[i]), min);
+    for (int i = 0; i < n; i++) w += ui_button_width(_(labels[i]), min);
     return w;
 }
 
@@ -399,7 +398,7 @@ static void wall_display_control(float width, const void *data)
 {
     (void)width, (void)data;
     CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
-        lay_button(segment(_("All displays"), 96), 30, ID_WALL_DISPLAY, -1, _("All displays"), NULL, selected_display < 0);
+        lay_button(ui_button_width(_("All displays"), 96), 30, ID_WALL_DISPLAY, -1, _("All displays"), NULL, selected_display < 0);
         for (int i = 0; i < ndisplay_cfgs && i < 6; i++) {
             if (!display_cfgs[i].name[0]) continue;
             float bw = fmaxf(72, gfx_text_w(FW_REGULAR, 12, display_cfgs[i].name) + 20);
@@ -415,7 +414,7 @@ static void wall_mode_control(float width, const void *data)
     const char *cur = wall_mode_cur();
     CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
         for (int i = 0; i < 4; i++)
-            lay_button(segment(_(wall_mode_labels[i]), i < 2 ? 56 : 72), 30, ID_WALL_MODE, i, _(wall_mode_labels[i]), NULL,
+            lay_button(ui_button_width(_(wall_mode_labels[i]), i < 2 ? 56 : 72), 30, ID_WALL_MODE, i, _(wall_mode_labels[i]), NULL,
                        !strcmp(cur, values[i]));
     }
 }
@@ -428,7 +427,7 @@ static void font_render_control(float width, const void *data)
     if (!strcmp(cur, "sdf")) cur = "smooth";
     CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
         for (int i = 0; i < 3; i++)
-            lay_button(segment(render_label(i), 72), 30, ID_FONT_RENDER, i, render_label(i), NULL,
+            lay_button(ui_button_width(render_label(i), 72), 30, ID_FONT_RENDER, i, render_label(i), NULL,
                        !strcmp(cur, values[i]));
     }
 }
@@ -451,7 +450,7 @@ static void scroll_mode_control(float width, const void *data)
     const char *cur = cfg.scroll_mode[0] ? cfg.scroll_mode : "inertia";
     CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
         for (int i = 0; i < 2; i++)
-            lay_button(segment(_(scroll_labels[i]), 72), 30, ID_SCROLL_MODE, i, _(scroll_labels[i]), NULL,
+            lay_button(ui_button_width(_(scroll_labels[i]), 72), 30, ID_SCROLL_MODE, i, _(scroll_labels[i]), NULL,
                        !strcmp(cur, values[i]));
     }
 }
@@ -550,7 +549,7 @@ static void page_personal(Flow *f)
         font_family_control, NULL);
     row(f, "file-text", _("Font rendering"),
         _("System follows your font settings and hinting. Sharp has no hinting; Smooth is SDF-like."),
-        segment(render_label(0), 72) + segment(render_label(1), 72) + segment(render_label(2), 72) + 8,
+        ui_button_width(render_label(0), 72) + ui_button_width(render_label(1), 72) + ui_button_width(render_label(2), 72) + 8,
         font_render_control, NULL);
     row(f, "list", _("Scrolling"),
         _("Inertia coasts after a wheel scroll. Smooth eases to a stop."), segments(scroll_labels, 2, 72) + 12,
@@ -597,7 +596,7 @@ static void align_control(float width, const void *data)
     (void)width, (void)data;
     CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
         for (int i = 0; i < 2; i++)
-            lay_button(segment(_(align_labels[i]), 76), 30, ID_ALIGN, i, _(align_labels[i]), NULL,
+            lay_button(ui_button_width(_(align_labels[i]), 76), 30, ID_ALIGN, i, _(align_labels[i]), NULL,
                        cfg.center_taskbar == (i == 1));
     }
 }
@@ -710,7 +709,7 @@ static void desk_size_control(float width, const void *data)
     (void)width, (void)data;
     CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
         for (int i = 0; i < 3; i++)
-            lay_button(segment(_(size_labels[i]), 72), 30, ID_DESKSIZE, i, _(size_labels[i]), NULL, cfg.desktop_icons == i);
+            lay_button(ui_button_width(_(size_labels[i]), 72), 30, ID_DESKSIZE, i, _(size_labels[i]), NULL, cfg.desktop_icons == i);
     }
 }
 
@@ -864,7 +863,7 @@ static void start_size_control(float width, const void *data)
     bool small = !strcmp(cfg.start_size, "small"), large = !strcmp(cfg.start_size, "large");
     CLAY_AUTO_ID({ .layout = { .padding = { 0, 0, 1, 0 }, .childGap = 4 } }) {
         for (int i = 0; i < 3; i++)
-            lay_button(segment(_(start_size_labels[i]), i ? 72 : 90), 30, ID_START_SIZE, i, _(start_size_labels[i]), NULL,
+            lay_button(ui_button_width(_(start_size_labels[i]), i ? 72 : 90), 30, ID_START_SIZE, i, _(start_size_labels[i]), NULL,
                        i == 0 ? !small && !large : i == 1 ? small : large);
     }
 }
