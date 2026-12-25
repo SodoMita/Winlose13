@@ -217,9 +217,3 @@ void toplevel_show_desktop(void) {
     if (any_visible(NULL)) minimize_except(NULL);
     else toplevel_restore_all();
 }
-
-
-void toplevel_tick(void)
-{
-    if (wl_is_x11()) x11_toplevel_tick();
-}

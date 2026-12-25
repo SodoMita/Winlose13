@@ -46,6 +46,7 @@ static const struct { const char *glyph, *label, *arg; unsigned color; const cha
 static const unsigned accents[] = { 0x0078D4, 0x8E8CD8, 0x00B7C3, 0x107C10, 0xF7630C, 0xD13438, 0xE3008C, 0x744DA9, 0x69797E };
 
 static int page;
+static double refresh_at;
 static float scroll, scroll_max;
 static Smooth smooth;
 static Rectangle vol_rect, bright_rect;
@@ -1428,12 +1429,12 @@ static void scroll_page(const Event *e) { smooth_event(&smooth, &scroll, e, scro
 
 static void tick(void)
 {
-    static int n;
-    if (++n % 6 == 0) {
-        sys_refresh();
-        app_redraw();
-    }
+    sys_refresh();
+    app_redraw();
+    refresh_at = now_s() + 3;
 }
+
+static double tick_deadline(void) { return page == PAGE_SYSTEM ? refresh_at : 0; }
 
 static void init(int argc, char **argv)
 {
@@ -1442,6 +1443,7 @@ static void init(int argc, char **argv)
     apps_scan(); // the Icons page names applications
     for (int i = 0; argc > 0 && i < PAGE_COUNT; i++)
         if (!strcmp(argv[0], pages[i].arg)) page = i;
+    refresh_at = now_s() + 3;
     nlanguages = i18n_languages(languages, 32);
     load_walls();
 }
@@ -1449,4 +1451,5 @@ static void init(int argc, char **argv)
 const AppDef settings_app = {
     .name = "settings", .title = N_("Settings"), .width = 920, .height = 630, .init = init, .draw = draw, .click = click,
     .drag = drag, .key = key, .scroll = scroll_page, .tick = tick,
+    .tick_deadline = tick_deadline,
 };

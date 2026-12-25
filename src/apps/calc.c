@@ -395,7 +395,9 @@ static void tick(void)
     }
 }
 
+static double tick_deadline(void) { return flash >= 0 ? flash_at + 0.12 : 0; }
+
 const AppDef calc_app = {
     .name = "calc", .title = N_("Calculator"), .width = 560, .height = 500, .draw = draw, .click = click, .key = key,
-    .tick = tick,
+    .tick = tick, .tick_deadline = tick_deadline,
 };

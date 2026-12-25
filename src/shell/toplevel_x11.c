@@ -20,8 +20,8 @@ static Atom A_NET_CLIENT_LIST_STACKING, A_NET_CLIENT_LIST, A_NET_WM_NAME, A_UTF8
 static Atom A_NET_WM_STATE, A_NET_WM_STATE_HIDDEN, A_NET_WM_STATE_MAXIMIZED_VERT, A_NET_WM_STATE_MAXIMIZED_HORZ;
 static Atom A_NET_WM_STATE_FULLSCREEN, A_NET_ACTIVE_WINDOW, A_NET_CLOSE_WINDOW, A_NET_WM_WINDOW_TYPE;
 static Atom A_NET_WM_WINDOW_TYPE_DOCK, A_NET_WM_WINDOW_TYPE_DESKTOP, A_NET_WM_PID;
-static double last_scan;
 static Window active_window(void);
+static void refresh_toplevels(void);
 
 static void changed(void)
 {
@@ -179,8 +179,10 @@ void x11_toplevel_init(void)
     A_NET_WM_WINDOW_TYPE_DESKTOP = XInternAtom(xdpy, "_NET_WM_WINDOW_TYPE_DESKTOP", False);
     A_NET_WM_PID = XInternAtom(xdpy, "_NET_WM_PID", False);
     XSelectInput(xdpy, xroot, PropertyChangeMask | SubstructureNotifyMask);
+    wl_x11_toplevel_hook = refresh_toplevels;
     x11_set_super_tap(on_super_tap);
     x11_grab_super_keys();
+    refresh_toplevels();
 }
 
 static Window active_window(void)
@@ -220,6 +222,7 @@ static void refresh_toplevels(void)
         XWindowAttributes attrs;
         if (!XGetWindowAttributes(xdpy, w, &attrs)) continue;
         if (attrs.override_redirect) continue;
+        XSelectInput(xdpy, w, attrs.your_event_mask | PropertyChangeMask);
         Toplevel *t = find_by_handle(w);
         bool is_new = !t;
         if (!t) {
@@ -406,14 +409,4 @@ void x11_toplevel_show_desktop(void)
     refresh_toplevels();
     if (any_visible(NULL)) minimize_except(NULL);
     else x11_toplevel_restore_all();
-}
-
-
-void x11_toplevel_tick(void)
-{
-    static double next;
-    double now = now_s();
-    if (now < next) return;
-    next = now + 0.25;
-    refresh_toplevels();
 }

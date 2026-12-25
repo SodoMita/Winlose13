@@ -268,8 +268,13 @@ static void offer_clip(const Clip *c)
     zwlr_data_control_device_v1_set_selection(device, source);
 }
 
-bool clipboard_pending(void) {
-    if (wl_is_x11()) { return x11_clipboard_pending();  } return paste_at > 0; }
+double clipboard_deadline(void)
+{
+    if (wl_is_x11()) return x11_clipboard_deadline();
+    if (paste_at && reading.fd >= 0) return paste_at < reading.deadline ? paste_at : reading.deadline;
+    if (paste_at) return paste_at;
+    return reading.fd >= 0 ? reading.deadline : 0;
+}
 
 void clipboard_tick(void) {
     if (wl_is_x11()) { x11_clipboard_tick(); return; }

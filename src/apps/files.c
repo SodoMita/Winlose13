@@ -1,12 +1,15 @@
 // File manager: sidebar, breadcrumbs, grid/list views, search, clipboard,
 // rename, trash and restore.
+#define _GNU_SOURCE
 #include <dirent.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/inotify.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <time.h>
@@ -58,10 +61,10 @@ static float scroll, scroll_max, side_scroll, side_max;
 static Smooth smooth, side_smooth;
 static int anchor = -1, cursor = -1; // the fixed and the moving end of a Shift selection
 static int cols = 1, sort_key;       // 0 name, 1 date, 2 size
-static long long dir_mtime;
-static int rescans;          // pending refreshes after async copies
+static int directory_watch = -1;
 static char typed[64];
 static double typed_at;
+static bool directory_changed;
 
 static char crumb_paths[16][1200];
 
@@ -148,6 +151,19 @@ static void scan(void)
     char files[1200], info[1200];
     trash_dirs(files, info, sizeof files);
     const char *dir = in_trash() ? files : cwd;
+    if (directory_watch >= 0) close(directory_watch);
+    directory_watch = inotify_init1(IN_CLOEXEC | IN_NONBLOCK);
+    uint32_t mask = IN_CREATE | IN_DELETE | IN_MOVED_FROM | IN_MOVED_TO | IN_CLOSE_WRITE | IN_ATTRIB |
+                    IN_DELETE_SELF | IN_MOVE_SELF;
+    if (directory_watch < 0) {
+        fprintf(stderr, "winlose-files: cannot initialize folder watch\n");
+    } else if (inotify_add_watch(directory_watch, dir, mask) < 0) {
+        fprintf(stderr, "winlose-files: cannot watch folder %s\n", dir);
+        close(directory_watch);
+        directory_watch = -1;
+    }
+    if (directory_watch >= 0 && in_trash() && inotify_add_watch(directory_watch, info, mask) < 0)
+        fprintf(stderr, "winlose-files: cannot watch trash metadata %s\n", info);
     DIR *d = opendir(dir);
     if (d) {
         struct dirent *e;
@@ -191,8 +207,6 @@ static void scan(void)
             if (!strcmp(entries[i].name, keep[k])) entries[i].selected = true;
     for (int k = 0; k < nkeep; k++) free(keep[k]);
     free(keep);
-    struct stat st;
-    dir_mtime = stat(dir, &st) == 0 ? mtime_ns(&st) : 0;
     filter();
     app_redraw();
 }
@@ -435,7 +449,6 @@ static void transfer(char *const *paths, int n, const char *dir, bool move)
     for (int i = 0; i < n; i++) {
         int r = file_transfer(paths[i], dir, move, NULL, 0);
         if (r < 0) refused = true;
-        if (r == 2) rescans = 8;
     }
     if (refused)
         app_alert(move ? _("Can't move here") : _("Can't copy here"),
@@ -1667,18 +1680,29 @@ static void scroll_view(const Event *e)
     smooth_event(&smooth, &scroll, e, scroll_max);
 }
 
-static void tick(void)
+static int watch_fd(void) { return directory_watch; }
+
+static void watch_pump(void)
 {
-    char files[1200], info[1200];
-    trash_dirs(files, info, sizeof files);
-    struct stat st;
-    bool changed = stat(in_trash() ? files : cwd, &st) == 0 && mtime_ns(&st) != dir_mtime;
-    if (rescans > 0) rescans--, changed = true;
-    if (changed && !renaming[0]) scan();
-    static long long clip_seen;
-    if (fileclip_stamp() != clip_seen) { // Paste enables, and cut items fade
-        clip_seen = fileclip_stamp();
-        app_redraw();
+    if (directory_watch < 0) return;
+    char events[4096];
+    for (;;) {
+        ssize_t n = read(directory_watch, events, sizeof events);
+        if (n > 0) {
+            directory_changed = true;
+            continue;
+        }
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0 && errno != EAGAIN) {
+            fprintf(stderr, "winlose-files: folder watch failed\n");
+            close(directory_watch);
+            directory_watch = -1;
+        }
+        break;
+    }
+    if (directory_changed && !renaming[0]) {
+        directory_changed = false;
+        scan();
     }
 }
 
@@ -1743,7 +1767,8 @@ static void init(int argc, char **argv)
 
 const AppDef files_app = {
     .name = "files", .title = N_("Files"), .retitle = retitle, .width = 900, .height = 560, .init = init, .draw = draw, .press = press,
-    .click = click, .context = context, .key = key, .scroll = scroll_view, .tick = tick, .drag = drag_items,
+    .click = click, .context = context, .key = key, .scroll = scroll_view, .drag = drag_items,
     .release = drop,
+    .watch_fd = watch_fd, .watch_pump = watch_pump,
     .keyboard_menu = keyboard_menu,
 };

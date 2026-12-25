@@ -81,6 +81,11 @@ void phone_tick(void)
     if (now_s() - asked > 15) phone_refresh();
 }
 
+double phone_deadline(void)
+{
+    return asked > 0 ? asked + 15 : 0;
+}
+
 void phone_do(int action)
 {
     char q[200], cmd[400];

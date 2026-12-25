@@ -44,7 +44,7 @@ void x11_clipboard_init(void) { (void)unused; (void)nunused; (void)remember; }
 
 int x11_clipboard_fd(void) { return -1; }
 void x11_clipboard_pump(void) {}
-bool x11_clipboard_pending(void) { return paste_at > 0; }
+double x11_clipboard_deadline(void) { return paste_at; }
 void x11_clipboard_tick(void)
 {
     if (paste_at > 0 && now_s() >= paste_at) { paste_at = 0; keys_type('v', true, paste_terminal, false, false); }

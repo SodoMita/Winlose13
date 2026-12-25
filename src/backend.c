@@ -15,6 +15,7 @@ int (*wl_paste_hook)(const char *mime, const char **data, size_t *len);
 void (*wl_output_added_hook)(struct wl_output *output);
 void (*wl_output_removed_hook)(struct wl_output *output);
 void (*wl_output_changed_hook)(void);
+void (*wl_x11_toplevel_hook)(void);
 
 enum { BE_NONE, BE_WAYLAND, BE_X11 };
 static int backend;

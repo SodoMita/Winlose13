@@ -1,12 +1,16 @@
 // Background layer: wallpaper on every output, icons on the primary one.
+#define _GNU_SOURCE
 #include <dirent.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/inotify.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include "shell.h"
 #include "../fileclip.h"
@@ -45,7 +49,8 @@ typedef struct Background {
 static Background *backgrounds;
 static DeskItem items[MAX_DESK];
 static int nitems;
-static long long desk_mtime;
+static int desk_fd = -1;
+static bool desk_changed;
 static bool banding;
 static Vector2 band_start, band_end;
 static int press_item = -1;
@@ -254,6 +259,8 @@ void desktop_refresh(void)
     for (int i = 0; i < nitems; i++) free(items[i].app);
     nitems = 0;
     if (!cfg.show_desktop) {
+        if (desk_fd >= 0) close(desk_fd), desk_fd = -1;
+        desk_changed = false;
         desktop_redraw();
         return;
     }
@@ -273,6 +280,23 @@ void desktop_refresh(void)
     int fixed = nitems;
 
     const char *desk = user_dir("DESKTOP");
+    if (desk_fd >= 0) close(desk_fd);
+    desk_fd = inotify_init1(IN_CLOEXEC | IN_NONBLOCK);
+    char parent[1200];
+    str_copy(parent, sizeof parent, desk);
+    char *slash = strrchr(parent, '/');
+    if (slash == parent) slash[1] = 0;
+    else if (slash) *slash = 0;
+    else str_copy(parent, sizeof parent, ".");
+    uint32_t mask = IN_CREATE | IN_DELETE | IN_MOVED_FROM | IN_MOVED_TO | IN_CLOSE_WRITE | IN_ATTRIB |
+                    IN_DELETE_SELF | IN_MOVE_SELF;
+    bool parent_watched = desk_fd >= 0 && inotify_add_watch(desk_fd, parent, mask) >= 0;
+    bool desk_watched = desk_fd >= 0 && inotify_add_watch(desk_fd, desk, mask) >= 0;
+    if (!desk_watched && (!parent_watched || errno != ENOENT)) {
+        fprintf(stderr, "winlose-shell: cannot watch desktop folder %s\n", desk);
+        if (desk_fd >= 0) close(desk_fd), desk_fd = -1;
+    }
+    desk_changed = false;
     DIR *d = opendir(desk);
     if (d) {
         struct dirent *e;
@@ -296,8 +320,6 @@ void desktop_refresh(void)
     for (int i = 0; i < nitems; i++)
         for (int j = 0; j < nsel; j++)
             if (!strcmp(items[i].label, sel[j])) items[i].selected = true;
-    struct stat st;
-    desk_mtime = stat(desk, &st) == 0 ? mtime_ns(&st) : 0;
     place_items();
     welcome();
     desktop_redraw();
@@ -312,13 +334,38 @@ void desktop_tick(void)
 {
     if (!cfg.show_desktop) return;
     static long long clip_seen;
-    if (fileclip_stamp() != clip_seen) { // cut icons fade
-        clip_seen = fileclip_stamp();
+    long long stamp = fileclip_stamp();
+    if (stamp != clip_seen) {
+        clip_seen = stamp;
         desktop_redraw();
     }
-    struct stat st;
-    if (!renaming[0] && !move.active && stat(user_dir("DESKTOP"), &st) == 0 && mtime_ns(&st) != desk_mtime)
+    if (desk_changed && !renaming[0] && !move.active) {
+        desk_changed = false;
         desktop_refresh();
+    }
+}
+
+int desktop_fd(void) { return desk_fd; }
+
+void desktop_pump(void)
+{
+    if (desk_fd < 0) return;
+    char events[4096];
+    for (;;) {
+        ssize_t n = read(desk_fd, events, sizeof events);
+        if (n > 0) {
+            desk_changed = true;
+            continue;
+        }
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0 && errno != EAGAIN) {
+            fprintf(stderr, "winlose-shell: desktop folder watch failed\n");
+            close(desk_fd);
+            desk_fd = -1;
+            desk_changed = false;
+        }
+        break;
+    }
 }
 
 static bool is_primary(const Background *b)
@@ -1116,6 +1163,8 @@ static void bg_event(Win *w, const Event *e)
 
 void desktop_remove_all(void)
 {
+    if (desk_fd >= 0) close(desk_fd), desk_fd = -1;
+    desk_changed = false;
     while (backgrounds) {
         Background *b = backgrounds;
         backgrounds = b->next;

@@ -44,6 +44,7 @@ static int screen_idx;
 static Atom A_WM_PROTOCOLS, A_WM_DELETE_WINDOW, A_NET_WM_NAME, A_UTF8_STRING, A_CLIPBOARD, A_TARGETS;
 static Atom A_NET_WM_STATE, A_NET_WM_STATE_FULLSCREEN, A_NET_WM_STATE_MAXIMIZED_VERT, A_NET_WM_STATE_MAXIMIZED_HORZ;
 static Atom A_NET_WM_STATE_HIDDEN, A_NET_ACTIVE_WINDOW, A_NET_WM_WINDOW_TYPE, A_NET_WM_WINDOW_TYPE_DOCK;
+static Atom A_NET_CLIENT_LIST, A_NET_CLIENT_LIST_STACKING;
 static Atom A_NET_WM_WINDOW_TYPE_NORMAL, A_NET_WM_WINDOW_TYPE_DIALOG, A_NET_WM_STRUT_PARTIAL, A_NET_WM_STRUT;
 static Atom A_NET_WM_DESKTOP, A_NET_WM_MOVERESIZE, A_NET_WM_PID, A_MOTIF_WM_HINTS;
 static Atom A_TEXT_PLAIN, A_UTF8_MIME, A_XSEL_DATA;
@@ -1375,6 +1376,24 @@ static void handle_focus(Win *w, bool in)
     w->dirty = true;
 }
 
+static bool x11_toplevel_event(const XEvent *ev)
+{
+    switch (ev->type) {
+    case PropertyNotify:
+        if (ev->xproperty.window == root_win)
+            return ev->xproperty.atom == A_NET_CLIENT_LIST || ev->xproperty.atom == A_NET_CLIENT_LIST_STACKING ||
+                   ev->xproperty.atom == A_NET_ACTIVE_WINDOW;
+        return ev->xproperty.atom == A_NET_WM_STATE || ev->xproperty.atom == A_NET_WM_NAME ||
+               ev->xproperty.atom == XA_WM_NAME || ev->xproperty.atom == A_NET_WM_WINDOW_TYPE;
+    case CreateNotify: return ev->xcreatewindow.parent == root_win;
+    case DestroyNotify: return ev->xdestroywindow.event == root_win;
+    case MapNotify: return ev->xmap.event == root_win;
+    case UnmapNotify: return ev->xunmap.event == root_win;
+    case ConfigureNotify: return ev->xconfigure.event == root_win;
+    default: return false;
+    }
+}
+
 static void dispatch_xevent(XEvent *ev)
 {
     if (rr_event_base && (ev->type == rr_event_base + RRScreenChangeNotify ||
@@ -1622,6 +1641,7 @@ bool x11_iterate(struct pollfd *extra, int nextra, int timeout_ms)
     while (XPending(x11_display)) {
         XEvent ev;
         XNextEvent(x11_display, &ev);
+        if (wl_x11_toplevel_hook && x11_toplevel_event(&ev)) wl_x11_toplevel_hook();
         if (ev.type == SelectionRequest) {
             handle_selection_request(&ev.xselectionrequest);
             continue;
@@ -1726,6 +1746,8 @@ static void setup_atoms(void)
     A_NET_WM_STATE_MAXIMIZED_HORZ = XInternAtom(x11_display, "_NET_WM_STATE_MAXIMIZED_HORZ", False);
     A_NET_WM_STATE_HIDDEN = XInternAtom(x11_display, "_NET_WM_STATE_HIDDEN", False);
     A_NET_ACTIVE_WINDOW = XInternAtom(x11_display, "_NET_ACTIVE_WINDOW", False);
+    A_NET_CLIENT_LIST = XInternAtom(x11_display, "_NET_CLIENT_LIST", False);
+    A_NET_CLIENT_LIST_STACKING = XInternAtom(x11_display, "_NET_CLIENT_LIST_STACKING", False);
     A_NET_WM_WINDOW_TYPE = XInternAtom(x11_display, "_NET_WM_WINDOW_TYPE", False);
     A_NET_WM_WINDOW_TYPE_DOCK = XInternAtom(x11_display, "_NET_WM_WINDOW_TYPE_DOCK", False);
     A_NET_WM_WINDOW_TYPE_NORMAL = XInternAtom(x11_display, "_NET_WM_WINDOW_TYPE_NORMAL", False);

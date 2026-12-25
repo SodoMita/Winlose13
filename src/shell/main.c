@@ -4,6 +4,7 @@
 //   winlose-shell <command>    send a command to the running shell
 #define _GNU_SOURCE
 #include <dirent.h>
+#include <math.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -15,6 +16,7 @@
 
 #include "font.h"
 #include "shell.h"
+#include "../fileclip.h"
 
 int screen_width = 1280, screen_height = 720;
 static int screen_scale = 1;
@@ -36,6 +38,41 @@ static void registry_hook(struct wl_registry *reg, uint32_t name, const char *if
 }
 
 static void on_signal(int sig) { quit = 1; }
+
+static void timeout_min(int *timeout, int candidate)
+{
+    if (candidate >= 0 && (*timeout < 0 || candidate < *timeout)) *timeout = candidate;
+}
+
+static int timeout_at(double deadline, double now)
+{
+    double ms = (deadline - now) * 1000;
+    return ms <= 0 ? 0 : (int)ceil(ms);
+}
+
+static int timeout_deadline(double deadline, double now)
+{
+    return deadline > 0 ? timeout_at(deadline, now) : -1;
+}
+
+static int next_minute_ms(void)
+{
+    struct timespec now;
+    clock_gettime(CLOCK_REALTIME, &now);
+    return (int)((60 - now.tv_sec % 60) * 1000 - now.tv_nsec / 1000000);
+}
+
+static bool system_status_changed(const SysState *old)
+{
+    return old->battery != sys.battery || old->charging != sys.charging ||
+           old->has_volume != sys.has_volume || old->muted != sys.muted || old->volume != sys.volume ||
+           old->has_brightness != sys.has_brightness || old->brightness != sys.brightness ||
+           old->net != sys.net || strcmp(old->net_name, sys.net_name) || old->has_wifi != sys.has_wifi ||
+           old->wifi_on != sys.wifi_on || old->has_bt != sys.has_bt || old->bt_on != sys.bt_on ||
+           old->has_rfkill != sys.has_rfkill || old->airplane != sys.airplane ||
+           old->has_night_light != sys.has_night_light || old->disk_used_gb != sys.disk_used_gb ||
+           old->disk_total_gb != sys.disk_total_gb;
+}
 
 static bool screen_stale;
 static void on_output_changed(void) { screen_stale = true; }
@@ -492,8 +529,9 @@ int main(int argc, char **argv)
     double sampled = now_s(), refreshed = now_s();
     int minute = current_minute();
     while (!quit) {
-        struct pollfd fds[5];
+        struct pollfd fds[7];
         int nfds = 0;
+        int desk_index = -1, fileclip_index = -1;
         if (server >= 0) fds[nfds++] = (struct pollfd){ .fd = server, .events = POLLIN };
         int dbus = notifyd_fd();
         if (dbus >= 0) fds[nfds++] = (struct pollfd){ .fd = dbus, .events = POLLIN };
@@ -503,13 +541,41 @@ int main(int argc, char **argv)
         if (linked >= 0) fds[nfds++] = (struct pollfd){ .fd = linked, .events = POLLIN };
         int listed = start_fd();
         if (listed >= 0) fds[nfds++] = (struct pollfd){ .fd = listed, .events = POLLIN };
-        if (!wl_iterate(fds, nfds, snap_pending() || assist_pending() || clipboard_pending() || preview_pending() ? 30 : 250)) break;
+        int desk = desktop_fd();
+        if (desk >= 0) {
+            desk_index = nfds;
+            fds[nfds++] = (struct pollfd){ .fd = desk, .events = POLLIN };
+        }
+        int fileclip = fileclip_fd();
+        if (fileclip >= 0) {
+            fileclip_index = nfds;
+            fds[nfds++] = (struct pollfd){ .fd = fileclip, .events = POLLIN };
+        }
+        double before_wait = now_s();
+        double refresh_period = popup_kind() == POP_QUICK ? 5 : 30;
+        int timeout = -1;
+        timeout_min(&timeout, timeout_at(refreshed + refresh_period, before_wait));
+        timeout_min(&timeout, toasts_timeout());
+        timeout_min(&timeout, timeout_deadline(snap_deadline(), before_wait));
+        timeout_min(&timeout, timeout_deadline(assist_deadline(), before_wait));
+        timeout_min(&timeout, timeout_deadline(preview_deadline(), before_wait));
+        timeout_min(&timeout, timeout_deadline(clipboard_deadline(), before_wait));
+        if (cfg.show_widgets || cfg.clock_seconds || popup_kind() == POP_WIDGETS)
+            timeout_min(&timeout, timeout_at(sampled + 1, before_wait));
+        else
+            timeout_min(&timeout, next_minute_ms());
+        if (popup_kind() == POP_START) timeout_min(&timeout, timeout_deadline(start_deadline(), before_wait));
+        if (!wl_iterate(fds, nfds, timeout)) break;
         if (server >= 0 && (fds[0].revents & POLLIN)) server_accept();
+        if (desk_index >= 0 && (fds[desk_index].revents & POLLIN)) desktop_pump();
+        if (fileclip_index >= 0 && (fds[fileclip_index].revents & POLLIN)) {
+            fileclip_pump();
+        }
+        desktop_tick();
         notifyd_pump();
         clipboard_pump();
         phone_pump();
         start_pump();
-        toplevel_tick();
         snap_tick();
         assist_tick();
         preview_tick();
@@ -526,23 +592,25 @@ int main(int argc, char **argv)
                 shell_redraw_all();
             }
         }
-
         double now = now_s();
+        refresh_period = popup_kind() == POP_QUICK ? 5 : 30;
         if (now - sampled >= 1) {
             sampled = now;
-            sys_sample_load();
+            if (cfg.show_widgets || popup_kind() == POP_WIDGETS) sys_sample_load();
             bool new_minute = current_minute() != minute;
             minute = current_minute();
             if (cfg.show_widgets || cfg.clock_seconds || new_minute) taskbar_redraw();
             if (popup_kind() == POP_WIDGETS || ((new_minute || cfg.clock_seconds) && (popup_kind() == POP_CENTER || popup_kind() == POP_CALENDAR))) popup_redraw();
             if (popup_kind() == POP_START) start_tick();
-            desktop_tick(); // only rescans when the folder changed
         }
-        if (now - refreshed >= 5) {
+        if (now - refreshed >= refresh_period) {
             refreshed = now;
+            SysState old = sys;
             sys_refresh();
-            taskbar_redraw();
-            if (popup_kind() == POP_QUICK) popup_redraw();
+            if (system_status_changed(&old)) taskbar_redraw();
+            if (popup_kind() == POP_QUICK) {
+                popup_redraw();
+            }
         }
     }
 

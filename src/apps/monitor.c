@@ -641,12 +641,12 @@ static void scroll_list(const Event *e)
 
 static void tick(void)
 {
-    static int n;
-    if (++n % 3) return; // every 1.5 s
     sys_sample_load();
     sample();
     app_redraw();
 }
+
+static double tick_deadline(void) { return sampled ? sampled + 1.5 : 0; }
 
 static void init(int argc, char **argv)
 {
@@ -661,5 +661,6 @@ static void init(int argc, char **argv)
 const AppDef monitor_app = {
     .name = "monitor", .title = N_("Task Manager"), .width = 860, .height = 600, .init = init, .draw = draw,
     .press = press, .click = click, .context = context, .key = key, .scroll = scroll_list, .tick = tick,
+    .tick_deadline = tick_deadline,
     .keyboard_menu = keyboard_menu,
 };

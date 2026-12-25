@@ -31,7 +31,10 @@ typedef struct {
     void (*context)(Ui *u, const Hit *h, const Event *e);
     bool (*key)(const Event *e);
     void (*scroll)(const Event *e);
-    void (*tick)(void);                     // about twice a second
+    void (*tick)(void);
+    double (*tick_deadline)(void);          // next monotonic tick deadline, or 0 when idle
+    int (*watch_fd)(void);                  // optional filesystem/event descriptor
+    void (*watch_pump)(void);               // consume its readable events
     bool (*close)(void);                    // return false to stay open
     bool (*keyboard_menu)(Ui *u);           // Menu or Shift+F10: the context menu of the selection
     bool (*menu_nav)(const Event *e);       // keys while a menu is open, such as Left/Right between menus

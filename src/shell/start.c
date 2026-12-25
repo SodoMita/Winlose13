@@ -2671,6 +2671,11 @@ void start_tick(void)
     if (phone_here && phone_open) phone_tick();
 }
 
+double start_deadline(void)
+{
+    return phone_here && phone_open ? phone_deadline() : 0;
+}
+
 static void click_start(Ui *u, const Hit *h, const Event *e)
 {
     if (drag.active) return; // the release drops it instead
