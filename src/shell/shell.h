@@ -155,7 +155,13 @@ static inline Decor panel_decor(float radius)
 PopupKind popup_kind(void);
 void popup_open(PopupKind kind);
 void popup_toggle(PopupKind kind);
+void popup_toggle_from_taskbar(PopupKind kind);
 void popup_close(void);
+void popup_focus_in(void);
+void popup_focus_out(void);
+void popup_win_arm(void);  // Win down, before the tap (X11 keyboard grab)
+void popup_win_key(void);  // Win tap: aggressively open Start
+void popup_tick(void);     // advance timed FSM states, call once per loop
 bool popup_just_focus_closed(PopupKind kind);
 void popup_redraw(void);
 void popup_focus_hide(void);              // drop the keyboard focus ring

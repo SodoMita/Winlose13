@@ -39,7 +39,7 @@ static void changed(void)
                     // Don't close a popup when a fullscreen toplevel holds/reclaims
                     // focus (e.g. Start menu opened over a fullscreen X11 window).
                     if (t->fullscreen) break;
-                    popup_close();
+                    popup_focus_out();
                     break;
                 }
         }
@@ -154,7 +154,12 @@ static void on_super_tap(void) {
             if (shell_output_at(cx, cy, &out)) shell_set_active_output(out.handle);
         }
     }
-    popup_toggle(POP_START);
+    popup_win_key();
+}
+
+static void on_super_down(void)
+{
+    popup_win_arm();
 }
 
 void x11_toplevel_init(void)
@@ -180,6 +185,7 @@ void x11_toplevel_init(void)
     A_NET_WM_PID = XInternAtom(xdpy, "_NET_WM_PID", False);
     XSelectInput(xdpy, xroot, PropertyChangeMask | SubstructureNotifyMask);
     x11_set_super_tap(on_super_tap);
+    x11_set_super_down(on_super_down);
     x11_grab_super_keys();
 }
 

@@ -1,6 +1,8 @@
 // One overlay surface shared by every flyout (Start, quick settings, ...).
 // Context menus are drawn on top of whichever flyout is open.
 #include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <xkbcommon/xkbcommon-keysyms.h>
 
@@ -9,17 +11,43 @@
 #define ID_MENU 2
 #define MAX_MENU 64
 
+// Start menu lifecycle, as a small finite state machine:
+//
+//   CLOSED --Win down (X11)--> ARMED --Win tap--> HOLD --1.0s--> OPEN
+//      ^                         |                  |             |
+//      |                         +---- 1.0s ------->+             |
+//      +--- explicit close / focus-out (outside HOLD) <------------+
+//
+// In HOLD, focus-out is ignored (and focus is reclaimed, rate-limited) so a
+// stray focus change cannot dismiss Start right after the Win key opened it.
+// A focus-out close records a short debounce so a Win press does not toggle it
+// straight back off.
+#define START_HOLD 1.0       // seconds of focus-loss immunity after a Win open
+#define ARMED_TIMEOUT 1.0    // safety timeout if a Super press never produces a tap
+#define RECLAIM_INTERVAL 0.12 // minimum seconds between win_focus() reclaims
+
+typedef enum { S_CLOSED, S_ARMED, S_OPEN, S_HOLD } PopupState;
+typedef enum { CAUSE_WIN, CAUSE_POINTER, CAUSE_COMMAND } OpenCause;
+typedef enum { CLOSE_EXPLICIT, CLOSE_FOCUS_OUT } CloseReason;
+static void set_state(PopupState s);
+
 static Win *surface;
 static PopupKind current;
 static Ui ui;
 static double opened_at;
+static PopupState state = S_CLOSED;
+static OpenCause cause = CAUSE_COMMAND;
+static double state_entered;
+static double reclaim_at = -1e9;
+static bool has_focus;
+static PopupKind recently_closed_kind = POP_NONE;
+static double recently_closed_at = -1e9;
+static unsigned generation; // bumped on close, to ignore stale event dispatch
 static struct wl_output *surface_output;
 static bool surface_keyless;
 static bool surface_fs;
 static Rectangle surface_rect; // in output-local coordinates
 static bool keyless;
-static PopupKind focus_closed_kind;
-static double focus_closed_at;
 
 // Keyboard focus: the ring the arrow keys move, on one of the flyout's areas.
 static struct {
@@ -75,6 +103,30 @@ static void popup_output(ShellOutput *out)
 }
 
 PopupKind popup_kind(void) { return current; }
+
+static bool trace_on = false;
+static void trace_init(void)
+{
+    const char *v = getenv("WINLOSE_POPUP_TRACE");
+    trace_on = v && v[0] && strcmp(v, "0");
+}
+static const char *state_name(void)
+{
+    switch (state) {
+    case S_CLOSED: return "CLOSED";
+    case S_ARMED: return "ARMED";
+    case S_OPEN: return "OPEN";
+    case S_HOLD: return "HOLD";
+    }
+    return "?";
+}
+static void fsm_trace(const char *event)
+{
+    if (!trace_on) return;
+    fprintf(stderr, "popup: %-14s state=%-6s kind=%d cause=%d focus=%d hold=%.3f gen=%u\n",
+            event, state_name(), current, cause, has_focus,
+            state == S_HOLD ? state_entered + START_HOLD - now_s() : 0.0, generation);
+}
 
 void popup_redraw(void) { win_redraw(surface); }
 
@@ -309,21 +361,27 @@ static bool in_rect(float x, float y, Rectangle r)
 
 static void popup_event(Win *w, const Event *e)
 {
+    if (!trace_on) trace_init();
+    unsigned gen = generation;
+#define STALE() (generation != gen || surface != w)
     const PopupClass *c = class_of(current);
     if (e->type == EV_CLOSE) {
         popup_close();
         return;
     }
-    if (e->type == EV_FOCUS_OUT) {
-        // Over a fullscreen window the compositor/X11 WM may steal focus back;
-        // closing here makes the popup impossible to open on that output.
-        if (!keyless && current != POP_NONE && !toplevel_fullscreen_on_output(surface_output)) {
-            PopupKind kind = current;
-            popup_close();
-            focus_closed_kind = kind;
-            focus_closed_at = now_s();
-        }
+    if (e->type == EV_FOCUS_IN) {
+        popup_focus_in();
         return;
+    }
+    if (e->type == EV_FOCUS_OUT) {
+        popup_focus_out();
+        return;
+    }
+    // Real user interaction ends the aggressive hold; focus-loss protection is
+    // only for the "just opened, WM stole focus" window.
+    if (state == S_HOLD && (e->type == EV_KEY || e->type == EV_PRESS || e->type == EV_SCROLL)) {
+        fsm_trace("hold-user-input");
+        set_state(S_OPEN);
     }
     if (!c || e->type == EV_CONFIGURE) return;
     if (current == POP_ASSIST) assist_pointer(e);
@@ -332,7 +390,7 @@ static void popup_event(Win *w, const Event *e)
 
     if (e->type == EV_KEY) {
         if ((e->sym == 0xffeb || e->sym == 0xffec)) {
-            popup_toggle(POP_START);
+            popup_win_key();
             return;
         }
         if (menu.active) {
@@ -342,6 +400,7 @@ static void popup_event(Win *w, const Event *e)
                 int id = menu_key(&ui, e, menu.items, menu.n, ID_MENU, &used);
                 if (id) menu_choose(id);
                 else {
+                    if (STALE()) return;
                     float y = 5;
                     for (int i = 0; i < menu.n; i++) {
                         float h = menu.items[i].separator ? 9 : 32;
@@ -374,6 +433,7 @@ static void popup_event(Win *w, const Event *e)
             popup_redraw();
         } else if (c->scroll) {
             c->scroll(e);
+            if (STALE()) return;
             popup_redraw();
         }
         return;
@@ -392,7 +452,7 @@ static void popup_event(Win *w, const Event *e)
             menu_dismiss();
         } else if (r == UI_CLICK && h.id == ID_MENU)
             menu_choose(h.arg);
-        else if (r != UI_NONE)
+        else if (r != UI_NONE && !STALE())
             popup_redraw();
         return;
     }
@@ -403,10 +463,12 @@ static void popup_event(Win *w, const Event *e)
             return;
         }
         if (c->drag) c->drag(&h, e);
+        if (STALE()) return;
         popup_redraw();
         break;
     case UI_DRAG:
         if (c->drag) c->drag(&h, e);
+        if (STALE()) return;
         popup_redraw();
         break;
     case UI_CLICK:
@@ -417,13 +479,15 @@ static void popup_event(Win *w, const Event *e)
         if (c->context) c->context(&ui, &h, e);
         else if (!h.id) popup_close();
         break;
-    case UI_CHANGED: popup_redraw(); break;
+    case UI_CHANGED: if (!STALE()) popup_redraw(); break;
     default: break;
     }
-    if (e->type == EV_RELEASE && current != POP_NONE && c == class_of(current) && c->release) {
+    if (e->type == EV_RELEASE && !STALE() && current != POP_NONE && c == class_of(current) && c->release) {
         c->release(&ui, e);
+        if (STALE()) return;
         popup_redraw();
     }
+#undef STALE
 }
 
 // The desktop's menu leaves the keyboard with the desktop, which passes keys
@@ -555,20 +619,64 @@ static void default_popup_rect(PopupKind kind)
     surface_rect = (Rectangle){ x, y, w, h };
 }
 
-void popup_open(PopupKind kind)
+/* ---------------------------------------------------------------- FSM */
+
+static void set_state(PopupState s)
+{
+    if (state == s) return;
+    state = s;
+    state_entered = now_s();
+    if (s == S_CLOSED) generation++;
+    fsm_trace("transition");
+}
+
+static void fsm_close(CloseReason why)
+{
+    if (state == S_CLOSED && !surface) return;
+    fsm_trace(why == CLOSE_FOCUS_OUT ? "close:focus" : "close");
+    if (why == CLOSE_FOCUS_OUT && current != POP_NONE) {
+        recently_closed_kind = current;
+        recently_closed_at = now_s();
+    } else
+        recently_closed_kind = POP_NONE;
+    set_state(S_CLOSED); // invalidates in-flight event dispatch before destroy
+    current = POP_NONE;
+    has_focus = false;
+    menu.active = false;
+    if (surface) win_destroy(surface);
+    surface = NULL;
+    taskbar_redraw();
+}
+
+static void fsm_open(PopupKind kind, OpenCause how)
 {
     if (kind == POP_NONE) {
-        popup_close();
+        fsm_close(CLOSE_EXPLICIT);
         return;
     }
-    if (focus_closed_kind != kind) focus_closed_kind = POP_NONE;
+    recently_closed_kind = POP_NONE;
+    cause = how;
+    if (state != S_CLOSED && current == kind) {
+        // Already showing this kind: keep its state, just re-take focus.
+        // A Win press refreshes the hold window.
+        if (how == CAUSE_WIN && kind == POP_START) set_state(S_HOLD);
+        else if (state == S_ARMED) set_state(S_OPEN);
+        if (!keyless && surface) win_focus(surface);
+        fsm_trace("reopen:focus");
+        return;
+    }
+    if (state != S_CLOSED) fsm_close(CLOSE_EXPLICIT);
     menu.active = false;
     preview_hide();
     if (!ensure_surface(fullscreen_kind(kind))) return;
     current = kind;
+    has_focus = false;
     focus.on = false;
     memset(&ui, 0, sizeof ui);
     opened_at = now_s();
+    // Start gets a short hold on any open: WMs/compositors can steal focus
+    // right after mapping, which would otherwise close it immediately.
+    set_state(kind == POP_START ? S_HOLD : S_OPEN);
     default_popup_rect(kind);
     apply_popup_bounds();
     start_set_search_mode(kind == POP_SEARCH);
@@ -577,29 +685,105 @@ void popup_open(PopupKind kind)
     win_redraw(surface);
     if (!keyless) win_focus(surface);
     taskbar_redraw();
+    fsm_trace("open");
+}
+
+static void fsm_focus_out(void)
+{
+    has_focus = false;
+    if (state == S_HOLD) {
+        // A fullscreen app may legitimately reclaim focus; don't fight it.
+        if (toplevel_fullscreen_on_output(surface_output)) {
+            fsm_close(CLOSE_FOCUS_OUT);
+            return;
+        }
+        double t = now_s();
+        if (!keyless && surface && t - reclaim_at >= RECLAIM_INTERVAL) {
+            reclaim_at = t;
+            win_focus(surface);
+        }
+        fsm_trace("focus-out:hold");
+        return;
+    }
+    fsm_trace("focus-out");
+    if (!keyless && state != S_CLOSED && !toplevel_fullscreen_on_output(surface_output))
+        fsm_close(CLOSE_FOCUS_OUT);
+}
+
+void popup_open(PopupKind kind) { fsm_open(kind, CAUSE_COMMAND); }
+
+void popup_toggle(PopupKind kind)
+{
+    if (state != S_CLOSED && current == kind) fsm_close(CLOSE_EXPLICIT);
+    else fsm_open(kind, CAUSE_COMMAND);
+}
+
+void popup_close(void) { fsm_close(CLOSE_EXPLICIT); }
+void popup_focus_out(void) { fsm_focus_out(); }
+void popup_focus_in(void) { has_focus = true; fsm_trace("focus-in"); }
+
+// X11 holds a keyboard grab from Super down to tap; arm before any surface
+// exists so grab-time focus changes cannot dismiss or confuse Start.
+void popup_win_arm(void)
+{
+    if (state == S_CLOSED) set_state(S_ARMED);
+    else if (state == S_OPEN && current == POP_START) set_state(S_HOLD);
+    else if (state == S_HOLD) state_entered = now_s();
+    fsm_trace("win-down");
+}
+
+// Win opens Start aggressively; when Start is already shown, Win closes it
+// immediately (even during the hold window). Focus-loss alone is ignored in HOLD.
+void popup_win_key(void)
+{
+    fsm_trace("win-tap");
+    if (state != S_CLOSED && current == POP_START) {
+        fsm_close(CLOSE_EXPLICIT);
+        return;
+    }
+    fsm_open(POP_START, CAUSE_WIN);
+}
+
+void popup_toggle_from_taskbar(PopupKind kind)
+{
+    fsm_trace("taskbar-click");
+    if (state != S_CLOSED && current == kind) {
+        fsm_close(CLOSE_EXPLICIT);
+        return;
+    }
+    // Focus-out may have just closed this popup because the click moved focus to
+    // the taskbar; in that case the click is a toggle-close, not a reopen.
+    if (popup_just_focus_closed(kind)) return;
+    fsm_open(kind, CAUSE_POINTER);
+}
+
+static double debounce_for(PopupKind kind)
+{
+    return kind == POP_START ? START_HOLD : 0.2;
 }
 
 bool popup_just_focus_closed(PopupKind kind)
 {
-    return focus_closed_kind == kind && now_s() - focus_closed_at < 0.2;
+    return state == S_CLOSED && recently_closed_kind == kind &&
+           now_s() - recently_closed_at < debounce_for(kind);
 }
 
-void popup_toggle(PopupKind kind)
+void popup_tick(void)
 {
-    if (current == kind) popup_close();
-    else popup_open(kind);
+    double t = now_s();
+    // HOLD does not expire by timer: it ends on real user interaction (handled
+    // in popup_event) or explicit close. This keeps Start from being dismissed
+    // by stray focus steals after the initial 1s window.
+    if (state == S_ARMED && t - state_entered >= ARMED_TIMEOUT) {
+        fsm_trace("arm-expired");
+        set_state(S_CLOSED);
+    }
+    if (recently_closed_kind != POP_NONE &&
+        t - recently_closed_at >= debounce_for(recently_closed_kind))
+        recently_closed_kind = POP_NONE;
 }
 
-void popup_close(void)
-{
-    focus_closed_kind = POP_NONE;
-    if (current == POP_NONE && !surface) return;
-    current = POP_NONE;
-    menu.active = false;
-    if (surface) win_destroy(surface);
-    surface = NULL;
-    taskbar_redraw();
-}
+/* ---------------------------------------------------------------- menus */
 
 void menu_show(float x, float y, const MenuItem *items, int n, MenuAction action)
 {

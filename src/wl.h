@@ -127,6 +127,7 @@ void wl_disconnect(void);
 bool wl_is_x11(void);
 void *wl_x11_display(void); // the X11 Display* while the X11 backend is active
 void x11_set_super_tap(void (*fn)(void));
+void x11_set_super_down(void (*fn)(void));
 void x11_grab_super_keys(void);
 void wl_roundtrip(void);
 Win *win_layer(const LayerDesc *d);

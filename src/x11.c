@@ -55,8 +55,9 @@ static uint32_t last_serial;
 static uint32_t cur_mods;
 static bool quit_requested;
 static bool super_down, super_used;
-static void (*super_tap_cb)(void);
+static void (*super_tap_cb)(void), (*super_down_cb)(void);
 void x11_set_super_tap(void (*fn)(void)) { super_tap_cb = fn; }
+void x11_set_super_down(void (*fn)(void)) { super_down_cb = fn; }
 void x11_grab_super_keys(void) {
     if (!x11_display) return;
     KeyCode sl = XKeysymToKeycode(x11_display, XK_Super_L);
@@ -1420,6 +1421,7 @@ static void dispatch_xevent(XEvent *ev)
             if (ev->type == KeyPress) {
                 if (!super_down) {
                     super_down = true; super_used = false;
+                    if (super_down_cb) super_down_cb();
                     XGrabKeyboard(x11_display, root_win, False, GrabModeAsync, GrabModeAsync, CurrentTime);
                 }
                 return;

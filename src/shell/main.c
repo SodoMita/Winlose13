@@ -320,6 +320,10 @@ void shell_command(const char *line)
         { "taskview", POP_TASKVIEW }, { "overview", POP_TASKVIEW }, { "run", POP_RUN },
         { "clipboard", POP_CLIPBOARD }, { "security", POP_SECURITY },
     };
+    if (!strcmp(cmd, "start")) {
+        popup_win_key();
+        return;
+    }
     for (size_t i = 0; i < sizeof flyouts / sizeof *flyouts; i++)
         if (!strcmp(cmd, flyouts[i].name)) {
             popup_toggle(flyouts[i].kind);
@@ -509,6 +513,7 @@ int main(int argc, char **argv)
         clipboard_pump();
         phone_pump();
         start_pump();
+        popup_tick();
         toplevel_tick();
         snap_tick();
         assist_tick();

@@ -1228,28 +1228,14 @@ static void bar_event(Win *w, const Event *e)
     if (r == UI_PRESS && popup_kind() == POP_MENU) popup_close();
     if (r != UI_CLICK) return;
     switch (h.id) {
-    case TB_START:
-        if (!popup_just_focus_closed(POP_START)) popup_toggle(POP_START);
-        break;
+    case TB_START: popup_toggle_from_taskbar(POP_START); break;
     case TB_MORE: overflow_menu(h.r.x); break;
-    case TB_SEARCH:
-        if (!popup_just_focus_closed(POP_SEARCH)) popup_toggle(POP_SEARCH);
-        break;
-    case TB_TASKVIEW:
-        if (!popup_just_focus_closed(POP_TASKVIEW)) popup_toggle(POP_TASKVIEW);
-        break;
-    case TB_TRAY:
-        if (!popup_just_focus_closed(POP_QUICK)) popup_toggle(POP_QUICK);
-        break;
-    case TB_BELL:
-        if (!popup_just_focus_closed(POP_CENTER)) popup_toggle(POP_CENTER);
-        break;
-    case TB_CLOCK:
-        if (!popup_just_focus_closed(POP_CALENDAR)) popup_toggle(POP_CALENDAR);
-        break;
-    case TB_WIDGETS:
-        if (!popup_just_focus_closed(POP_WIDGETS)) popup_toggle(POP_WIDGETS);
-        break;
+    case TB_SEARCH: popup_toggle_from_taskbar(POP_SEARCH); break;
+    case TB_TASKVIEW: popup_toggle_from_taskbar(POP_TASKVIEW); break;
+    case TB_TRAY: popup_toggle_from_taskbar(POP_QUICK); break;
+    case TB_BELL: popup_toggle_from_taskbar(POP_CENTER); break;
+    case TB_CLOCK: popup_toggle_from_taskbar(POP_CALENDAR); break;
+    case TB_WIDGETS: popup_toggle_from_taskbar(POP_WIDGETS); break;
     case TB_DESKTOP:
         popup_close();
         toplevel_show_desktop();

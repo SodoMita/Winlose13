@@ -653,15 +653,15 @@ msgstr "Значок для «%s»"
 
 #: src/apps/iconpicker.c:220
 msgid "Now: %s"
-msgstr "Сейчас: %s"
+msgstr "Щ: %s"
 
 #: src/apps/iconpicker.c:221
 msgid "Now: your own choice"
-msgstr "Сейчас: выбранный вами"
+msgstr "Щ: выбранный вами"
 
 #: src/apps/iconpicker.c:221
 msgid "Now: the default"
-msgstr "Сейчас: по умолчанию"
+msgstr "Щ: по умолчанию"
 
 #: src/apps/iconpicker.c:244
 msgid "Search icons"
