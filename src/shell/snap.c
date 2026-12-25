@@ -128,8 +128,11 @@ void snap_apply(int zone, int uid) {
     pending_at = now_s() + 0.15; // let the compositor move focus first
 }
 
-bool snap_pending(void) {
-    if (wl_is_x11()) { return x11_snap_pending();  } return pending_zone >= 0; }
+double snap_deadline(void)
+{
+    if (wl_is_x11()) return x11_snap_deadline();
+    return pending_zone >= 0 ? pending_at : 0;
+}
 
 void snap_layout(int uid, int l, int k) {
     if (wl_is_x11()) { x11_snap_layout(uid, l, k); return; }

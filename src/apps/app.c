@@ -1,12 +1,18 @@
 // Window, event loop, context menus and modal dialogs shared by the apps.
+#define _GNU_SOURCE
 #include <math.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/inotify.h>
+#include <unistd.h>
 
 #include "../thumbs.h"
+#include "../fileclip.h"
 #include "app.h"
 
 enum { ID_MENU = 1, ID_OK, ID_CANCEL, ID_ALT, ID_SCRIM, ID_DIALOG };
@@ -18,6 +24,9 @@ static bool quit;
 
 // Set while a key is handled: a menu it opens starts with its first item lit.
 static bool from_key;
+static int config_watch = -1, config_dir_watch = -1, config_parent_watch = -1;
+static bool config_watch_setup, config_changed;
+static char config_dir[700], config_name[128];
 
 static struct {
     bool active;
@@ -38,6 +47,94 @@ static struct {
     void (*done)(void);
     void (*other)(void);
 } dialog;
+
+static int config_watch_fd(void)
+{
+    if (config_watch_setup) return config_watch;
+    config_watch_setup = true;
+    char path[700], parent[700];
+    config_path(path, sizeof path);
+    str_copy(config_dir, sizeof config_dir, path);
+    char *slash = strrchr(config_dir, '/');
+    if (!slash) return -1;
+    str_copy(config_name, sizeof config_name, slash + 1);
+    if (slash == config_dir) slash[1] = 0;
+    else *slash = 0;
+    str_copy(parent, sizeof parent, config_dir);
+    slash = strrchr(parent, '/');
+    if (slash == parent) slash[1] = 0;
+    else if (slash) *slash = 0;
+    else str_copy(parent, sizeof parent, ".");
+    config_watch = inotify_init1(IN_CLOEXEC | IN_NONBLOCK);
+    if (config_watch < 0) {
+        fprintf(stderr, "winlose-app: cannot initialize settings watcher\n");
+        return -1;
+    }
+    uint32_t mask = IN_CREATE | IN_DELETE | IN_MOVED_TO | IN_CLOSE_WRITE | IN_ATTRIB | IN_DELETE_SELF | IN_MOVE_SELF;
+    config_dir_watch = inotify_add_watch(config_watch, config_dir, mask);
+    config_parent_watch = inotify_add_watch(config_watch, parent, mask);
+    if (config_dir_watch < 0 && config_parent_watch < 0) {
+        fprintf(stderr, "winlose-app: cannot watch settings folder %s\n", config_dir);
+        close(config_watch);
+        config_watch = -1;
+        return -1;
+    }
+    config_changed = true;
+    return config_watch;
+}
+
+static void config_watch_pump(void)
+{
+    if (config_watch < 0) return;
+    union {
+        struct inotify_event align;
+        char data[4096];
+    } events;
+    for (;;) {
+        ssize_t n = read(config_watch, events.data, sizeof events.data);
+        if (n > 0) {
+            for (char *p = events.data; p < events.data + n;) {
+                struct inotify_event *e = (struct inotify_event *)p;
+                if (e->mask & IN_Q_OVERFLOW) config_changed = true;
+                else if (e->wd == config_dir_watch && (e->mask & IN_IGNORED)) {
+                    config_dir_watch = -1;
+                    config_changed = true;
+                } else if (e->wd == config_parent_watch && (e->mask & IN_IGNORED)) {
+                    config_parent_watch = -1;
+                    config_changed = true;
+                } else if (e->wd == config_parent_watch && e->len && !strcmp(e->name, config_name)) {
+                    config_dir_watch = inotify_add_watch(config_watch, config_dir,
+                        IN_CREATE | IN_DELETE | IN_MOVED_TO | IN_CLOSE_WRITE | IN_ATTRIB | IN_DELETE_SELF | IN_MOVE_SELF);
+                    config_changed = true;
+                } else if (e->wd == config_dir_watch &&
+                           (!e->len || !strcmp(e->name, "settings.ini") || !strcmp(e->name, "icons.conf"))) {
+                    config_changed = true;
+                }
+                p += sizeof *e + e->len;
+            }
+            continue;
+        }
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0 && errno != EAGAIN) {
+            fprintf(stderr, "winlose-app: settings folder watch failed\n");
+            close(config_watch);
+            config_watch = -1;
+        }
+        break;
+    }
+    if (config_dir_watch < 0 && config_parent_watch < 0) {
+        fprintf(stderr, "winlose-app: settings folder watch is unavailable\n");
+        close(config_watch);
+        config_watch = -1;
+    }
+}
+
+static int timeout_deadline(double deadline, double now)
+{
+    if (deadline <= 0) return -1;
+    double ms = (deadline - now) * 1000;
+    return ms <= 0 ? 0 : (int)ceil(ms);
+}
 
 void app_redraw(void) { win_redraw(app_win); }
 void app_quit(void) { quit = true; }
@@ -417,9 +514,48 @@ static int app_run(const AppDef *d, int argc, char **argv)
     app_win->event = event;
     if (d->init) d->init(argc, argv);
 
-    double ticked = now_s();
+    double ticked = now_s(), checked = ticked;
+    long long clip_seen = fileclip_stamp();
     while (!quit) {
-        if (!wl_iterate(NULL, 0, 250)) break;
+        int config = config_watch_fd();
+        double now = now_s();
+        double tick_deadline = app_win->activated && d->tick_deadline ? d->tick_deadline() : 0;
+        int timeout = -1;
+        if (app_win->activated) {
+            if (d->tick_deadline) timeout = timeout_deadline(tick_deadline, now);
+            else if (d->tick) timeout = 500;
+            if (config_changed) timeout = 0;
+            if (config < 0 && (timeout < 0 || timeout > 5000)) timeout = 5000;
+        }
+        struct pollfd fds[3];
+        int nfds = 0;
+        int clip_index = -1, app_index = -1, config_index = -1;
+        if (app_win->activated && config >= 0) {
+            config_index = nfds;
+            fds[nfds++] = (struct pollfd){ .fd = config, .events = POLLIN };
+        }
+        int clip = fileclip_fd();
+        if (app_win->activated && clip >= 0) {
+            clip_index = nfds;
+            fds[nfds++] = (struct pollfd){ .fd = clip, .events = POLLIN };
+        }
+        if (app_win->activated && d->watch_fd && d->watch_pump) {
+            int fd = d->watch_fd();
+            if (fd >= 0) {
+                app_index = nfds;
+                fds[nfds++] = (struct pollfd){ .fd = fd, .events = POLLIN };
+            }
+        }
+        if (!wl_iterate(fds, nfds, timeout)) break;
+        if (config_index >= 0 && (fds[config_index].revents & POLLIN)) config_watch_pump();
+        if (clip_index >= 0 && (fds[clip_index].revents & POLLIN)) {
+            fileclip_pump();
+            if (fileclip_stamp() != clip_seen) {
+                clip_seen = fileclip_stamp();
+                app_redraw();
+            }
+        }
+        if (app_index >= 0) d->watch_pump();
         if (app_win->configured && !app_win->fullscreen) {
             maximized = app_win->maximized;
             if (!app_win->maximized && !app_win->tiled) {
@@ -427,9 +563,10 @@ static int app_run(const AppDef *d, int argc, char **argv)
                 float_h = app_win->height;
             }
         }
-        double now = now_s();
-        if (now - ticked >= 0.5) {
-            ticked = now;
+        now = now_s();
+        if (app_win->activated && (config_changed || (config < 0 && now - checked >= 5))) {
+            checked = now;
+            config_changed = false;
             long long stamp = config_stamp();
             if (stamp != seen) {
                 seen = stamp;
@@ -445,7 +582,11 @@ static int app_run(const AppDef *d, int argc, char **argv)
                 theme_set(cfg.dark, config_accent());
                 app_redraw();
             }
-            if (d->tick) d->tick();
+        }
+        if (app_win->activated && d->tick &&
+            (d->tick_deadline ? (tick_deadline > 0 && now >= tick_deadline) : now - ticked >= 0.5)) {
+            ticked = now;
+            d->tick();
         }
     }
     if (!d->shares) window_state(d->name, &float_w, &float_h, &maximized, true);

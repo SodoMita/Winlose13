@@ -1,9 +1,12 @@
 #define _GNU_SOURCE
 #include <ctype.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/inotify.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -22,6 +25,9 @@ static char *held[MAX_CLIP];
 static int nheld;
 static bool held_cut;
 static long long stamp;
+static int watch = -1;
+static bool watch_setup;
+static char watch_name[128];
 
 static bool clip_path(char *out, size_t n)
 {
@@ -51,6 +57,7 @@ static void refresh(void)
     if (now == stamp) return;
     stamp = now;
     forget();
+    held_cut = false;
     FILE *f = now ? fopen(path, "rb") : NULL;
     if (!f) return;
     char *line = NULL;
@@ -144,6 +151,7 @@ void fileclip_set(char *const *paths, int n, bool cut)
     }
     if (fclose(f) || rename(tmp, path)) unlink(tmp);
     stamp = -1;
+    refresh();
 }
 
 int fileclip_get(char *const **paths, bool *cut)
@@ -164,8 +172,59 @@ bool fileclip_is_cut(const char *p)
 
 long long fileclip_stamp(void)
 {
-    refresh();
     return stamp;
+}
+
+int fileclip_fd(void)
+{
+    if (watch_setup) return watch;
+    watch_setup = true;
+    char path[600], dir[600];
+    if (!clip_path(path, sizeof path)) return -1;
+    str_copy(dir, sizeof dir, path);
+    char *slash = strrchr(dir, '/');
+    if (!slash) return -1;
+    str_copy(watch_name, sizeof watch_name, slash + 1);
+    if (slash == dir) slash[1] = 0;
+    else *slash = 0;
+    watch = inotify_init1(IN_CLOEXEC | IN_NONBLOCK);
+    if (watch < 0 || inotify_add_watch(watch, dir, IN_CREATE | IN_DELETE | IN_MOVED_TO | IN_CLOSE_WRITE | IN_ATTRIB) < 0) {
+        fprintf(stderr, "winlose: cannot watch shared file clipboard\n");
+        if (watch >= 0) close(watch);
+        watch = -1;
+        return watch;
+    }
+    refresh();
+    return watch;
+}
+
+void fileclip_pump(void)
+{
+    if (watch < 0) return;
+    union {
+        struct inotify_event align;
+        char data[4096];
+    } events;
+    bool changed = false;
+    for (;;) {
+        ssize_t n = read(watch, events.data, sizeof events.data);
+        if (n > 0) {
+            for (char *p = events.data; p < events.data + n;) {
+                struct inotify_event *e = (struct inotify_event *)p;
+                if (e->mask & IN_Q_OVERFLOW || (e->len && !strcmp(e->name, watch_name))) changed = true;
+                p += sizeof *e + e->len;
+            }
+            continue;
+        }
+        if (n < 0 && errno == EINTR) continue;
+        if (n < 0 && errno != EAGAIN) {
+            fprintf(stderr, "winlose: shared file clipboard watch failed\n");
+            close(watch);
+            watch = -1;
+        }
+        break;
+    }
+    if (changed) refresh();
 }
 
 void fileclip_clear(void)
@@ -173,6 +232,7 @@ void fileclip_clear(void)
     char path[600];
     if (clip_path(path, sizeof path)) unlink(path);
     stamp = -1;
+    refresh();
 }
 
 int fileclip_paste(char *const **paths, bool *cut)

@@ -194,5 +194,6 @@ bool wl_output_info(struct wl_output *handle, WlOutputInfo *out);
 extern void (*wl_output_added_hook)(struct wl_output *output);
 extern void (*wl_output_removed_hook)(struct wl_output *output);
 extern void (*wl_output_changed_hook)(void); // a mode or scale was (re)announced
+extern void (*wl_x11_toplevel_hook)(void); // a root/window property changed on X11
 
 #endif

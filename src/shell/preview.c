@@ -204,7 +204,12 @@ void preview_off(void)
     if (surface && !over && !hide_at) hide_at = now_s() + 0.3;
 }
 
-bool preview_pending(void) { return show_at > 0 || hide_at > 0; }
+double preview_deadline(void)
+{
+    if (!show_at) return hide_at;
+    if (!hide_at || show_at < hide_at) return show_at;
+    return hide_at;
+}
 
 void preview_tick(void)
 {

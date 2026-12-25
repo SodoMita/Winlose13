@@ -13,6 +13,8 @@ void fileclip_set(char *const *paths, int n, bool cut);
 int fileclip_get(char *const **paths, bool *cut);
 bool fileclip_is_cut(const char *path); // shown faded, as on Windows
 long long fileclip_stamp(void);         // changes when the contents do
+int fileclip_fd(void);
+void fileclip_pump(void);
 void fileclip_clear(void);
 
 #define OUR_FILES_MIME "application/x-winlose-files" // marks our own on the clipboard

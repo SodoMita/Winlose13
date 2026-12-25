@@ -32,7 +32,6 @@ typedef struct Toplevel {
 extern Toplevel *toplevels;
 void toplevel_bind(struct wl_registry *reg, uint32_t name, const char *iface, uint32_t ver);
 void toplevel_init_x11(void);
-void toplevel_tick(void);
 void toplevel_activate(Toplevel *t);
 void toplevel_minimize(Toplevel *t);
 void toplevel_close(Toplevel *t);
@@ -84,7 +83,9 @@ void desktop_add_output(struct wl_output *output);
 void desktop_remove_all(void);
 void desktop_refresh(void);
 void desktop_redraw(void);
-void desktop_tick(void);    // notices changes in ~/Desktop
+void desktop_tick(void);    // applies queued filesystem and clipboard events
+int desktop_fd(void);
+void desktop_pump(void);
 
 /* ---- taskbar ---- */
 #define TASKBAR_SURFACE_H 112 // the bar plus room for its tooltips
@@ -109,7 +110,7 @@ void preview_hide(void);
 bool preview_visible(void);
 void preview_redraw(void);
 void preview_tick(void);
-bool preview_pending(void);
+double preview_deadline(void);
 
 /* ---- popups ---- */
 typedef enum {
@@ -174,7 +175,8 @@ void popup_menu_by_key(void); // a key opened the menu: light its first item
 
 /* ---- start menu ---- */
 void start_set_search_mode(bool search);
-void start_tick(void); // once a second while Start is open
+void start_tick(void);
+double start_deadline(void);
 void start_init(void); // starts listing the user's files
 int start_fd(void);    // readable when a list is ready, or -1
 void start_pump(void);
@@ -198,6 +200,7 @@ enum { PHONE_RING, PHONE_MESSAGES, PHONE_CLIPBOARD, PHONE_APP };
 bool phone_available(void);
 void phone_refresh(void); // ask winlose-phone, in the background
 void phone_tick(void);    // ask again when the answer is old
+double phone_deadline(void);
 int phone_fd(void);       // to poll, or -1
 void phone_pump(void);
 void phone_do(int action);
@@ -227,6 +230,7 @@ void note_remove(uint32_t id, int reason);
 void note_clear(void);
 void toasts_update(void);
 void toasts_tick(void);
+int toasts_timeout(void);
 void note_draw_icon(const Note *n, float x, float y, float size);
 void lay_note_icon(const Note *n, float size);
 void lay_note_body(const Note *n, float height);
@@ -242,7 +246,7 @@ void notifyd_action(uint32_t id, const char *key);
 void snap_bind(struct wl_registry *reg, uint32_t name, const char *iface, uint32_t ver);
 void snap_apply(int region, int toplevel_uid);
 void snap_tick(void);
-bool snap_pending(void);
+double snap_deadline(void);
 void snap_layout(int uid, int layout, int zone); // snap, then Snap Assist for the rest
 
 /* ---- snap assist and window previews ---- */
@@ -250,7 +254,7 @@ void assist_start(int uid, const int *zones, int n); // uid is in place; offer w
 void assist_drag(int uid, int width);                // uid was dragged to a side
 void assist_pointer(const Event *e);
 void assist_tick(void);
-bool assist_pending(void);
+double assist_deadline(void);
 void window_preview(const Toplevel *t, Rectangle r, float radius);
 const char *window_title(const Toplevel *t);
 void keys_type(char letter, bool ctrl, bool shift, bool super, bool alt); // through a virtual keyboard
@@ -261,7 +265,8 @@ void clipboard_init(void);
 int clipboard_fd(void); // a selection being read, or -1
 void clipboard_pump(void);
 void clipboard_tick(void);
-bool clipboard_pending(void);
+double clipboard_deadline(void);
+double x11_clipboard_deadline(void);
 
 /* ---- misc ---- */
 void shell_reload(void);
@@ -276,7 +281,6 @@ void theme_write_labwc(void);
 
 /* ---- X11 shell implementations (selected at runtime) ---- */
 void x11_toplevel_init(void);
-void x11_toplevel_tick(void);
 void x11_toplevel_activate(Toplevel *t);
 void x11_toplevel_minimize(Toplevel *t);
 void x11_toplevel_close(Toplevel *t);
@@ -291,7 +295,7 @@ void x11_toplevel_minimize_others(void);
 void x11_toplevel_show_desktop(void);
 void x11_keys_type(char letter, bool ctrl, bool shift, bool super, bool alt);
 void x11_snap_apply(int zone, int uid);
-bool x11_snap_pending(void);
+double x11_snap_deadline(void);
 void x11_snap_tick(void);
 void x11_snap_layout(int uid, int l, int k);
 void x11_open_snap(void);
@@ -301,7 +305,7 @@ bool x11_key_snap(const Event *e);
 void x11_clipboard_init(void);
 int x11_clipboard_fd(void);
 void x11_clipboard_pump(void);
-bool x11_clipboard_pending(void);
+
 void x11_clipboard_tick(void);
 void x11_open_clipboard(void);
 void x11_draw_clipboard(Win *w, Ui *u, float t);

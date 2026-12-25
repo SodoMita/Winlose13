@@ -90,6 +90,7 @@ void assist_start(int uid, const int *list, int n)
     nqueue = at = nplaced = 0;
     probing = false;
     start_at = 0;
+    probe_until = 0;
     if (uid) placed[nplaced++] = uid;
     for (int i = 0; i < n && nqueue < LAYOUT_MAX; i++) queue[nqueue++] = list[i];
     Toplevel *one[1];
@@ -107,7 +108,13 @@ void assist_drag(int uid, int width)
     probing = true;
 }
 
-bool assist_pending(void) { return start_at > 0 || probing; }
+double assist_deadline(void)
+{
+    double deadline = start_at;
+    if (probing && popup_kind() == POP_ASSIST && probe_until > 0 && (!deadline || probe_until < deadline))
+        deadline = probe_until;
+    return deadline;
+}
 
 void assist_tick(void)
 {
