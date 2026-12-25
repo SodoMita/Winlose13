@@ -7,3 +7,4 @@ Comment[sw]=Eneo-kazi la kioo kwenye X11 (JWM)
 Comment[zh_CN]=基于 X11 的玻璃风格桌面（JWM）
 Exec=winlose-session-x11 jwm
 Type=Application
+DesktopNames=Winlose13;x11

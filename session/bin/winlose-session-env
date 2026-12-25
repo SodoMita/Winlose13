@@ -1,0 +1,63 @@
+#!/bin/sh
+# Configure xdg-desktop-portal and share the graphical session's environment
+# with the systemd user manager.
+#
+# Portal backends (notably xdg-desktop-portal-gtk) are D-Bus activated by
+# xdg-desktop-portal, which runs as a systemd user service. On sessions started
+# from a TTY login manager (emptty, startx, ...), systemd's user manager never
+# receives DISPLAY/WAYLAND_DISPLAY/XAUTHORITY, so activating the backend fails
+# with "cannot open display:" and xdg-desktop-portal logs:
+#   Backend call failed: Could not activate remote peer
+#   'org.freedesktop.impl.portal.desktop.gtk': startup job failed
+# Passing the environment to systemd and restarting the portal fixes that.
+
+share="$1"
+[ -n "$share" ] || exit 0
+
+# File open/save dialogs (xdg-desktop-portal file chooser).
+export GTK_USE_PORTAL=1
+chooser_cmd="$share/bin/winlose-filechooser"
+[ -x "$chooser_cmd" ] || chooser_cmd="$(dirname "$0")/winlose-filechooser"
+if [ -x "$chooser_cmd" ]; then
+    confdir="${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal-termfilechooser"
+    mkdir -p "$confdir"
+    cat > "$confdir/config" <<CONF
+[filechooser]
+cmd=$chooser_cmd
+default_dir=$HOME
+CONF
+fi
+portaldir="${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal"
+mkdir -p "$portaldir"
+if [ -f "$share/xdg-desktop-portal/winlose13-portals.conf" ]; then
+    cp -f "$share/xdg-desktop-portal/winlose13-portals.conf" "$portaldir/winlose13-portals.conf"
+fi
+
+# Only meaningful when we are on the systemd user bus. With dbus-run-session,
+# dbus-daemon activates portal backends with our own environment directly.
+case "${DBUS_SESSION_BUS_ADDRESS:-}" in
+    unix:path=/run/user/*/bus | unix:abstract=/run/user/*/bus) ;;
+    *) exit 0 ;;
+esac
+command -v systemctl >/dev/null 2>&1 || exit 0
+systemctl --user show-environment >/dev/null 2>&1 || exit 0
+
+# Let systemd-activated services see the display and desktop we are running on.
+# set-environment needs KEY=VALUE arguments; skip variables that are unset here.
+set --
+env_args=
+for name in DISPLAY WAYLAND_DISPLAY XAUTHORITY XDG_RUNTIME_DIR \
+        XDG_SESSION_TYPE XDG_SESSION_DESKTOP XDG_CURRENT_DESKTOP \
+        XDG_DATA_DIRS XCURSOR_THEME XCURSOR_SIZE XMODIFIERS \
+        GTK_IM_MODULE QT_IM_MODULE GTK_USE_PORTAL WINLOSE_ASSETS; do
+    eval "value=\${$name-}"
+    [ -n "$value" ] || continue
+    set -- "$@" "$name=$value"
+    env_args=1
+done
+[ -z "$env_args" ] || systemctl --user set-environment "$@" 2>/dev/null
+
+# xdg-desktop-portal may have been started before our portals.conf was installed
+# or before the display was known; reload it with the desktop's configuration.
+systemctl --user reset-failed xdg-desktop-portal.service xdg-desktop-portal-gtk.service 2>/dev/null
+systemctl --user restart xdg-desktop-portal.service 2>/dev/null

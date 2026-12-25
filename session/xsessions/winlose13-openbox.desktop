@@ -7,3 +7,4 @@ Comment[sw]=Eneo-kazi la kioo kwenye X11 (Openbox)
 Comment[zh_CN]=基于 X11 的玻璃风格桌面（Openbox）
 Exec=winlose-session-x11 openbox
 Type=Application
+DesktopNames=Winlose13;x11

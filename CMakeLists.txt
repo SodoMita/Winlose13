@@ -150,6 +150,7 @@ set(SHARE ${CMAKE_INSTALL_DATADIR}/winlose13)
 install(TARGETS winlose-shell winlose-app)
 install(PROGRAMS session/winlose-session session/winlose-session-x11 session/bin/winlose-terminal session/bin/winlose-screenshot
     session/bin/winlose-fonts session/bin/winlose-phone session/bin/winlose-uninstall session/bin/winlose-filechooser
+    session/bin/winlose-session-env
     DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY assets/fonts assets/wallpapers assets/i18n DESTINATION ${SHARE}/assets)
 install(DIRECTORY assets/icons/apps ${ASSETS}/icons/webp DESTINATION ${SHARE}/assets/icons)

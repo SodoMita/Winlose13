@@ -580,11 +580,7 @@ int main(int argc, char **argv)
         clipboard_pump();
         phone_pump();
         start_pump();
-<<<<<<< HEAD
         popup_tick();
-        toplevel_tick();
-=======
->>>>>>> main
         snap_tick();
         assist_tick();
         preview_tick();

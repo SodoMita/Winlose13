@@ -32,6 +32,7 @@ case "${LC_ALL:-${LC_CTYPE:-$LANG}}" in
 esac
 export XDG_CURRENT_DESKTOP=Winlose13:x11
 export XDG_SESSION_TYPE=x11
+export XDG_SESSION_DESKTOP=winlose13
 # This launcher is for X11 sessions: force the X11 backend even if a Wayland
 # session variable leaks in.
 export WINLOSE_BACKEND=x11
@@ -44,24 +45,10 @@ for name in files terminal notepad calc photos monitor settings; do
     cp -u "$WINLOSE_ASSETS/icons/apps/$name.svg" "$data/icons/hicolor/scalable/apps/winlose-$name.svg" 2>/dev/null
 done
 
-# File open/save dialogs (xdg-desktop-portal file chooser).
-export GTK_USE_PORTAL=1
-chooser_cmd="$share/bin/winlose-filechooser"
-[ -x "$chooser_cmd" ] || chooser_cmd="$here/winlose-filechooser"
-if [ -x "$chooser_cmd" ]; then
-    confdir="${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal-termfilechooser"
-    mkdir -p "$confdir"
-    cat > "$confdir/config" <<CONF
-[filechooser]
-cmd=$chooser_cmd
-default_dir=$HOME
-CONF
-fi
-portaldir="${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal"
-mkdir -p "$portaldir"
-if [ -f "$share/xdg-desktop-portal/winlose13-portals.conf" ]; then
-    cp -f "$share/xdg-desktop-portal/winlose13-portals.conf" "$portaldir/winlose13-portals.conf"
-fi
+# Portal file chooser and the graphical environment for systemd-activated services.
+env_helper="$share/bin/winlose-session-env"
+[ -x "$env_helper" ] || env_helper="$here/winlose-session-env"
+[ -x "$env_helper" ] && "$env_helper" "$share"
 
 # Apps launched from the desktop start in the home folder.
 cd "$HOME" || cd /
